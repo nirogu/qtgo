@@ -88,6 +88,11 @@ make dist
 
 Keep the updated `arch/PKGBUILD` with the source changes.
 
+## Contributing
+
+See the [contributing guide](docs/CONTRIBUTING.md) for how to report
+bugs, run tests and submit changes.
+
 ## License
 
 This project is released under the [ISC license](LICENSE).
