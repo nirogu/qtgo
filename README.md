@@ -2,6 +2,8 @@
 
 Play Go or Gomoku against the computer or a friend with this Qt 6 application.
 
+![Go game](docs/screenshots/go.jpg)
+
 ## Install on Arch Linux (x86_64)
 
 With `base-devel` installed, run the following as a regular user from the project root.
@@ -34,6 +36,8 @@ Enter. A dot marks the last move.
 with another human. Press Enter to start with the previous settings or
 Escape to keep playing.
 
+![New game screen](docs/screenshots/new-game.jpg)
+
 ### Go
 
 Choose a 9×9, 13×13 or 19×19 board, rules and komi. In either player
@@ -50,6 +54,8 @@ quit.
 and the computer’s reply. Passes count as moves.
 
 ### Gomoku
+
+![Gomoku game](docs/screenshots/gomoku.jpg)
 
 Choose a 15×15 (default) or 19×19 board. Five consecutive stones
 horizontally, vertically or diagonally win. **Variant** controls what
