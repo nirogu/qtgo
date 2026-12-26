@@ -1,0 +1,152 @@
+#include "mainwindow.h"
+#include <QApplication>
+#include <cassert>
+#include <utility>
+
+static void selectOption(QWidget &dialog, const QString &text) {
+  for (auto box : dialog.findChildren<QComboBox *>()) {
+    if (box->findText(text) >= 0) {
+      box->setCurrentText(text);
+      return;
+    }
+  }
+  assert(false && "Missing dialog option");
+}
+
+static void checkRuleChanges() {
+  NewGameDialog dialog(nullptr, {});
+  auto komi = dialog.findChild<QDoubleSpinBox *>();
+  selectOption(dialog, "Situational superko");
+  komi->setValue(5.5);
+  selectOption(dialog, "2 black stones");
+  komi->setValue(1.5);
+  selectOption(dialog, "Chinese");
+  assert(komi->value() == 0.5);
+  assert(dialog.collectSettings().go.ko() == "--positional-superko");
+  selectOption(dialog, "None");
+  assert(komi->value() == 7.5);
+  selectOption(dialog, "Japanese");
+  assert(komi->value() == 5.5);
+  selectOption(dialog, "3 black stones");
+  auto settings = dialog.collectSettings();
+  assert(settings.go.komi() == 1.5);
+  assert(settings.go.ko() == "--situational-superko");
+}
+
+static void waitPastReplyDelay() {
+  QEventLoop loop;
+  QTimer::singleShot(500, &loop, &QEventLoop::quit);
+  loop.exec();
+}
+
+static void checkGameSwitchAndUndo() {
+  MainWindow window;
+  auto status = window.findChild<QLabel *>();
+  auto click = [&](QKeySequence shortcut) {
+    for (auto button : window.findChildren<QPushButton *>())
+      if (button->shortcut() == shortcut) {
+        assert(button->isEnabled());
+        button->click();
+        return;
+      }
+    assert(false && "Missing shortcut");
+  };
+  QTimer::singleShot(0, [] {
+    auto dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+    assert(dialog);
+    selectOption(*dialog, "Gomoku");
+    dialog->accept();
+  });
+  // The offscreen plugin cant propagate the dialogs size changes.
+  static QtMessageHandler previous;
+  previous = qInstallMessageHandler([](QtMsgType type,
+                                       const QMessageLogContext &context,
+                                       const QString &message) {
+    if (type != QtWarningMsg ||
+        message != "This plugin does not support propagateSizeHints()")
+      previous(type, context, message);
+  });
+  click(QKeySequence::New);
+  qInstallMessageHandler(previous);
+  assert(status->text() == "Black to play");
+  auto board = window.layout()->itemAt(0)->widget();
+  QKeyEvent play(QEvent::KeyPress, Qt::Key_Space, Qt::NoModifier);
+  QApplication::sendEvent(board, &play);
+  assert(status->text().contains("Thinking"));
+  click(QKeySequence::Undo);
+  waitPastReplyDelay();
+  assert(status->text() == "Black to play");
+}
+
+static void checkRestartDuringReply() {
+  GomokuGame game;
+  Position board;
+  game.positionChanged = [&](Position p) { board = std::move(p); };
+  game.status = [](QString) {};
+  game.start({}, Stone::White);
+  game.play({7, 7});
+  assert(board.black.size() == 1);
+  game.start({}, Stone::Empty);
+  waitPastReplyDelay();
+  assert(board.black.empty() && board.white.empty() && !game.canUndo());
+}
+
+static void checkUndoAfterWin() {
+  GomokuGame game;
+  Position board;
+  QString status;
+  game.positionChanged = [&](Position p) { board = std::move(p); };
+  game.status = [&](QString message) { status = message; };
+  game.start({}, Stone::Empty);
+  for (int x = 0; x < 4; ++x) {
+    game.play({x, 0});
+    game.play({x, 1});
+  }
+  game.play({4, 0});
+  assert(!board.winningLine.isNull() && game.canUndo());
+  game.play({4, 1});
+  assert(status == "Black wins");
+  game.undo();
+  assert(board.winningLine.isNull() && board.lastMove == QPoint(3, 1));
+  game.play({5, 0});
+  assert(board.black.contains(QPoint(5, 0)) &&
+         !board.black.contains(QPoint(4, 0)));
+}
+
+static void checkComputerOpeningAndUndo() {
+  GomokuGame game;
+  Position board;
+  QEventLoop loop;
+  game.positionChanged = [&](Position position) {
+    board = position;
+    loop.quit();
+  };
+  game.status = [](QString) {};
+  auto waitForMove = [&] {
+    QTimer timeout;
+    QObject::connect(&timeout, &QTimer::timeout, &loop, &QEventLoop::quit);
+    timeout.start(5000);
+    loop.exec();
+    assert(timeout.isActive());
+  };
+  game.start({}, Stone::Black);
+  waitForMove();
+  assert(board.black.size() == 1 && !game.canUndo());
+  const auto opening = board.lastMove;
+  game.play({0, 0});
+  waitForMove();
+  assert(board.black.size() == 2 && board.white.size() == 1 && game.canUndo());
+  game.undo();
+  assert(board.black.size() == 1 && board.white.empty() &&
+         board.lastMove == opening);
+  assert(!game.canUndo());
+}
+
+int main(int argc, char **argv) {
+  QApplication app(argc, argv);
+  checkRuleChanges();
+  checkRestartDuringReply();
+  checkUndoAfterWin();
+  checkComputerOpeningAndUndo();
+  checkGameSwitchAndUndo();
+}

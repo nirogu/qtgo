@@ -1,0 +1,149 @@
+#pragma once
+#include "game_types.h"
+#include <QKeyEvent>
+#include <QMouseEvent>
+#include <QPainter>
+#include <QWidget>
+#include <functional>
+#include <utility>
+
+class Board : public QWidget {
+  static constexpr double margin = 0.8;
+  int boardSize = 19;
+  Position current;
+  QPoint cursorPoint{9, 9};
+  bool showCursor = false;
+
+public:
+  std::function<void(QPoint)> play;
+
+  void setPosition(Position position) {
+    current = std::move(position);
+    update();
+  }
+
+  void reset(int size) {
+    boardSize = size;
+    cursorPoint = {boardSize / 2, boardSize / 2};
+    showCursor = false;
+    setPosition({});
+  }
+
+private:
+  double step() const {
+    return qMin(width(), height()) / (boardSize - 1 + 2 * margin);
+  }
+  QPointF origin() const {
+    double r = step() * (boardSize - 1) / 2;
+    return {width() / 2.0 - r, height() / 2.0 - r};
+  }
+  void mousePressEvent(QMouseEvent *event) override {
+    if (event->button() != Qt::LeftButton)
+      return;
+    auto p = ((event->position() - origin()) / step()).toPoint();
+    if (!onBoard(p, boardSize))
+      return;
+    showCursor = false;
+    cursorPoint = p;
+    update();
+    play(p);
+  }
+  void focusInEvent(QFocusEvent *event) override {
+    showCursor = event->reason() != Qt::MouseFocusReason;
+    update();
+  }
+  void focusOutEvent(QFocusEvent *) override { update(); }
+  void keyPressEvent(QKeyEvent *event) override {
+    QPoint delta;
+    switch (event->key()) {
+    case Qt::Key_Left:
+      delta = {-1, 0};
+      break;
+    case Qt::Key_Right:
+      delta = {1, 0};
+      break;
+    case Qt::Key_Up:
+      delta = {0, -1};
+      break;
+    case Qt::Key_Down:
+      delta = {0, 1};
+      break;
+    case Qt::Key_Return:
+    case Qt::Key_Enter:
+    case Qt::Key_Space:
+      if (!event->isAutoRepeat())
+        play(cursorPoint);
+      break;
+    default:
+      QWidget::keyPressEvent(event);
+      return;
+    }
+    if (onBoard(cursorPoint + delta, boardSize))
+      cursorPoint += delta;
+    showCursor = true;
+    update();
+  }
+  void paintEvent(QPaintEvent *) override {
+    QPainter p(this);
+    p.setRenderHint(QPainter::Antialiasing);
+    p.translate(origin());
+    const double spacing = step();
+    drawGrid(p, spacing);
+    drawStarPoints(p, spacing);
+    drawStones(p, spacing, current.black, Stone::Black);
+    drawStones(p, spacing, current.white, Stone::White);
+    drawIndicators(p, spacing);
+  }
+
+  void drawGrid(QPainter &p, double s) const {
+    const double edge = (boardSize - 1) * s;
+    const double padding = margin * s;
+    const double side = edge + 2 * padding;
+    p.fillRect(QRectF(-padding, -padding, side, side), QColor("#e7bc80"));
+    p.setPen(QColor("#674222"));
+    for (int i = 0; i < boardSize; ++i) {
+      p.drawLine(QPointF(i * s, 0), QPointF(i * s, edge));
+      p.drawLine(QPointF(0, i * s), QPointF(edge, i * s));
+    }
+  }
+
+  void drawStarPoints(QPainter &p, double s) const {
+    p.setBrush(QColor("#422919"));
+    int inset = boardSize == 9 ? 2 : 3;
+    for (int x : {inset, boardSize / 2, boardSize - 1 - inset})
+      for (int y : {inset, boardSize / 2, boardSize - 1 - inset})
+        if (boardSize == 19 || (x == boardSize / 2) == (y == boardSize / 2))
+          p.drawEllipse(QPointF(x * s, y * s), s * .08, s * .08);
+  }
+
+  void drawStones(QPainter &p, double s, const QList<QPoint> &stones,
+                  Stone color) const {
+    const bool white = color == Stone::White;
+    for (QPoint v : stones) {
+      auto center = QPointF(v) * s;
+      QRadialGradient gradient(center, s * .62,
+                               center - QPointF(.16 * s, .2 * s));
+      gradient.setColorAt(0, QColor(white ? "#ffffff" : "#525358"));
+      gradient.setColorAt(1, QColor(white ? "#d6d4ce" : "#101114"));
+      p.setBrush(gradient);
+      p.drawEllipse(center, s * .47, s * .47);
+      if (v == current.lastMove) {
+        p.setBrush(white ? Qt::black : Qt::white);
+        p.drawEllipse(center, s * .11, s * .11);
+      }
+    }
+  }
+
+  void drawIndicators(QPainter &p, double s) const {
+    auto position = [s](QPoint v) { return QPointF(v) * s; };
+    const auto &winningLine = current.winningLine;
+    if (!winningLine.isNull()) {
+      p.setPen(QPen(QColor("#dc4933"), s * .11, Qt::SolidLine, Qt::RoundCap));
+      p.drawLine(position(winningLine.p1()), position(winningLine.p2()));
+    } else if (showCursor && hasFocus()) {
+      p.setBrush(Qt::NoBrush);
+      p.setPen(QPen(QColor("#007079"), 2.5));
+      p.drawEllipse(position(cursorPoint), s * .48, s * .48);
+    }
+  }
+};

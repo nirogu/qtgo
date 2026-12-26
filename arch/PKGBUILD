@@ -1,0 +1,21 @@
+pkgname=qtgo
+pkgver=1.0
+pkgrel=1
+pkgdesc='Minimal Qt board for Go and Gomoku'
+arch=('x86_64')
+depends=(glibc libstdc++ qt6-base gnugo)
+makedepends=(pkgconf)
+source=("$pkgname.tar")
+sha256sums=('962f510f0167d6da600f36296f85a40105afe0b77a1be853db1fee8d39c309a8')
+
+build() {
+    make WERROR=0
+}
+
+check() {
+    make WERROR=0 check-all
+}
+
+package() {
+    make WERROR=0 DESTDIR="$pkgdir" PREFIX=/usr install
+}

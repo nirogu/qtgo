@@ -1,0 +1,59 @@
+APP := qtgo
+QT := Qt6Widgets
+PREFIX ?= /usr/local
+CXXFLAGS ?= -O2
+WERROR ?= 1
+FLAGS := -std=c++20 -fPIC -Wall -Wextra -Wpedantic
+ifeq ($(WERROR),1)
+FLAGS += -Werror
+endif
+
+BIN := $(DESTDIR)$(PREFIX)/bin/$(APP)
+DESKTOP := $(DESTDIR)$(PREFIX)/share/applications/$(APP).desktop
+ICON := $(DESTDIR)$(PREFIX)/share/icons/hicolor/scalable/apps/$(APP).svg
+
+HEADERS := $(wildcard src/*.h)
+
+$(APP): src/main.cpp $(HEADERS) Makefile
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(FLAGS) $(shell pkg-config --cflags $(QT)) \
+	    $< $(LDFLAGS) -o $@ $(shell pkg-config --libs $(QT)) $(LDLIBS)
+
+TEST_QT = Qt6Core
+tests/widgets: TEST_QT = $(QT)
+
+tests/%: tests/%.cpp $(HEADERS) Makefile
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(FLAGS) -Isrc -UNDEBUG $(shell pkg-config --cflags $(TEST_QT)) \
+	    $< $(LDFLAGS) -o $@ $(shell pkg-config --libs $(TEST_QT)) $(LDLIBS)
+
+check: tests/tests
+	./tests/tests
+
+check-integration: tests/integration
+	./tests/integration
+
+check-widgets: tests/widgets
+	QT_QPA_PLATFORM=offscreen ./tests/widgets
+
+check-all: $(APP) check check-integration check-widgets
+
+install: $(APP)
+	install -Dm755 $(APP) "$(BIN)"
+	install -Dm644 desktop/$(APP).desktop "$(DESKTOP)"
+	install -Dm644 desktop/$(APP).svg "$(ICON)"
+
+uninstall:
+	$(RM) "$(BIN)" "$(DESKTOP)" "$(ICON)"
+
+clean:
+	$(RM) $(APP) tests/tests tests/integration tests/widgets
+
+distclean: clean
+	$(RM) arch/$(APP).tar arch/$(APP)-*.pkg.tar.* arch/$(APP)-*.src.tar.*
+	$(RM) -r arch/src arch/pkg
+
+dist: export LC_ALL := C
+dist:
+	tar --format=gnu --mtime=@0 --owner=0 --group=0 --mode=644 -cf arch/$(APP).tar \
+	    Makefile src/*.cpp src/*.h tests/*.cpp desktop/$(APP).desktop desktop/$(APP).svg
+
+.PHONY: install uninstall clean dist distclean check check-integration check-widgets check-all

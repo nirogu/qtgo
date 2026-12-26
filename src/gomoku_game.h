@@ -1,0 +1,70 @@
+#pragma once
+#include "gomoku_ai.h"
+#include <QTimer>
+#include <functional>
+
+class GomokuGame : public QObject {
+  static constexpr int replyDelayMs = 280;
+  Gomoku game;
+  Stone computer = Stone::Empty;
+  QTimer reply;
+
+  void updateGame() {
+    positionChanged(game.position());
+    if (game.winner() != Stone::Empty)
+      status(playerName(game.winner()) + " wins");
+    else if (game.finished())
+      status("Draw");
+    else if (game.turn() == computer) {
+      reply.start(replyDelayMs);
+      status(playerName(computer) + " - Thinking…");
+    } else
+      status(playerName(game.turn()) + " to play");
+  }
+
+public:
+  std::function<void(Position)> positionChanged;
+  std::function<void(QString)> status;
+
+  GomokuGame() {
+    reply.setSingleShot(true);
+    connect(&reply, &QTimer::timeout, this, [this] {
+      game.play(computerMove(game));
+      updateGame();
+    });
+  }
+
+  void stop() { reply.stop(); }
+
+  void start(const GomokuSettings &settings, Stone opponent) {
+    stop();
+    computer = opponent;
+    game = Gomoku(settings.size, settings.overlines);
+    updateGame();
+  }
+
+  void play(QPoint p) {
+    if (game.turn() == computer)
+      return;
+    if (game.play(p))
+      updateGame();
+    else if (game.inside(p) && !game.finished())
+      status(game.at(p) == Stone::Empty ? "More than five - Try another point"
+                                        : "Occupied - Try another point");
+  }
+
+  bool canUndo() const {
+    // The computers opening move must stay on the board.
+    return game.moveCount() > (computer == Stone::Black ? 1u : 0u);
+  }
+
+  void undo() {
+    if (!canUndo())
+      return;
+    reply.stop();
+    game.undo();
+    if (game.turn() == computer)
+      game.undo();
+    updateGame();
+  }
+};

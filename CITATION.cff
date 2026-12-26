@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+authors:
+- family-names: "Rojas"
+  given-names: "Nicolas"
+  orcid: "https://orcid.org/0009-0002-6026-7041"
+title: "QtGo"
+version: 1.0
+date-released: 2026-12-26
+license: "ISC"
+url: "https://github.com/nirogu/qtgo"

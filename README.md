@@ -1,0 +1,87 @@
+# QtGo
+
+Play Go or Gomoku against the computer or a friend with this Qt 6 application.
+
+## Install on Arch Linux (x86_64)
+
+With `base-devel` installed, run the following as a regular user from the project root.
+
+```sh
+make dist
+(cd arch && makepkg -Ccfsi)
+```
+
+Launch **QtGo** from the application menu or run `qtgo`.
+
+## Build and run locally
+
+Use a C++20 compiler, Make, pkg-config and Qt 6.4 or newer. On Arch Linux, run
+
+```sh
+sudo pacman -S --needed gcc make pkgconf qt6-base gnugo
+make
+make check-all
+./qtgo
+```
+
+## Usage
+
+QtGo starts a 19×19 Go game with you as Black against GNU Go. Black
+moves first. Click an intersection or use the arrow keys and Space or
+Enter. A dot marks the last move.
+
+**New game** (Ctrl+N) lets you switch to Gomoku, change settings or play
+with another human. Press Enter to start with the previous settings or
+Escape to keep playing.
+
+### Go
+
+Choose a 9×9, 13×13 or 19×19 board, rules and komi. In either player
+mode, choose a handicap of 2–9 stones to place Black’s stones before
+White plays first. Choose **None** for an empty board with Black to
+play.
+
+Komi defaults to 6.5 under Japanese rules and 7.5 under Chinese rules.
+With a handicap, both default to 0.5. QtGo remembers your adjustments
+separately for even and handicap games under each ruleset until you
+quit.
+
+**Undo** (Ctrl+Z) takes back one move in local play or your last move
+and the computer’s reply. Passes count as moves.
+
+### Gomoku
+
+Choose a 15×15 (default) or 19×19 board. Five consecutive stones
+horizontally, vertically or diagonally win. **Variant** controls what
+happens when either player makes a line of six or more stones.
+
+- **Freestyle** — the longer line wins too.
+- **Standard** (default) — the move is legal. Only a line of exactly five wins.
+- **Forbidden overlines** — the player must choose another move.
+
+If the next player has no legal move, the game is a draw. **Undo**
+(Ctrl+Z) takes back one local move or your move and any computer reply.
+Gomoku uses a built-in opponent and works without GNU Go.
+
+## Cleanup
+
+Run `make clean` to remove the application and test executables. Run
+`make distclean` to also remove all local package versions, source
+archives and makepkg working directories under `arch/`. The PKGBUILD
+is preserved.
+
+## Repackage local changes
+
+After editing packaged files, regenerate the source archive with GNU tar
+and update its checksum with `updpkgsums` from `pacman-contrib`.
+
+```sh
+make dist
+(cd arch && updpkgsums && makepkg -Ccf)
+```
+
+Keep the updated `arch/PKGBUILD` with the source changes.
+
+## License
+
+This project is released under the [ISC license](LICENSE).

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=QtGo
+Comment=Play Go or Gomoku against the computer or a friend
+Exec=qtgo
+Icon=qtgo
+Terminal=false
+Categories=Game;BoardGame;
+Keywords=Go;Gomoku;
