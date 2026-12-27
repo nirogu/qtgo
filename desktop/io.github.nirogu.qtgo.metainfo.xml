@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.nirogu.qtgo</id>
+  <name>QtGo</name>
+  <summary>Play Go or Gomoku against the computer or a friend</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>ISC</project_license>
+  <developer id="me.nicolasrojas">
+    <name>Nicolas Rojas</name>
+  </developer>
+  <description>
+    <p>Play a board game against the computer or take turns with a friend
+    on the same device. Preview moves with the mouse or arrow keys and
+    turn on coordinates to follow a sequence of moves.</p>
+    <p>Gomoku includes a built-in computer opponent. Install GNU Go to
+    enable both single-player and two-player Go.</p>
+  </description>
+  <launchable type="desktop-id">qtgo.desktop</launchable>
+  <provides><binary>qtgo</binary></provides>
+  <url type="homepage">https://github.com/nirogu/qtgo</url>
+  <url type="bugtracker">https://github.com/nirogu/qtgo/issues</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Playing Go</caption>
+      <image>https://raw.githubusercontent.com/nirogu/qtgo/v1.1/docs/screenshots/go.jpg</image>
+    </screenshot>
+    <screenshot>
+      <caption>Playing Gomoku</caption>
+      <image>https://raw.githubusercontent.com/nirogu/qtgo/v1.1/docs/screenshots/gomoku.jpg</image>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="1.1" date="2026-12-26"/>
+    <release version="1.0" date="2026-12-26"/>
+  </releases>
+</component>

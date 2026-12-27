@@ -12,6 +12,9 @@ BIN := $(DESTDIR)$(PREFIX)/bin/$(APP)
 DESKTOP := $(DESTDIR)$(PREFIX)/share/applications/$(APP).desktop
 ICON := $(DESTDIR)$(PREFIX)/share/icons/hicolor/scalable/apps/$(APP).svg
 
+METAINFO := io.github.nirogu.qtgo.metainfo.xml
+METAINFO_DEST := $(DESTDIR)$(PREFIX)/share/metainfo/$(METAINFO)
+
 HEADERS := $(wildcard src/*.h)
 FORMAT_FILES := $(HEADERS) $(wildcard src/*.cpp tests/*.cpp tests/*.h)
 CLANG_FORMAT ?= clang-format
@@ -51,9 +54,10 @@ install: $(APP)
 	install -Dm755 $(APP) "$(BIN)"
 	install -Dm644 desktop/$(APP).desktop "$(DESKTOP)"
 	install -Dm644 desktop/$(APP).svg "$(ICON)"
+	install -Dm644 desktop/$(METAINFO) "$(METAINFO_DEST)"
 
 uninstall:
-	$(RM) "$(BIN)" "$(DESKTOP)" "$(ICON)"
+	$(RM) "$(BIN)" "$(DESKTOP)" "$(ICON)" "$(METAINFO_DEST)"
 
 clean:
 	$(RM) $(APP) tests/tests tests/integration tests/widgets
@@ -65,6 +69,6 @@ distclean: clean
 dist: export LC_ALL := C
 dist:
 	tar --format=gnu --mtime=@0 --owner=0 --group=0 --mode=644 -cf arch/$(APP).tar \
-	    Makefile src/*.cpp src/*.h tests/*.cpp desktop/$(APP).desktop desktop/$(APP).svg
+	    Makefile .clang-format .clang-tidy src/*.cpp src/*.h tests/*.cpp desktop/$(APP).desktop desktop/$(APP).svg desktop/$(METAINFO)
 
 .PHONY: format format-check lint install uninstall clean dist distclean check check-integration check-widgets check-all
