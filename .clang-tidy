@@ -7,3 +7,4 @@ Checks: >
   performance-for-range-copy,
   performance-unnecessary-copy-initialization
 HeaderFilterRegex: '(^|/)src/'
+WarningsAsErrors: '*'

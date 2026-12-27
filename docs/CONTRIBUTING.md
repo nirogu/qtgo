@@ -30,6 +30,21 @@ Run these commands from the project root.
 | `make check-widgets` | Qt widgets using the offscreen platform |
 | `make check-all` | The application build and all three test suites |
 
+## Reproduce CI locally
+
+CI checks formatting and runs `make lint` with Clang-Tidy warnings treated
+as errors. It runs all three test suites with GCC, Clang and a GCC build
+using AddressSanitizer and UndefinedBehaviorSanitizer.
+
+Run `make clean` before switching compilers or flags because Make does
+not track those changes. To reproduce the sanitizer job, run
+
+```sh
+make clean
+make -j2 WERROR=0 CXX=g++ check-all \
+  CXXFLAGS="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer"
+```
+
 ## Submit a pull request
 
 - Keep the change focused. Follow the existing C++ style in

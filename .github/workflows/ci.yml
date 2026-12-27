@@ -9,8 +9,41 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  quality:
+    name: Clang-Format and Clang-Tidy
     runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install analysis dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang-format clang-tidy pkg-config qt6-base-dev
+
+      - name: Check C++ formatting
+        run: make format-check
+
+      - name: Run static analysis
+        run: make lint
+
+  test:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: GCC
+            compiler: g++
+            flags: -O2
+          - name: Clang
+            compiler: clang++
+            flags: -O2
+          - name: GCC with ASan and UBSan
+            compiler: g++
+            flags: -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
     steps:
       - uses: actions/checkout@v7
         with:
@@ -19,12 +52,12 @@ jobs:
       - name: Install build and test dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential clang-format pkg-config qt6-base-dev qt6-qpa-plugins gnugo
-
-      - name: Check C++ formatting
-        run: make format-check
+          sudo apt-get install -y build-essential clang pkg-config qt6-base-dev qt6-qpa-plugins gnugo
 
       - name: Build and run all tests
+        env:
+          CXX: ${{ matrix.compiler }}
+          CXXFLAGS: ${{ matrix.flags }}
         run: |
           export PATH="$PATH:/usr/games"
           make -j2 WERROR=0 check-all
