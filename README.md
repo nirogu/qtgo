@@ -1,5 +1,9 @@
 # QtGo
 
+[![CI](https://github.com/nirogu/qtgo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nirogu/qtgo/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/nirogu/qtgo)](https://github.com/nirogu/qtgo/releases/latest)
+[![License: ISC](https://img.shields.io/badge/license-ISC-blue)](LICENSE)
+
 Play Go or Gomoku against the computer or a friend with this desktop application.
 
 Gomoku has a built-in opponent. Both single-player and two-player Go
@@ -115,6 +119,12 @@ happens when either player makes a line of six or more stones.
 If the next player has no legal move, the game is a draw.
 Gomoku uses a built-in opponent and works without GNU Go.
 
+## Help
+
+See the [FAQ](docs/FAQ.md) for game rules and common questions, the
+[accessibility guide](docs/ACCESSIBILITY.md) for keyboard play, or
+[support](docs/SUPPORT.md) for troubleshooting and bug reports.
+
 ## Cleanup
 
 Run `make clean` to remove the application and test executables. Run
@@ -137,8 +147,9 @@ Keep the updated `arch/PKGBUILD` with the source changes.
 ## Contributing
 
 See the [contributing guide](docs/CONTRIBUTING.md) for how to report
-bugs, run tests and submit changes.
+bugs, run tests and submit changes. The [architecture guide](docs/ARCHITECTURE.md)
+traces a move from the board to each game engine.
 
 ## License
 
-This project is released under the [ISC license](LICENSE).
+QtGo is released under the [ISC license](LICENSE). See [AUTHORS](AUTHORS) for credits.
