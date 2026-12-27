@@ -1,0 +1,98 @@
+# Accessibility
+
+We want people with disabilities to be able to play Go and Gomoku,
+learn how to use QtGo and contribute to the project. If a barrier
+gets in your way, [report it or ask for help](#reporting-accessibility-issues).
+
+## Priorities
+
+- Let players set up a game, play moves and use dialogs with the
+  keyboard alone. Keep it clear which control has focus.
+- Make it easy to find the board cursor, identify the last move and
+  tell whose turn it is.
+- Work toward letting screen reader users explore the board and hear
+  move results. See [known limitations](#known-limitations).
+- Explain how to play and contribute in plain language so readers can
+  follow the instructions without seeing screenshots.
+
+## Contributor expectations
+
+For interface changes, try the affected task using only the keyboard.
+Check that you can see where focus moves, reach each action and return
+to play after closing a dialog. Provide a cue besides color for new
+game information. Update the [usage instructions](../README.md#usage)
+when controls or shortcuts change.
+
+Follow the [contributing guide](CONTRIBUTING.md#build-and-test). Add or
+update tests for changed behavior and run `make check-all` for code
+changes. Continuous integration runs the full suite, including offscreen
+tests for keyboard movement and placing stones.
+
+In your pull request, describe the task you tried, your environment,
+what worked and any barriers or gaps in testing. Include any assistive
+technology you tested with.
+
+## Reporting accessibility issues
+
+[Open a GitHub issue](https://github.com/nirogu/qtgo/issues/new) to
+report a barrier or ask for help. Tell us what you were trying to do,
+what you expected and what happened. Share any of these details
+that you have.
+
+- Steps to reproduce the problem, or a link to the affected documentation.
+- Your operating system and QtGo version or commit.
+- The game, board size and input method, or your browser for a web page.
+- Any assistive technology you used and what it announced or displayed.
+
+Screenshots and recordings are optional. You do not need to disclose
+a disability.
+
+### Severity
+
+Tell us whether the barrier stopped you, required a workaround or made
+the task harder. For example, could you place a stone but lose track
+of where your opponent played? You do not need to assign a severity
+level. The maintainer uses the impact on the task to prioritize reports.
+
+### How we respond
+
+The maintainer uses the issue thread to acknowledge reports, ask
+questions, share available workarounds and post updates. Response and
+fix times vary. If a fix is proposed, you can try it and comment on
+whether it resolves the problem for you.
+
+## Ownership and maintenance
+
+The repository maintainer reviews accessibility reports and proposed
+fixes. The maintainer also reviews this statement when controls, platforms
+or testing practices change. When maintainership changes, the incoming
+maintainer takes over this statement and any open reports.
+
+## Supported environments
+
+QtGo is a desktop application built with Qt 6.4 or newer. The project
+packages it for Arch Linux on x86-64 and runs automated tests on
+Ubuntu. Players can use a mouse or the
+[keyboard shortcuts](../README.md#keyboard-shortcuts). The project has
+no documented test results for specific screen readers or other
+assistive technologies.
+
+## Known limitations
+
+QtGo draws the board as a single control. A screen reader may not
+announce the cursor’s coordinates or whether an intersection is empty
+or occupied by a black or white stone. This can make it difficult to
+review the position independently.
+
+If you can see the board, press `C` to show coordinate labels. With
+the board focused, press `Home` to return to the center and use the
+arrow keys to move one intersection at a time. These visual cues have
+no spoken equivalent in QtGo.
+
+## Feedback and improvements
+
+[Start a discussion in an issue](https://github.com/nirogu/qtgo/issues/new)
+or [submit a pull request](CONTRIBUTING.md#submit-a-pull-request) to
+suggest changes to this statement or our testing practices. For a
+barrier you encounter, follow the
+[reporting steps](#reporting-accessibility-issues).
