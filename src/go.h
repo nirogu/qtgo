@@ -2,6 +2,22 @@
 #include "gtp.h"
 #include "settings.h"
 #include <QTimer>
+#include <cmath>
+
+inline QString formatGoScore(const QString &score) {
+  if (score == "0" || score == "0.0")
+    return "Draw";
+  if (score.startsWith("B+") || score.startsWith("W+")) {
+    bool ok;
+    double margin = score.mid(2).toDouble(&ok);
+    if (ok && std::isfinite(margin) && margin > 0) {
+      Stone winner = score.front() == 'B' ? Stone::Black : Stone::White;
+      return playerName(winner) + " wins by " + QString::number(margin) +
+             (margin == 1 ? " point" : " points");
+    }
+  }
+  return "GNU Go score - " + score;
+}
 
 struct MoveHistory {
   Stone first = Stone::Black;
@@ -55,7 +71,7 @@ private:
     if (turns.finished()) {
       setState("Scoring…");
       engine.send("final_score",
-                  [this](QString score) { finish("GNU Go score - " + score); });
+                  [this](QString score) { finish(formatGoScore(score)); });
     } else if (turn() == computer) {
       setState(playerName(turn()) + " - Thinking…", Phase::Thinking);
       engine.send("genmove " + gtp::color(turn()),

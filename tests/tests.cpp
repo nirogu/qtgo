@@ -45,6 +45,16 @@ static void checkCoordinates() {
     assert(gtp::point(9, v) == noPoint);
 }
 
+static void checkGoScore() {
+  assert(formatGoScore("B+4.5") == "Black wins by 4.5 points");
+  assert(formatGoScore("W+1.0") == "White wins by 1 point");
+  assert(formatGoScore("B+13.0") == "Black wins by 13 points");
+  assert(formatGoScore("W+0.5") == "White wins by 0.5 points");
+  assert(formatGoScore("0") == "Draw");
+  assert(formatGoScore("0.0") == "Draw");
+  assert(formatGoScore("unknown") == "GNU Go score - unknown");
+}
+
 static void checkMoveHistory() {
   MoveHistory turns;
   assert(turns.turn() == Stone::Black && !turns.finished());
@@ -226,6 +236,7 @@ int main() {
   checkCrossingLines();
   checkSettings();
   checkCoordinates();
+  checkGoScore();
   checkMoveHistory();
   checkResponses();
   checkOverlines();

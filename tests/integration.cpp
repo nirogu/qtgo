@@ -64,7 +64,10 @@ static void checkGoLifecycle() {
   waitForReply(loop);
   go.pass();
   waitForReply(loop);
-  assert(status.startsWith("GNU Go score - ") && !go.canUndo());
+  assert(currentPhase == Go::Phase::Finished && !go.canUndo());
+  assert((status.startsWith("Black wins by ") ||
+          status.startsWith("White wins by ")) &&
+         status.endsWith(" points"));
 
   go.start(settings, Stone::Empty);
   waitForReply(loop);
