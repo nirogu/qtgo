@@ -103,7 +103,7 @@ static void checkBoardPreview() {
 }
 
 static void checkRuleChanges() {
-  NewGameDialog dialog(nullptr, {});
+  NewGameDialog dialog(nullptr, {}, true);
   auto komi = dialog.findChild<QDoubleSpinBox *>();
   selectOption(dialog, "Situational superko");
   komi->setValue(5.5);
@@ -126,6 +126,48 @@ static void waitPastReplyDelay() {
   QEventLoop loop;
   QTimer::singleShot(500, &loop, &QEventLoop::quit);
   loop.exec();
+}
+
+static void checkGomokuFallback() {
+  const auto path = qgetenv("PATH");
+  qputenv("PATH", "/nonexistent");
+  MainWindow window;
+  assert(window.windowTitle() == "QtGo — Gomoku");
+  auto status = window.findChild<QLabel *>();
+  assert(status->text() == "Black to play");
+  QKeyEvent play(QEvent::KeyPress, Qt::Key_Space, Qt::NoModifier);
+  QApplication::sendEvent(window.layout()->itemAt(0)->widget(), &play);
+  assert(status->text().contains("Thinking"));
+
+  auto checkDialog = [&](bool available) {
+    QTimer::singleShot(0, [available] {
+      auto dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+      assert(dialog);
+      for (auto box : dialog->findChildren<QComboBox *>()) {
+        if (box->findText("Gomoku") < 0)
+          continue;
+        assert(box->currentText() == "Gomoku");
+        int go = box->findData(QVariant::fromValue(GameType::Go));
+        assert(go >= 0);
+        auto flags = box->model()->index(go, 0).flags();
+        assert(flags.testFlag(Qt::ItemIsEnabled) == available);
+        assert(box->itemText(go).contains("GNU Go") == !available);
+        dialog->reject();
+        return;
+      }
+      assert(false && "Missing game selector");
+    });
+    for (auto button : window.findChildren<QPushButton *>())
+      if (button->text() == "New game…") {
+        button->click();
+        return;
+      }
+    assert(false && "Missing New game button");
+  };
+  checkDialog(false);
+  qputenv("PATH", path);
+  if (!QStandardPaths::findExecutable("gnugo").isEmpty())
+    checkDialog(true);
 }
 
 static void checkGameSwitchAndUndo() {
@@ -158,6 +200,7 @@ static void checkGameSwitchAndUndo() {
         shortcut->key().toString(QKeySequence::NativeText)));
   }
   if (!QStandardPaths::findExecutable("gnugo").isEmpty()) {
+    assert(window.windowTitle() == "QtGo — Go");
     QTimer::singleShot(0, [] {
       auto dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
       assert(dialog);
@@ -322,5 +365,6 @@ int main(int argc, char **argv) {
   checkRestartDuringReply();
   checkUndoAfterWin();
   checkComputerOpeningAndUndo();
+  checkGomokuFallback();
   checkGameSwitchAndUndo();
 }

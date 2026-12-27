@@ -2,6 +2,9 @@
 
 Play Go or Gomoku against the computer or a friend with this desktop application.
 
+Gomoku has a built-in opponent. Both single-player and two-player Go
+require GNU Go (`gnugo` on your `PATH`).
+
 ![Go game](docs/screenshots/go.jpg)
 
 ## Install on Arch Linux (x86_64)
@@ -15,21 +18,33 @@ make dist
 
 Launch **QtGo** from the application menu or run `qtgo`.
 
+The package lists GNU Go as an optional runtime dependency. Building
+with the full test suite installs it as a test dependency.
+
 ## Build and run locally
 
 Use a C++20 compiler, Make, pkg-config and Qt 6.4 or newer. On Arch Linux, run
 
 ```sh
-sudo pacman -S --needed gcc make pkgconf qt6-base gnugo
+sudo pacman -S --needed gcc make pkgconf qt6-base
 make
-make check-all
 ./qtgo
 ```
 
+To enable Go on Arch Linux, run `sudo pacman -S --needed gnugo`.
+With GNU Go installed, run `make check-all` for the full test suite.
+Without it, run `make check check-widgets`.
+
 ## Usage
 
-QtGo starts a 19×19 Go game with you as Black against GNU Go. Black
-moves first. Click an intersection to play. The mouse and arrow keys
+QtGo starts a 19×19 Go game when it finds GNU Go. Otherwise it starts
+a 15×15 Standard Gomoku game. In both cases you play Black against
+the computer and move first.
+
+QtGo checks for GNU Go each time you open **New game**. If Go is
+disabled, install GNU Go and reopen the dialog.
+
+Click an intersection to play. The mouse and arrow keys
 both preview your stone on empty intersections and outline occupied
 ones. The game checks whether the move is legal when you play it.
 A dot marks the last move.

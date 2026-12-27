@@ -54,5 +54,5 @@ jobs:
         run: |
           gh release create "$RELEASE_TAG" --verify-tag \
             --title "QtGo $RELEASE_TAG" --generate-notes \
-            --notes "Linux x86-64 build for Ubuntu 26.04. Requires Qt 6 Widgets and GNU Go. See the README for installation." \
+            --notes "Linux x86-64 build for Ubuntu 26.04. Requires Qt 6 Widgets. GNU Go is optional and enables Go games. See the README for installation." \
             qtgo-*.tar.gz qtgo-*.tar.gz.sha256

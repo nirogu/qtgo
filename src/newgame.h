@@ -9,6 +9,7 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QSpinBox>
+#include <QStandardItemModel>
 
 class NewGameDialog : public QDialog {
   Settings options;
@@ -22,11 +23,11 @@ class NewGameDialog : public QDialog {
   QDialogButtonBox buttons{QDialogButtonBox::Ok | QDialogButtonBox::Cancel};
 
 public:
-  NewGameDialog(QWidget *parent, const Settings &initial)
+  NewGameDialog(QWidget *parent, const Settings &initial, bool goAvailable)
       : QDialog(parent), options(initial) {
     setWindowTitle("New game");
-    initializeControls();
-    buildLayout();
+    initializeControls(goAvailable);
+    buildLayout(goAvailable);
     connectControls();
     updateVisibility();
     updateHelp();
@@ -49,9 +50,15 @@ private:
     box.setCurrentIndex(box.findData(QVariant::fromValue(value)));
   }
 
-  void initializeControls() {
+  void initializeControls(bool goAvailable) {
     gameType.addItem("Go", QVariant::fromValue(GameType::Go));
     gameType.addItem("Gomoku", QVariant::fromValue(GameType::Gomoku));
+    if (!goAvailable) {
+      auto model = qobject_cast<QStandardItemModel *>(gameType.model());
+      model->item(0)->setEnabled(false);
+      gameType.setItemText(0, "Go (requires GNU Go)");
+      options.game = GameType::Gomoku;
+    }
     select(gameType, options.game);
     players.addItem("One player, Black", QVariant::fromValue(Stone::White));
     players.addItem("One player, White", QVariant::fromValue(Stone::Black));
@@ -88,9 +95,11 @@ private:
     buttons.button(QDialogButtonBox::Ok)->setText("Start");
   }
 
-  void buildLayout() {
+  void buildLayout(bool goAvailable) {
     form.setSizeConstraint(QLayout::SetFixedSize);
     form.addRow("Game", &gameType);
+    if (!goAvailable)
+      form.addRow(new QLabel("Install GNU Go to enable Go games."));
     form.addRow("Players", &players);
     form.addRow("Board size", &goSize);
     form.addRow("Board size", &gomokuSize);

@@ -9,6 +9,7 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QShortcut>
+#include <QStandardPaths>
 #include <QVBoxLayout>
 
 class MainWindow : public QWidget {
@@ -21,6 +22,10 @@ class MainWindow : public QWidget {
   Settings settings;
   Go go;
   GomokuGame gomoku;
+
+  static bool hasGnuGo() {
+    return !QStandardPaths::findExecutable("gnugo").isEmpty();
+  }
 
   static void bindShortcut(QAbstractButton &button, QKeySequence key,
                            const QString &description) {
@@ -47,7 +52,7 @@ class MainWindow : public QWidget {
   }
 
   void newGame() {
-    NewGameDialog dialog(this, settings);
+    NewGameDialog dialog(this, settings, hasGnuGo());
     if (dialog.exec() == QDialog::Accepted) {
       settings = dialog.collectSettings();
       startGame();
@@ -137,6 +142,8 @@ public:
     go.positionChanged = gomoku.positionChanged = [this](Position position) {
       board.setPosition(std::move(position));
     };
+    if (!hasGnuGo())
+      settings.game = GameType::Gomoku;
     startGame();
   }
 };
