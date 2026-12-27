@@ -37,6 +37,66 @@ static void checkBoardCoordinates() {
   assert(board.grab().toImage() == plain);
 }
 
+static void checkBoardPreview() {
+  Board board;
+  board.resize(320, 320);
+  board.setFocusPolicy(Qt::StrongFocus);
+  board.show();
+  board.setFocus();
+  QApplication::processEvents();
+  assert(board.hasFocus());
+  board.setCoordinatesVisible(true);
+  assert(board.hasMouseTracking());
+  auto hover = [&](QPointF point) {
+    QMouseEvent event(QEvent::MouseMove, point, point, Qt::NoButton,
+                      Qt::NoButton, Qt::NoModifier);
+    QApplication::sendEvent(&board, &event);
+  };
+  auto render = [&] { return board.grab().toImage(); };
+  auto press = [&](Qt::Key key) {
+    QKeyEvent event(QEvent::KeyPress, key, Qt::NoModifier);
+    QApplication::sendEvent(&board, &event);
+  };
+  const auto plain = render();
+  hover({24, 24});
+  assert(render() == plain);
+  board.setPreviewColor(Stone::Black);
+  const auto black = render();
+  assert(black != plain);
+  press(Qt::Key_Right);
+  assert(render() != black);
+  press(Qt::Key_Left);
+  assert(render() == black);
+  board.setPreviewColor(Stone::White);
+  const auto white = render();
+  assert(white != plain && white != black);
+  board.setPreviewColor(Stone::Empty);
+  assert(render() == plain);
+
+  Position position;
+  position.black.append({0, 0});
+  board.setPosition(position);
+  const auto occupied = render();
+  assert(occupied != black);
+  board.setPreviewColor(Stone::White);
+  const auto outlined = render();
+  assert(outlined != occupied);
+  hover({24, 24});
+  assert(render() == outlined);
+  hover({8, 24});
+  assert(render() == occupied);
+  hover({160, 160});
+  assert(render() != occupied);
+  QPoint move = noPoint;
+  board.play = [&](QPoint point) { move = point; };
+  press(Qt::Key_Space);
+  assert(move == QPoint(9, 9));
+  hover({160, 160});
+  QEvent leave(QEvent::Leave);
+  QApplication::sendEvent(&board, &leave);
+  assert(render() == occupied);
+}
+
 static void checkRuleChanges() {
   NewGameDialog dialog(nullptr, {});
   auto komi = dialog.findChild<QDoubleSpinBox *>();
@@ -214,6 +274,7 @@ static void checkComputerOpeningAndUndo() {
 int main(int argc, char **argv) {
   QApplication app(argc, argv);
   checkBoardCoordinates();
+  checkBoardPreview();
   checkRuleChanges();
   checkLocalResignation();
   checkRestartDuringReply();

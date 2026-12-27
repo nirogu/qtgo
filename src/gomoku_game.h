@@ -55,6 +55,8 @@ public:
                                         : "Occupied - Try another point");
   }
 
+  Stone turn() const { return game.turn(); }
+
   bool canResign() const {
     return !resigned && game.turn() != computer && !game.finished();
   }

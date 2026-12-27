@@ -109,7 +109,9 @@ public:
     gomoku.status = [this](QString message) {
       status.setText(message);
       undo.setEnabled(gomoku.canUndo());
-      resign.setEnabled(gomoku.canResign());
+      bool ready = gomoku.canResign();
+      resign.setEnabled(ready);
+      board.setPreviewColor(ready ? gomoku.turn() : Stone::Empty);
     };
     go.status = [this](QString message, Go::Phase phase) {
       bool ready = phase == Go::Phase::Ready;
@@ -117,6 +119,7 @@ public:
       undo.setEnabled(go.canUndo());
       pass.setEnabled(ready);
       resign.setEnabled(ready);
+      board.setPreviewColor(ready ? go.turn() : Stone::Empty);
     };
     go.positionChanged = gomoku.positionChanged = [this](Position position) {
       board.setPosition(std::move(position));

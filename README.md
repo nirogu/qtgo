@@ -30,7 +30,9 @@ make check-all
 
 QtGo starts a 19×19 Go game with you as Black against GNU Go. Black
 moves first. Click an intersection or use the arrow keys and Space or
-Enter. A dot marks the last move.
+Enter. The mouse and arrow keys both preview your stone on empty
+intersections and outline occupied ones. The game checks whether the
+move is legal when you play it. A dot marks the last move.
 
 Use the **Coordinates** checkbox below the board or press **C** to toggle
 labels in either game. Columns skip I and rows count up from the bottom.

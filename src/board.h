@@ -13,9 +13,18 @@ class Board : public QWidget {
   Position current;
   QPoint cursorPoint{9, 9};
   bool showCursor = false;
+  QPointF pointer = noPoint;
+  Stone previewColor = Stone::Empty;
 
 public:
   std::function<void(QPoint)> play;
+
+  Board() { setMouseTracking(true); }
+
+  void setPreviewColor(Stone color) {
+    previewColor = color;
+    update();
+  }
 
   void setCoordinatesVisible(bool visible) {
     showCoordinates = visible;
@@ -28,6 +37,8 @@ public:
   }
 
   void reset(int size) {
+    previewColor = Stone::Empty;
+    pointer = noPoint;
     boardSize = size;
     cursorPoint = {boardSize / 2, boardSize / 2};
     showCursor = false;
@@ -44,11 +55,28 @@ private:
     double r = step() * (boardSize - 1) / 2;
     return {width() / 2.0 - r, height() / 2.0 - r};
   }
+  QPoint intersection(QPointF pos) const {
+    auto point = ((pos - origin()) / step()).toPoint();
+    return onBoard(point, boardSize) ? point : noPoint;
+  }
+  void mouseMoveEvent(QMouseEvent *event) override {
+    auto previous = intersection(pointer);
+    pointer = event->position();
+    if (showCursor || previous != intersection(pointer)) {
+      showCursor = false;
+      update();
+    }
+  }
+  void leaveEvent(QEvent *) override {
+    pointer = noPoint;
+    update();
+  }
   void mousePressEvent(QMouseEvent *event) override {
     if (event->button() != Qt::LeftButton)
       return;
-    auto p = ((event->position() - origin()) / step()).toPoint();
-    if (!onBoard(p, boardSize))
+    pointer = event->position();
+    auto p = intersection(pointer);
+    if (p == noPoint)
       return;
     showCursor = false;
     cursorPoint = p;
@@ -61,6 +89,8 @@ private:
   }
   void focusOutEvent(QFocusEvent *) override { update(); }
   void keyPressEvent(QKeyEvent *event) override {
+    auto hovered = intersection(pointer);
+    auto point = !showCursor && hovered != noPoint ? hovered : cursorPoint;
     QPoint delta;
     switch (event->key()) {
     case Qt::Key_Left:
@@ -79,14 +109,13 @@ private:
     case Qt::Key_Enter:
     case Qt::Key_Space:
       if (!event->isAutoRepeat())
-        play(cursorPoint);
+        play(point);
       break;
     default:
       QWidget::keyPressEvent(event);
       return;
     }
-    if (onBoard(cursorPoint + delta, boardSize))
-      cursorPoint += delta;
+    cursorPoint = onBoard(point + delta, boardSize) ? point + delta : point;
     showCursor = true;
     update();
   }
@@ -164,10 +193,20 @@ private:
     if (!winningLine.isNull()) {
       p.setPen(QPen(QColor("#dc4933"), s * .11, Qt::SolidLine, Qt::RoundCap));
       p.drawLine(position(winningLine.p1()), position(winningLine.p2()));
-    } else if (showCursor && hasFocus()) {
+      return;
+    }
+    if (previewColor == Stone::Empty)
+      return;
+    auto point = showCursor && hasFocus() ? cursorPoint : intersection(pointer);
+    if (point == noPoint)
+      return;
+    if (current.black.contains(point) || current.white.contains(point)) {
       p.setBrush(Qt::NoBrush);
       p.setPen(QPen(QColor("#007079"), 2.5));
-      p.drawEllipse(position(cursorPoint), s * .48, s * .48);
+      p.drawEllipse(position(point), s * .48, s * .48);
+    } else {
+      p.setOpacity(.45);
+      drawStones(p, s, {point}, previewColor);
     }
   }
 };
