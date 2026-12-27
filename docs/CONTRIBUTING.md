@@ -45,6 +45,18 @@ make -j2 WERROR=0 CXX=g++ check-all \
   CXXFLAGS="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer"
 ```
 
+### Packaging
+
+Run `bash .github/scripts/check-package.sh` from the repository root with
+GNU tar, GNU Go, AppStream, desktop-file-utils, rsvg-convert and groff
+installed. The script regenerates `arch/qtgo.tar`, verifies the checksum
+in `arch/PKGBUILD` and builds and tests the extracted sources. It installs
+into a temporary directory, validates the installed files and checks that
+uninstall removes them.
+
+If packaged files changed, follow the [repackaging instructions](../README.md#repackage-local-changes)
+and commit the refreshed checksum with your changes.
+
 ## Submit a pull request
 
 - Keep the change focused. Follow the existing C++ style in

@@ -61,3 +61,22 @@ jobs:
         run: |
           export PATH="$PATH:/usr/games"
           make -j2 WERROR=0 check-all
+
+  packaging:
+    name: Packaging
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install build and validation dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config qt6-base-dev qt6-qpa-plugins gnugo \
+            appstream desktop-file-utils librsvg2-bin groff-base
+
+      - name: Verify source archive, installation and removal
+        run: |
+          export PATH="$PATH:/usr/games"
+          bash .github/scripts/check-package.sh
