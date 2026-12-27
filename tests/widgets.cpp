@@ -192,15 +192,6 @@ static void checkGameSwitchAndUndo() {
     window.activateWindow();
     QApplication::processEvents();
   };
-  // The offscreen plugin cant propagate the dialogs size changes.
-  static QtMessageHandler previous;
-  previous = qInstallMessageHandler([](QtMsgType type,
-                                       const QMessageLogContext &context,
-                                       const QString &message) {
-    if (type != QtWarningMsg ||
-        message != "This plugin does not support propagateSizeHints()")
-      previous(type, context, message);
-  });
   window.show();
   QApplication::processEvents();
   auto coordinates = window.findChild<QCheckBox *>();
@@ -292,7 +283,6 @@ static void checkGameSwitchAndUndo() {
   assert(status->text() == "Black resigned" && !resign->isEnabled());
   press(restart);
   assert(status->text() == "Black to play" && resign->isEnabled());
-  qInstallMessageHandler(previous);
 }
 
 static void checkLocalResignation() {
@@ -385,6 +375,19 @@ int main(int argc, char **argv) {
   checkRestartDuringReply();
   checkUndoAfterWin();
   checkComputerOpeningAndUndo();
+  // Qt's offscreen plugin cannot propagate dialog size changes.
+  static QtMessageHandler previous;
+  const bool offscreen = QApplication::platformName() == "offscreen";
+  if (offscreen)
+    previous = qInstallMessageHandler([](QtMsgType type,
+                                         const QMessageLogContext &context,
+                                         const QString &message) {
+      if (type != QtWarningMsg ||
+          message != "This plugin does not support propagateSizeHints()")
+        previous(type, context, message);
+    });
   checkGomokuFallback();
   checkGameSwitchAndUndo();
+  if (offscreen)
+    qInstallMessageHandler(previous);
 }
