@@ -13,6 +13,30 @@ static void selectOption(QWidget &dialog, const QString &text) {
   assert(false && "Missing dialog option");
 }
 
+static void checkBoardCoordinates() {
+  Board board;
+  board.resize(320, 320);
+  auto plain = board.grab().toImage();
+  board.setCoordinatesVisible(true);
+  assert(board.grab().toImage() != plain);
+
+  QPoint move = noPoint;
+  board.play = [&](QPoint point) { move = point; };
+  auto click = [&](QPointF point) {
+    QMouseEvent event(QEvent::MouseButtonPress, point, point, Qt::LeftButton,
+                      Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(&board, &event);
+  };
+  click({8, 24}); // Row label
+  assert(move == noPoint);
+  click({24, 24}); // Top left intersection
+  assert(move == QPoint(0, 0));
+  board.reset(15);
+  board.setCoordinatesVisible(false);
+  board.reset(19);
+  assert(board.grab().toImage() == plain);
+}
+
 static void checkRuleChanges() {
   NewGameDialog dialog(nullptr, {});
   auto komi = dialog.findChild<QDoubleSpinBox *>();
@@ -51,12 +75,6 @@ static void checkGameSwitchAndUndo() {
       }
     assert(false && "Missing shortcut");
   };
-  QTimer::singleShot(0, [] {
-    auto dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
-    assert(dialog);
-    selectOption(*dialog, "Gomoku");
-    dialog->accept();
-  });
   // The offscreen plugin cant propagate the dialogs size changes.
   static QtMessageHandler previous;
   previous = qInstallMessageHandler([](QtMsgType type,
@@ -66,7 +84,23 @@ static void checkGameSwitchAndUndo() {
         message != "This plugin does not support propagateSizeHints()")
       previous(type, context, message);
   });
+  window.show();
+  QApplication::processEvents();
+  auto coordinates = window.findChild<QCheckBox *>();
+  assert(coordinates && coordinates->isVisible() && !coordinates->isChecked());
+  QKeyEvent key(QEvent::KeyPress, Qt::Key_C, Qt::NoModifier);
+  QApplication::sendEvent(&window, &key);
+  assert(coordinates->isChecked());
+  QTimer::singleShot(0, [] {
+    auto dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+    assert(dialog);
+    selectOption(*dialog, "Gomoku");
+    dialog->accept();
+  });
   click(QKeySequence::New);
+  assert(coordinates->isChecked());
+  coordinates->click();
+  assert(!coordinates->isChecked());
   QPushButton *resign = nullptr;
   for (auto button : window.findChildren<QPushButton *>())
     if (button->text() == "Resign")
@@ -179,6 +213,7 @@ static void checkComputerOpeningAndUndo() {
 
 int main(int argc, char **argv) {
   QApplication app(argc, argv);
+  checkBoardCoordinates();
   checkRuleChanges();
   checkLocalResignation();
   checkRestartDuringReply();

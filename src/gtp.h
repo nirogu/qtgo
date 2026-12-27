@@ -9,8 +9,6 @@
 
 namespace gtp {
 
-inline const QString columns = "ABCDEFGHJKLMNOPQRST";
-
 inline QString color(Stone stone) {
   Q_ASSERT(stone != Stone::Empty);
   return stone == Stone::Black ? "black" : "white";
@@ -19,13 +17,13 @@ inline QString color(Stone stone) {
 inline QString vertex(int n, QPoint p) {
   if (!onBoard(p, n))
     return {};
-  return columns.mid(p.x(), 1) + QString::number(n - p.y());
+  return boardColumns.mid(p.x(), 1) + QString::number(n - p.y());
 }
 
 inline QPoint point(int n, const QString &v) {
   if (v.size() < 2 || v.size() > 3)
     return noPoint;
-  int x = columns.indexOf(v.front());
+  int x = boardColumns.indexOf(v.front());
   int row = v.mid(1).toInt();
   if (x < 0 || x >= n || row < 1 || row > n || v.mid(1) != QString::number(row))
     return noPoint;

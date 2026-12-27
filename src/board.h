@@ -8,7 +8,7 @@
 #include <utility>
 
 class Board : public QWidget {
-  static constexpr double margin = 0.8;
+  bool showCoordinates = false;
   int boardSize = 19;
   Position current;
   QPoint cursorPoint{9, 9};
@@ -16,6 +16,11 @@ class Board : public QWidget {
 
 public:
   std::function<void(QPoint)> play;
+
+  void setCoordinatesVisible(bool visible) {
+    showCoordinates = visible;
+    update();
+  }
 
   void setPosition(Position position) {
     current = std::move(position);
@@ -30,8 +35,10 @@ public:
   }
 
 private:
+  double margin() const { return showCoordinates ? 1.55 : 0.8; }
+
   double step() const {
-    return qMin(width(), height()) / (boardSize - 1 + 2 * margin);
+    return qMin(width(), height()) / (boardSize - 1 + 2 * margin());
   }
   QPointF origin() const {
     double r = step() * (boardSize - 1) / 2;
@@ -89,6 +96,8 @@ private:
     p.translate(origin());
     const double spacing = step();
     drawGrid(p, spacing);
+    if (showCoordinates)
+      drawCoordinates(p, spacing);
     drawStarPoints(p, spacing);
     drawStones(p, spacing, current.black, Stone::Black);
     drawStones(p, spacing, current.white, Stone::White);
@@ -97,13 +106,28 @@ private:
 
   void drawGrid(QPainter &p, double s) const {
     const double edge = (boardSize - 1) * s;
-    const double padding = margin * s;
+    const double padding = margin() * s;
     const double side = edge + 2 * padding;
     p.fillRect(QRectF(-padding, -padding, side, side), QColor("#e7bc80"));
     p.setPen(QColor("#674222"));
     for (int i = 0; i < boardSize; ++i) {
       p.drawLine(QPointF(i * s, 0), QPointF(i * s, edge));
       p.drawLine(QPointF(0, i * s), QPointF(edge, i * s));
+    }
+  }
+
+  void drawCoordinates(QPainter &p, double s) const {
+    QFont font = p.font();
+    font.setPixelSize(qBound(9, qRound(s * .47), 20));
+    p.setFont(font);
+    for (int i = 0; i < boardSize; ++i) {
+      const double start = (i - .5) * s;
+      for (double side : {-1.5 * s, (boardSize - .5) * s}) {
+        p.drawText(QRectF(start, side, s, s), Qt::AlignCenter,
+                   boardColumns.mid(i, 1));
+        p.drawText(QRectF(side, start, s, s), Qt::AlignCenter,
+                   QString::number(boardSize - i));
+      }
     }
   }
 

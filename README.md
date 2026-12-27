@@ -32,6 +32,10 @@ QtGo starts a 19×19 Go game with you as Black against GNU Go. Black
 moves first. Click an intersection or use the arrow keys and Space or
 Enter. A dot marks the last move.
 
+Use the **Coordinates** checkbox below the board or press **C** to toggle
+labels in either game. Columns skip I and rows count up from the bottom.
+The setting lasts until you quit.
+
 **New game** (Ctrl+N) lets you switch to Gomoku, change settings or play
 with another human. Press Enter to start with the previous settings or
 Escape to keep playing.

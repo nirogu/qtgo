@@ -21,6 +21,7 @@ constexpr bool onBoard(QPoint p, int size) {
 }
 
 inline constexpr QPoint noPoint{-1, -1};
+inline const QString boardColumns = "ABCDEFGHJKLMNOPQRST";
 
 struct Position {
   QList<QPoint> black;

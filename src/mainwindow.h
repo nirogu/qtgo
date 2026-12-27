@@ -3,15 +3,20 @@
 #include "go.h"
 #include "gomoku_game.h"
 #include "newgame.h"
+#include <QCheckBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QShortcut>
 #include <QVBoxLayout>
 
 class MainWindow : public QWidget {
   Board board;
   QLabel status;
+  QBoxLayout *footer = new QHBoxLayout;
+  QHBoxLayout *controls = new QHBoxLayout;
+  QCheckBox coordinates{"Coordinates"};
   QPushButton pass{"Pass"}, resign{"Resign"}, undo{"Undo"}, setup{"New game…"};
   Settings settings;
   Go go;
@@ -58,18 +63,37 @@ class MainWindow : public QWidget {
     board.setFocus();
   }
 
+  void resizeEvent(QResizeEvent *event) override {
+    QWidget::resizeEvent(event);
+    const int available = width() - layout()->contentsMargins().left() -
+                          layout()->contentsMargins().right();
+    const int needed =
+        controls->sizeHint().width() + footer->spacing() +
+        status.fontMetrics().horizontalAdvance("White wins by 12.5 points");
+    footer->setDirection(available < needed ? QBoxLayout::TopToBottom
+                                            : QBoxLayout::LeftToRight);
+  }
+
 public:
   MainWindow() {
     resize(680, 730);
     board.setMinimumSize(320, 320);
     board.setFocusPolicy(Qt::StrongFocus);
     auto layout = new QVBoxLayout(this);
-    auto bar = new QHBoxLayout;
     layout->addWidget(&board, 1);
-    layout->addLayout(bar);
-    bar->addWidget(&status, 1);
+    layout->addLayout(footer);
+    status.setWordWrap(true);
+    footer->addWidget(&status);
+    footer->addLayout(controls);
+    controls->addWidget(&coordinates);
+    coordinates.setToolTip("Show board coordinates (C)");
+    auto shortcut =
+        new QShortcut(Qt::Key_C, this, &coordinates, &QCheckBox::toggle);
+    shortcut->setAutoRepeat(false);
+    connect(&coordinates, &QCheckBox::toggled, &board,
+            &Board::setCoordinatesVisible);
     for (auto b : {&pass, &resign, &undo, &setup})
-      bar->addWidget(b);
+      controls->addWidget(b);
     undo.setShortcut(QKeySequence::Undo);
     setup.setShortcut(QKeySequence::New);
     board.play = [this](QPoint p) {
