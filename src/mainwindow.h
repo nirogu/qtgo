@@ -21,7 +21,6 @@ class MainWindow : public QWidget {
     bool isGo = settings.game == GameType::Go;
     setWindowTitle(isGo ? "QtGo — Go" : "QtGo — Gomoku");
     pass.setVisible(isGo);
-    resign.setVisible(isGo);
     board.reset(isGo ? settings.go.size : settings.gomoku.size);
     board.setFocus();
     if (isGo) {
@@ -42,9 +41,13 @@ class MainWindow : public QWidget {
   }
 
   void resignGame() {
-    if (QMessageBox::question(this, "QtGo", "Resign the game?") ==
+    if (QMessageBox::question(this, "QtGo", "Resign the game?") !=
         QMessageBox::Yes)
+      return;
+    if (settings.game == GameType::Go)
       go.resign();
+    else
+      gomoku.resign();
   }
 
   void undoMove() {
@@ -82,6 +85,7 @@ public:
     gomoku.status = [this](QString message) {
       status.setText(message);
       undo.setEnabled(gomoku.canUndo());
+      resign.setEnabled(gomoku.canResign());
     };
     go.status = [this](QString message, Go::Phase phase) {
       bool ready = phase == Go::Phase::Ready;

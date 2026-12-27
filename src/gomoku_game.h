@@ -7,6 +7,7 @@ class GomokuGame : public QObject {
   static constexpr int replyDelayMs = 280;
   Gomoku game;
   Stone computer = Stone::Empty;
+  bool resigned = false;
   QTimer reply;
 
   void updateGame() {
@@ -39,12 +40,13 @@ public:
   void start(const GomokuSettings &settings, Stone opponent) {
     stop();
     computer = opponent;
+    resigned = false;
     game = Gomoku(settings.size, settings.overlines);
     updateGame();
   }
 
   void play(QPoint p) {
-    if (game.turn() == computer)
+    if (resigned || game.turn() == computer)
       return;
     if (game.play(p))
       updateGame();
@@ -53,9 +55,20 @@ public:
                                         : "Occupied - Try another point");
   }
 
+  bool canResign() const {
+    return !resigned && game.turn() != computer && !game.finished();
+  }
+
+  void resign() {
+    if (!canResign())
+      return;
+    resigned = true;
+    status(playerName(game.turn()) + " resigned");
+  }
+
   bool canUndo() const {
     // The computers opening move must stay on the board.
-    return game.moveCount() > (computer == Stone::Black ? 1u : 0u);
+    return !resigned && game.moveCount() > (computer == Stone::Black ? 1u : 0u);
   }
 
   void undo() {

@@ -67,15 +67,49 @@ static void checkGameSwitchAndUndo() {
       previous(type, context, message);
   });
   click(QKeySequence::New);
-  qInstallMessageHandler(previous);
+  QPushButton *resign = nullptr;
+  for (auto button : window.findChildren<QPushButton *>())
+    if (button->text() == "Resign")
+      resign = button;
+  assert(resign && !resign->isHidden() && resign->isEnabled());
+  auto answerResign = [&](QMessageBox::StandardButton answer) {
+    QTimer::singleShot(0, [answer] {
+      auto box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+      assert(box);
+      box->button(answer)->click();
+    });
+    resign->click();
+  };
+  answerResign(QMessageBox::No);
   assert(status->text() == "Black to play");
   auto board = window.layout()->itemAt(0)->widget();
   QKeyEvent play(QEvent::KeyPress, Qt::Key_Space, Qt::NoModifier);
   QApplication::sendEvent(board, &play);
   assert(status->text().contains("Thinking"));
+  assert(!resign->isEnabled());
   click(QKeySequence::Undo);
   waitPastReplyDelay();
   assert(status->text() == "Black to play");
+  assert(resign->isEnabled());
+  answerResign(QMessageBox::Yes);
+  qInstallMessageHandler(previous);
+  assert(status->text() == "Black resigned" && !resign->isEnabled());
+}
+
+static void checkLocalResignation() {
+  GomokuGame game;
+  QString status;
+  game.positionChanged = [](Position) {};
+  game.status = [&](QString message) { status = message; };
+  game.start({}, Stone::Empty);
+  game.play({7, 7});
+  game.resign();
+  assert(!game.canUndo() && !game.canResign());
+  game.undo();
+  game.play({8, 7});
+  assert(status == "White resigned");
+  game.start({}, Stone::Empty);
+  assert(game.canResign() && status == "Black to play");
 }
 
 static void checkRestartDuringReply() {
@@ -104,6 +138,7 @@ static void checkUndoAfterWin() {
   }
   game.play({4, 0});
   assert(!board.winningLine.isNull() && game.canUndo());
+  assert(!game.canResign());
   game.play({4, 1});
   assert(status == "Black wins");
   game.undo();
@@ -145,6 +180,7 @@ static void checkComputerOpeningAndUndo() {
 int main(int argc, char **argv) {
   QApplication app(argc, argv);
   checkRuleChanges();
+  checkLocalResignation();
   checkRestartDuringReply();
   checkUndoAfterWin();
   checkComputerOpeningAndUndo();

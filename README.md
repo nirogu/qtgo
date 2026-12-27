@@ -36,6 +36,9 @@ Enter. A dot marks the last move.
 with another human. Press Enter to start with the previous settings or
 Escape to keep playing.
 
+In either game, choose **Resign** on your turn to concede. Once you
+confirm, the game ends and you can’t undo the resignation.
+
 ![New game screen](docs/screenshots/new-game.jpg)
 
 ### Go
