@@ -1,3 +1,4 @@
+#include "helpers.h"
 #include "mainwindow.h"
 #include <QApplication>
 #include <QStandardPaths>
@@ -23,12 +24,14 @@ static void checkBoardCoordinates() {
 
   QPoint move = noPoint;
   board.play = [&](QPoint point) { move = point; };
-  auto click = [&](QPointF point) {
-    QMouseEvent event(QEvent::MouseButtonPress, point, point, Qt::LeftButton,
-                      Qt::LeftButton, Qt::NoModifier);
+  auto click = [&](QPointF point, Qt::MouseButton button = Qt::LeftButton) {
+    QMouseEvent event(QEvent::MouseButtonPress, point, point, button, button,
+                      Qt::NoModifier);
     QApplication::sendEvent(&board, &event);
   };
   click({8, 24}); // Row label
+  assert(move == noPoint);
+  click({24, 24}, Qt::RightButton);
   assert(move == noPoint);
   click({24, 24}); // Top left intersection
   assert(move == QPoint(0, 0));
@@ -54,9 +57,10 @@ static void checkBoardPreview() {
     QApplication::sendEvent(&board, &event);
   };
   auto render = [&] { return board.grab().toImage(); };
-  auto press = [&](Qt::Key key) {
-    QKeyEvent event(QEvent::KeyPress, key, Qt::NoModifier);
+  auto press = [&](Qt::Key key, bool repeat = false) {
+    QKeyEvent event(QEvent::KeyPress, key, Qt::NoModifier, {}, repeat);
     QApplication::sendEvent(&board, &event);
+    return event.isAccepted();
   };
   const auto plain = render();
   hover({24, 24});
@@ -67,6 +71,12 @@ static void checkBoardPreview() {
   press(Qt::Key_Right);
   assert(render() != black);
   press(Qt::Key_Left);
+  assert(render() == black);
+  press(Qt::Key_Up);
+  assert(render() == black);
+  press(Qt::Key_Down);
+  assert(render() != black);
+  press(Qt::Key_Up);
   assert(render() == black);
   board.setPreviewColor(Stone::White);
   const auto white = render();
@@ -82,17 +92,32 @@ static void checkBoardPreview() {
   board.setPreviewColor(Stone::White);
   const auto outlined = render();
   assert(outlined != occupied);
+  position.white.append({1, 0});
+  board.setPosition(position);
+  hover({39, 24});
+  const auto whiteOutlined = render();
+  board.setPreviewColor(Stone::Empty);
+  assert(render() != whiteOutlined);
+  position.white.clear();
+  board.setPosition(position);
+  board.setPreviewColor(Stone::White);
   hover({24, 24});
   assert(render() == outlined);
   hover({8, 24});
   assert(render() == occupied);
   hover({160, 160});
   assert(render() != occupied);
+  hover({161, 161});
   QPoint move = noPoint;
   board.play = [&](QPoint point) { move = point; };
+  assert(!press(Qt::Key_A));
+  press(Qt::Key_Return, true);
+  assert(move == noPoint);
   press(Qt::Key_Space);
   assert(move == QPoint(9, 9));
   press(Qt::Key_Left);
+  press(Qt::Key_Enter);
+  assert(move == QPoint(8, 9));
   press(Qt::Key_Home);
   press(Qt::Key_Return);
   assert(move == QPoint(9, 9));
@@ -100,6 +125,32 @@ static void checkBoardPreview() {
   QEvent leave(QEvent::Leave);
   QApplication::sendEvent(&board, &leave);
   assert(render() == occupied);
+}
+
+static void checkBoardIndicators() {
+  Board board;
+  board.resize(320, 320);
+  board.reset(9);
+  Position position;
+  position.white.append({4, 4});
+  board.setPosition(position);
+  const auto plain = board.grab().toImage();
+  const QPoint center(plain.width() / 2, plain.height() / 2);
+  position.lastMove = {4, 4};
+  board.setPosition(position);
+  const auto marked = board.grab().toImage();
+  assert(qGray(marked.pixel(center)) < qGray(plain.pixel(center)));
+
+  board.reset(15);
+  position = {};
+  for (int x = 5; x <= 9; ++x)
+    position.black.append({x, 7});
+  board.setPosition(position);
+  const auto stones = board.grab().toImage();
+  position.winningLine = QLine(position.black.first(), position.black.last());
+  board.setPosition(position);
+  const auto win = board.grab().toImage();
+  assert(win.pixel(center) != stones.pixel(center));
 }
 
 static void checkRuleChanges() {
@@ -128,9 +179,21 @@ static void waitPastReplyDelay() {
   loop.exec();
 }
 
+static void checkFooterLayout() {
+  MainWindow window;
+  window.show();
+  auto status = window.findChild<QLabel *>();
+  auto coordinates = window.findChild<QCheckBox *>();
+  window.resize(window.minimumSizeHint().width(), 730);
+  QApplication::processEvents();
+  assert(status->geometry().bottom() < coordinates->geometry().top());
+  window.resize(window.width() + 1000, 730);
+  QApplication::processEvents();
+  assert(status->geometry().right() < coordinates->geometry().left());
+}
+
 static void checkGomokuFallback() {
-  const auto path = qgetenv("PATH");
-  qputenv("PATH", "/nonexistent");
+  ScopedPath missing("/nonexistent");
   MainWindow window;
   assert(window.windowTitle() == "QtGo — Gomoku");
   auto status = window.findChild<QLabel *>();
@@ -165,62 +228,78 @@ static void checkGomokuFallback() {
     assert(false && "Missing New game button");
   };
   checkDialog(false);
-  qputenv("PATH", path);
+  missing.restore();
   if (!QStandardPaths::findExecutable("gnugo").isEmpty())
     checkDialog(true);
 }
 
-static void checkGameSwitchAndUndo() {
+struct WindowTest {
   MainWindow window;
-  auto status = window.findChild<QLabel *>();
-  auto board = window.layout()->itemAt(0)->widget();
-  auto press = [&](QKeySequence shortcut, bool repeat = false) {
+  QLabel *status = window.findChild<QLabel *>();
+  QWidget *board = window.layout()->itemAt(0)->widget();
+  QCheckBox *coordinates = window.findChild<QCheckBox *>();
+  const QKeySequence restart = Qt::CTRL | Qt::SHIFT | Qt::Key_N;
+
+  void press(QKeySequence shortcut, bool repeat = false) {
     auto key = shortcut[0];
     QKeyEvent event(QEvent::KeyPress, key.key(), key.keyboardModifiers(), {},
                     repeat);
     QApplication::sendEvent(&window, &event);
-  };
-  const QKeySequence restart = Qt::CTRL | Qt::SHIFT | Qt::Key_N;
-  auto confirm = [&](QKeySequence shortcut,
-                     QMessageBox::StandardButton answer) {
+  }
+
+  void play() {
+    QKeyEvent event(QEvent::KeyPress, Qt::Key_Space, Qt::NoModifier);
+    QApplication::sendEvent(board, &event);
+  }
+
+  void confirm(QKeySequence shortcut, QMessageBox::StandardButton answer) {
     QTimer::singleShot(0, [answer] {
       auto box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
-      assert(box);
+      assert(box && box->button(answer));
       box->button(answer)->click();
     });
     press(shortcut);
     window.activateWindow();
     QApplication::processEvents();
-  };
-  window.show();
-  QApplication::processEvents();
-  auto coordinates = window.findChild<QCheckBox *>();
-  assert(coordinates && coordinates->isVisible() && !coordinates->isChecked());
-  for (auto button : window.findChildren<QAbstractButton *>()) {
-    auto shortcut = button->findChild<QShortcut *>();
-    assert(shortcut && !shortcut->autoRepeat());
-    assert(button->toolTip().contains(
-        shortcut->key().toString(QKeySequence::NativeText)));
   }
-  if (!QStandardPaths::findExecutable("gnugo").isEmpty()) {
-    assert(window.windowTitle() == "QtGo — Go");
-    QTimer::singleShot(0, [] {
+
+  void newGame(const QStringList &options) {
+    QTimer::singleShot(0, [options] {
       auto dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
       assert(dialog);
-      selectOption(*dialog, "Two players");
+      for (const auto &option : options)
+        selectOption(*dialog, option);
       dialog->accept();
     });
     press(QKeySequence::New);
     window.activateWindow();
     QApplication::processEvents();
-    auto waitForStatus = [&](const QString &expected) {
-      QTimer timeout;
-      timeout.setSingleShot(true);
-      timeout.start(15000);
-      while (timeout.isActive() && status->text() != expected)
-        QApplication::processEvents(QEventLoop::WaitForMoreEvents);
-      assert(status->text() == expected);
-    };
+  }
+
+  void waitForStatus(const QString &expected) {
+    QTimer timeout;
+    timeout.setSingleShot(true);
+    timeout.start(15000);
+    while (timeout.isActive() && status->text() != expected)
+      QApplication::processEvents(QEventLoop::WaitForMoreEvents);
+    if (status->text() != expected)
+      qFatal("Expected '%s', got '%s'", qPrintable(expected),
+             qPrintable(status->text()));
+  }
+
+  void checkGoActions() {
+    assert(window.windowTitle() == "QtGo — Go");
+    newGame({"Two players"});
+    waitForStatus("Black to play");
+    play();
+    waitForStatus("White to play");
+    {
+      ScopedPath missing("/nonexistent");
+      coordinates->setFocus();
+      confirm(restart, QMessageBox::Ok);
+    }
+    assert(window.focusWidget() == board && status->text() == "White to play");
+    press(QKeySequence::Undo);
     waitForStatus("Black to play");
     coordinates->setFocus();
     press(Qt::Key_P);
@@ -232,58 +311,73 @@ static void checkGameSwitchAndUndo() {
     assert(status->text() == "White to play - Opponent passed");
     confirm(restart, QMessageBox::Yes);
     waitForStatus("Black to play");
+    confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Yes);
+    assert(status->text() == "Black resigned");
+    play();
+    assert(status->text() == "Black resigned");
+    press(restart);
+    waitForStatus("Black to play");
     press(Qt::Key_P);
     waitForStatus("White to play - Opponent passed");
   }
-  press(Qt::Key_C);
-  assert(coordinates->isChecked());
-  QTimer::singleShot(0, [] {
-    auto dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
-    assert(dialog);
-    selectOption(*dialog, "Gomoku");
-    selectOption(*dialog, "One player, Black");
-    dialog->accept();
-  });
-  press(QKeySequence::New);
-  window.activateWindow();
-  QApplication::processEvents();
-  assert(coordinates->isChecked());
-  coordinates->click();
-  assert(!coordinates->isChecked());
-  press(Qt::Key_P);
-  assert(status->text() == "Black to play");
-  QPushButton *resign = nullptr;
-  for (auto button : window.findChildren<QPushButton *>())
-    if (button->text() == "Resign")
-      resign = button;
-  assert(resign && !resign->isHidden() && resign->isEnabled());
-  resign->setFocus();
-  confirm(Qt::CTRL | Qt::Key_R, QMessageBox::No);
-  assert(status->text() == "Black to play");
-  assert(window.focusWidget() == board);
-  QKeyEvent play(QEvent::KeyPress, Qt::Key_Space, Qt::NoModifier);
-  QApplication::sendEvent(board, &play);
-  assert(status->text().contains("Thinking"));
-  assert(!resign->isEnabled());
-  press(QKeySequence::Undo);
-  waitPastReplyDelay();
-  assert(status->text() == "Black to play");
-  assert(resign->isEnabled());
-  press(Qt::Key_C);
-  QApplication::sendEvent(board, &play);
-  assert(status->text().contains("Thinking"));
-  confirm(restart, QMessageBox::Yes);
-  waitPastReplyDelay();
-  assert(coordinates->isChecked() && window.focusWidget() == board);
-  assert(status->text() == "Black to play");
-  QApplication::sendEvent(board, &play);
-  assert(status->text().contains("Thinking"));
-  press(QKeySequence::Undo);
-  confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Yes);
-  assert(status->text() == "Black resigned" && !resign->isEnabled());
-  press(restart);
-  assert(status->text() == "Black to play" && resign->isEnabled());
-}
+
+  void checkGomokuActions() {
+    press(Qt::Key_C);
+    assert(coordinates->isChecked());
+    newGame({"Gomoku", "One player, Black"});
+    assert(coordinates->isChecked());
+    coordinates->click();
+    assert(!coordinates->isChecked());
+    press(Qt::Key_P);
+    assert(status->text() == "Black to play");
+    QPushButton *resign = nullptr;
+    for (auto button : window.findChildren<QPushButton *>())
+      if (button->text() == "Resign")
+        resign = button;
+    assert(resign && !resign->isHidden() && resign->isEnabled());
+    resign->setFocus();
+    confirm(Qt::CTRL | Qt::Key_R, QMessageBox::No);
+    assert(status->text() == "Black to play");
+    assert(window.focusWidget() == board);
+    play();
+    assert(status->text().contains("Thinking"));
+    assert(!resign->isEnabled());
+    press(QKeySequence::Undo);
+    waitPastReplyDelay();
+    assert(status->text() == "Black to play");
+    assert(resign->isEnabled());
+    press(Qt::Key_C);
+    play();
+    assert(status->text().contains("Thinking"));
+    confirm(restart, QMessageBox::Yes);
+    waitPastReplyDelay();
+    assert(coordinates->isChecked() && window.focusWidget() == board);
+    assert(status->text() == "Black to play");
+    play();
+    assert(status->text().contains("Thinking"));
+    press(QKeySequence::Undo);
+    confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Yes);
+    assert(status->text() == "Black resigned" && !resign->isEnabled());
+    press(restart);
+    assert(status->text() == "Black to play" && resign->isEnabled());
+  }
+
+  void checkGameSwitchAndUndo() {
+    window.show();
+    QApplication::processEvents();
+    assert(coordinates && coordinates->isVisible() &&
+           !coordinates->isChecked());
+    for (auto button : window.findChildren<QAbstractButton *>()) {
+      auto shortcut = button->findChild<QShortcut *>();
+      assert(shortcut && !shortcut->autoRepeat());
+      assert(button->toolTip().contains(
+          shortcut->key().toString(QKeySequence::NativeText)));
+    }
+    if (!QStandardPaths::findExecutable("gnugo").isEmpty())
+      checkGoActions();
+    checkGomokuActions();
+  }
+};
 
 static void checkLocalResignation() {
   GomokuGame game;
@@ -291,14 +385,56 @@ static void checkLocalResignation() {
   game.positionChanged = [](Position) {};
   game.status = [&](QString message) { status = message; };
   game.start({}, Stone::Empty);
+  game.undo();
+  assert(!game.inProgress() && status == "Black to play");
   game.play({7, 7});
+  assert(game.inProgress());
   game.resign();
   assert(!game.canUndo() && !game.canResign());
+  assert(!game.inProgress());
+  game.resign();
   game.undo();
   game.play({8, 7});
   assert(status == "White resigned");
   game.start({}, Stone::Empty);
   assert(game.canResign() && status == "Black to play");
+}
+
+static void checkRejectedMoves() {
+  GomokuGame game;
+  QString status;
+  int updates = 0;
+  game.positionChanged = [&](Position) { ++updates; };
+  game.status = [&](QString message) { status = message; };
+  game.start({15, Overlines::Forbidden}, Stone::Empty);
+  for (int x : {0, 1, 2, 4, 5}) {
+    game.play({x, 0});
+    game.play({x, 1});
+  }
+  const int before = updates;
+  game.play({0, 15});
+  assert(status == "Black to play");
+  game.play({0, 0});
+  assert(status == "Occupied - Try another point");
+  game.play({3, 0});
+  assert(status == "More than five - Try another point");
+  assert(updates == before && game.turn() == Stone::Black);
+  game.play({3, 2});
+  assert(updates == before + 1 && status == "White to play");
+}
+
+static void checkLocalDraw() {
+  GomokuGame game;
+  QString status;
+  game.positionChanged = [](Position) {};
+  game.status = [&](QString message) { status = message; };
+  GomokuSettings settings;
+  game.start(settings, Stone::Empty);
+  for (auto move : drawMoves(settings.size))
+    game.play(move);
+  assert(status == "Draw" && !game.inProgress() && !game.canResign());
+  game.undo();
+  assert(status == "Black to play" && game.inProgress());
 }
 
 static void checkRestartDuringReply() {
@@ -309,6 +445,9 @@ static void checkRestartDuringReply() {
   game.start({}, Stone::White);
   game.play({7, 7});
   assert(board.black.size() == 1);
+  game.play({8, 7});
+  game.resign();
+  assert(board.white.empty() && game.inProgress() && !game.canResign());
   game.start({}, Stone::Empty);
   waitPastReplyDelay();
   assert(board.black.empty() && board.white.empty() && !game.canUndo());
@@ -346,19 +485,12 @@ static void checkComputerOpeningAndUndo() {
     loop.quit();
   };
   game.status = [](QString) {};
-  auto waitForMove = [&] {
-    QTimer timeout;
-    QObject::connect(&timeout, &QTimer::timeout, &loop, &QEventLoop::quit);
-    timeout.start(5000);
-    loop.exec();
-    assert(timeout.isActive());
-  };
   game.start({}, Stone::Black);
-  waitForMove();
+  waitForReply(loop);
   assert(board.black.size() == 1 && !game.canUndo());
   const auto opening = board.lastMove;
   game.play({0, 0});
-  waitForMove();
+  waitForReply(loop);
   assert(board.black.size() == 2 && board.white.size() == 1 && game.canUndo());
   game.undo();
   assert(board.black.size() == 1 && board.white.empty() &&
@@ -370,8 +502,11 @@ int main(int argc, char **argv) {
   QApplication app(argc, argv);
   checkBoardCoordinates();
   checkBoardPreview();
+  checkBoardIndicators();
   checkRuleChanges();
   checkLocalResignation();
+  checkRejectedMoves();
+  checkLocalDraw();
   checkRestartDuringReply();
   checkUndoAfterWin();
   checkComputerOpeningAndUndo();
@@ -386,8 +521,9 @@ int main(int argc, char **argv) {
           message != "This plugin does not support propagateSizeHints()")
         previous(type, context, message);
     });
+  checkFooterLayout();
   checkGomokuFallback();
-  checkGameSwitchAndUndo();
+  WindowTest{}.checkGameSwitchAndUndo();
   if (offscreen)
     qInstallMessageHandler(previous);
 }

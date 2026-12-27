@@ -1,5 +1,6 @@
 #include "go.h"
 #include "gomoku_ai.h"
+#include "helpers.h"
 #include <cassert>
 
 static void checkSettings() {
@@ -52,7 +53,8 @@ static void checkGoScore() {
   assert(formatGoScore("W+0.5") == "White wins by 0.5 points");
   assert(formatGoScore("0") == "Draw");
   assert(formatGoScore("0.0") == "Draw");
-  assert(formatGoScore("unknown") == "GNU Go score - unknown");
+  for (QString score : {"unknown", "B+bad", "W+inf", "B+nan", "W+0", "B+-1"})
+    assert(formatGoScore(score) == "GNU Go score - " + score);
 }
 
 static void checkMoveHistory() {
@@ -128,11 +130,14 @@ static void checkOverlines() {
   }
 
   Gomoku g(15, Overlines::Freestyle);
-  for (int x : {0, 1, 2, 4, 5, 3}) {
+  for (int x : {0, 1, 2, 4, 5}) {
     assert(g.play({x, x % 2}));
     assert(g.play({x, 14}));
   }
-  assert(g.winner() == Stone::White);
+  assert(g.play({3, 1}));
+  const auto winningMove = computerMove(g);
+  assert(winningMove == QPoint(3, 14));
+  assert(g.play(winningMove) && g.winner() == Stone::White);
 }
 
 static void checkCrossingLines() {
@@ -152,6 +157,8 @@ static void checkCrossingLines() {
 
 static void checkLargeBoard() {
   Gomoku large(19);
+  large.undo();
+  assert(large.moveCount() == 0 && large.turn() == Stone::Black);
   assert(computerMove(large) == QPoint(9, 9));
   assert(!large.play({19, 18}));
   for (int i = 0; i < 4; ++i) {
@@ -202,12 +209,8 @@ static void checkComputerChoice() {
 
 static void checkDraw() {
   Gomoku g;
-  std::vector<QPoint> groups[2];
-  for (int x = 0; x < 15; ++x)
-    for (int y = 0; y < 15; ++y)
-      groups[(x + 2 * y) % 4 / 2].push_back({x, y});
-  for (int i = 0; i < 225; ++i)
-    assert(g.play(groups[i % 2][i / 2]));
+  for (auto move : drawMoves(g.boardSize()))
+    assert(g.play(move));
   assert(g.finished() && g.winner() == Stone::Empty);
 }
 

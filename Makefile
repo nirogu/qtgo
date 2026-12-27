@@ -1,5 +1,6 @@
 APP := qtgo
 QT := Qt6Widgets
+qt_cflags = $(patsubst -I%,-isystem %,$(shell pkg-config --cflags $(1)))
 PREFIX ?= /usr/local
 CXXFLAGS ?= -O2
 WERROR ?= 1
@@ -17,19 +18,20 @@ METAINFO_DEST := $(DESTDIR)$(PREFIX)/share/metainfo/$(METAINFO)
 MANPAGE := $(DESTDIR)$(PREFIX)/share/man/man6/$(APP).6
 
 HEADERS := $(wildcard src/*.h)
-FORMAT_FILES := $(HEADERS) $(wildcard src/*.cpp tests/*.cpp tests/*.h)
+TEST_HEADERS := $(wildcard tests/*.h)
+FORMAT_FILES := $(HEADERS) $(TEST_HEADERS) $(wildcard src/*.cpp tests/*.cpp)
 CLANG_FORMAT ?= clang-format
 export COVERAGE_MIN ?= 80
 
 $(APP): src/main.cpp $(HEADERS) Makefile
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(FLAGS) $(shell pkg-config --cflags $(QT)) \
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(FLAGS) $(call qt_cflags,$(QT)) \
 	    $< $(LDFLAGS) -o $@ $(shell pkg-config --libs $(QT)) $(LDLIBS)
 
 TEST_QT = Qt6Core
 tests/widgets: TEST_QT = $(QT)
 
-tests/%: tests/%.cpp $(HEADERS) Makefile
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(FLAGS) -Isrc -UNDEBUG $(shell pkg-config --cflags $(TEST_QT)) \
+tests/%: tests/%.cpp $(TEST_HEADERS) $(HEADERS) Makefile
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(FLAGS) -Isrc -UNDEBUG $(call qt_cflags,$(TEST_QT)) \
 	    $< $(LDFLAGS) -o $@ $(shell pkg-config --libs $(TEST_QT)) $(LDLIBS)
 
 check: tests/tests
@@ -50,7 +52,7 @@ format-check:
 	$(CLANG_FORMAT) --dry-run --Werror $(FORMAT_FILES)
 
 lint:
-	clang-tidy src/main.cpp tests/*.cpp -- $(CPPFLAGS) $(CXXFLAGS) -std=c++20 -fPIC -Isrc $(shell pkg-config --cflags $(QT))
+	clang-tidy src/main.cpp tests/*.cpp -- $(CPPFLAGS) $(CXXFLAGS) -std=c++20 -fPIC -Isrc $(call qt_cflags,$(QT))
 
 # Compare LLVM's unrounded project totals, not the displayed percentages.
 COVERAGE_CHECK = \
@@ -69,7 +71,7 @@ coverage:
 	$(RM) -r build/coverage
 	mkdir -p build/coverage/work/tests
 	cp -r Makefile src build/coverage/work/
-	cp tests/*.cpp build/coverage/work/tests/
+	cp tests/*.cpp tests/*.h build/coverage/work/tests/
 	echo 'src:src/*' > build/coverage/work/coverage.list
 	LLVM_PROFILE_FILE='%p.profraw' $(MAKE) -C build/coverage/work WERROR=0 CXX=clang++ \
 		CXXFLAGS='-O0 -g -fprofile-instr-generate -fcoverage-mapping -fprofile-list=coverage.list' check-all
@@ -104,6 +106,6 @@ distclean: clean
 dist: export LC_ALL := C
 dist:
 	tar --format=gnu --mtime=@0 --owner=0 --group=0 --mode=644 -cf arch/$(APP).tar \
-	    Makefile docs/$(APP).6 .clang-format .clang-tidy src/*.cpp src/*.h tests/*.cpp desktop/$(APP).desktop desktop/$(APP).svg desktop/$(METAINFO)
+	    Makefile docs/$(APP).6 .clang-format .clang-tidy src/*.cpp src/*.h tests/*.cpp tests/*.h desktop/$(APP).desktop desktop/$(APP).svg desktop/$(METAINFO)
 
 .PHONY: format format-check lint coverage install uninstall clean dist distclean check check-integration check-widgets check-all

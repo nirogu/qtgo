@@ -1,17 +1,117 @@
 #include "go.h"
+#include "helpers.h"
 #include <QCoreApplication>
 #include <QEventLoop>
+#include <QFile>
+#include <QTemporaryDir>
 #include <QTimer>
 #include <cassert>
 #include <utility>
 
-static void waitForReply(QEventLoop &loop) {
-  QTimer timeout;
-  QObject::connect(&timeout, &QTimer::timeout, &loop, &QEventLoop::quit);
-  timeout.setSingleShot(true);
-  timeout.start(15000);
-  loop.exec();
-  assert(timeout.isActive());
+class FakeGnuGo {
+  QTemporaryDir directory;
+  ScopedPath path;
+
+  void writeFile(const QString &name, const QByteArray &data,
+                 QFile::Permissions permissions) {
+    QFile file(directory.filePath(name));
+    if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size() ||
+        !file.flush() || !file.setPermissions(permissions))
+      qFatal("Cannot create %s: %s", qPrintable(file.fileName()),
+             qPrintable(file.errorString()));
+  }
+
+  QByteArray prepare(const QByteArray &command, const QByteArray &response) {
+    if (!directory.isValid())
+      qFatal("Cannot create fake engine directory: %s",
+             qPrintable(directory.errorString()));
+
+    // Override one GTP command. An empty reply simulates an unexpected exit.
+    writeFile("override", command + '\n' + response + '\n', QFile::ReadOwner);
+    static const QByteArray script = R"(#!/bin/sh
+printf '%s\n' "$@" > "${0%/*}/args" || exit 1
+{
+  IFS= read -r target && IFS= read -r reply
+} < "${0%/*}/override" || exit 1
+black='='
+while IFS= read -r command; do
+  case "$command" in
+    "$target")
+      [ -n "$reply" ] || exit 0
+      if [ "$reply" = '= pass' ]; then
+        printf '= pa'; sleep 0.05; printf 'ss\n\n'
+      else
+        printf '%s\n\n' "$reply"
+      fi ;;
+    clear_board) printf '=\n\n' ;;
+    'genmove black') black='= D4'; printf '%s\n\n' "$black" ;;
+    'list_stones black') printf '%s\n\n' "$black" ;;
+    'list_stones white') printf '=\n\n' ;;
+    *) exit 1 ;;
+  esac
+done
+)";
+    writeFile("gnugo", script, QFile::ReadOwner | QFile::ExeOwner);
+    return QFile::encodeName(directory.path()) + ':' + qgetenv("PATH");
+  }
+
+public:
+  FakeGnuGo(const QByteArray &command, const QByteArray &response)
+      : path(prepare(command, response)) {}
+
+  QList<QByteArray> arguments() const {
+    QFile file(directory.filePath("args"));
+    if (!file.open(QIODevice::ReadOnly))
+      qFatal("Cannot read engine arguments");
+    return file.readAll().trimmed().split('\n');
+  }
+};
+
+static void checkEngineFinished(const QByteArray &command,
+                                const QByteArray &response,
+                                const QString &expected, int handicap = 0) {
+  FakeGnuGo engine(command, response);
+  QEventLoop loop;
+  Go go;
+  QString result;
+  go.positionChanged = [](Position) { qFatal("Unexpected board update"); };
+  go.status = [&](QString message, Go::Phase phase) {
+    assert(phase != Go::Phase::Ready);
+    if (phase == Go::Phase::Finished) {
+      result = message;
+      loop.quit();
+    }
+  };
+  go.start(GoSettings{.handicap = handicap}, Stone::Black);
+  waitForReply(loop);
+  assert(result == expected && !go.inProgress() && !go.canUndo());
+  const auto args = engine.arguments();
+  assert(args.contains("--resign-allowed") && !args.contains("--never-resign"));
+}
+
+static void checkEngineResponses() {
+  checkEngineFinished("genmove black", "= RESIGN", "Black resigned");
+
+  static QtMessageHandler previous;
+  previous = qInstallMessageHandler([](QtMsgType type,
+                                       const QMessageLogContext &context,
+                                       const QString &message) {
+    if (type == QtWarningMsg &&
+        (message == R"(Invalid GNU Go vertex: "Z99")" ||
+         message == R"(GNU Go response: "? unknown command")"))
+      return;
+    previous(type, context, message);
+  });
+  const QString invalid = "Invalid GNU Go response - Start a new game";
+  checkEngineFinished("genmove black", "= Z99", invalid);
+  checkEngineFinished("fixed_handicap 2", "= D4 Z99", invalid, 2);
+  checkEngineFinished("list_stones black", "= D4 Z99", invalid);
+  checkEngineFinished("list_stones white", "= Z99", invalid);
+  checkEngineFinished("clear_board", "? unknown command",
+                      "GNU Go error - Start a new game");
+  qInstallMessageHandler(previous);
+
+  checkEngineFinished("clear_board", {}, "GNU Go stopped - Start a new game");
 }
 
 static void checkGoLifecycle() {
@@ -50,6 +150,10 @@ static void checkGoLifecycle() {
   assert(currentPhase == Go::Phase::Ready && go.turn() == Stone::Black &&
          !go.canUndo());
 
+  assert(!go.inProgress());
+  go.undo();
+  go.play({settings.size, 0});
+  assert(currentPhase == Go::Phase::Ready && status == "Black to play");
   go.play({4, 4});
   waitForReply(loop);
   go.play({4, 4});
@@ -85,6 +189,26 @@ static auto quitWhenReady(QEventLoop &loop, QString *status = nullptr) {
       loop.quit();
     }
   };
+}
+
+static void checkComputerPass() {
+  FakeGnuGo engine("genmove black", "= pass");
+  Go go;
+  QEventLoop loop;
+  QString status;
+  int updates = 0;
+  go.status = quitWhenReady(loop, &status);
+  go.positionChanged = [&](Position board) {
+    ++updates;
+    assert(board.black.empty() && board.white.empty() &&
+           board.lastMove == noPoint);
+  };
+  go.start(GoSettings{.neverResign = true}, Stone::Black);
+  waitForReply(loop);
+  const auto args = engine.arguments();
+  assert(args.contains("--never-resign") && !args.contains("--resign-allowed"));
+  assert(updates == 1 && go.turn() == Stone::White && go.inProgress());
+  assert(status == "White to play - Opponent passed");
 }
 
 static void checkCaptureAndKo() {
@@ -131,6 +255,9 @@ static void checkResponseTimeout() {
   gtp.start({"--mode", "gtp"});
   waitForReply(loop);
   assert(error.contains("timed out"));
+  error.clear();
+  gtp.send("clear_board", [](QString) { qFatal("Reply from stopped engine"); });
+  assert(error.isEmpty());
 }
 
 static void checkMissingEngine() {
@@ -144,13 +271,10 @@ static void checkMissingEngine() {
       loop.quit();
     }
   };
-  auto path = qgetenv("PATH");
-  qputenv("PATH", "/nonexistent");
-  GoSettings settings;
-  go.start(settings, Stone::Empty);
+  ScopedPath missing("/nonexistent");
+  go.start({}, Stone::Empty);
   if (error.isEmpty())
     waitForReply(loop);
-  qputenv("PATH", path);
   // A resignation confirmed after engine failure must preserve the error.
   go.resign();
   assert(error.contains("Check gnugo in PATH"));
@@ -236,6 +360,8 @@ static void checkOpenings() {
 int main(int argc, char **argv) {
   QCoreApplication app(argc, argv);
   checkMissingEngine();
+  checkEngineResponses();
+  checkComputerPass();
   checkResponseTimeout();
   checkGoLifecycle();
   checkCaptureAndKo();
