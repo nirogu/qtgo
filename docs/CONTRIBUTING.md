@@ -25,6 +25,7 @@ Run these commands from the project root.
 | `make check-integration` | [Go gameplay with GNU Go](../tests/integration.cpp) |
 | `make check-widgets` | [Qt widgets](../tests/widgets.cpp) using the offscreen platform |
 | `make check-all` | The application build and all three test suites |
+| `make coverage` | [Application coverage](#code-coverage) across all three test suites |
 
 ## Reproduce CI locally
 
@@ -41,6 +42,26 @@ make clean
 make -j2 WERROR=0 CXX=g++ check-all \
   CXXFLAGS="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer"
 ```
+
+## Code coverage
+
+The Coverage job runs all three suites on branch pushes and pull requests.
+The Actions run summary shows line, branch, function and region coverage
+for QtGo. Download the `coverage` artifact, extract it and open
+`coverage.html` to inspect individual lines and branches.
+
+Each of the four project-wide metrics must reach 80%. Individual files
+can fall below that minimum. Both CI and `make coverage` keep the reports
+when a metric falls short. To try a different minimum locally, run
+`make coverage COVERAGE_MIN=90`.
+
+To reproduce the report, install matching versions of Clang, its profiling
+runtime and LLVM (`llvm-profdata` and `llvm-cov`), plus `jq`. With GNU Go on your
+PATH, run `make coverage` from the repository root.
+The target uses a separate build directory and writes
+`summary.txt`, `summary.json` and `coverage.html` in `build/coverage/`.
+It maps the combined test runs onto the application code in `src/`,
+including startup code that the tests do not run.
 
 ## Packaging
 
@@ -67,7 +88,7 @@ uninstall removes them.
 
 ## Cleanup
 
-`make clean` removes the application and test executables.
+`make clean` removes the application and test executables and `build/coverage/`.
 `make distclean` also removes the distribution archive, local QtGo
 packages and source packages, and the `arch/src` and `arch/pkg` build
 directories. It keeps `arch/PKGBUILD`.

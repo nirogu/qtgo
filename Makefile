@@ -19,6 +19,7 @@ MANPAGE := $(DESTDIR)$(PREFIX)/share/man/man6/$(APP).6
 HEADERS := $(wildcard src/*.h)
 FORMAT_FILES := $(HEADERS) $(wildcard src/*.cpp tests/*.cpp tests/*.h)
 CLANG_FORMAT ?= clang-format
+export COVERAGE_MIN ?= 80
 
 $(APP): src/main.cpp $(HEADERS) Makefile
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(FLAGS) $(shell pkg-config --cflags $(QT)) \
@@ -51,6 +52,37 @@ format-check:
 lint:
 	clang-tidy src/main.cpp tests/*.cpp -- $(CPPFLAGS) $(CXXFLAGS) -std=c++20 -fPIC -Isrc $(shell pkg-config --cflags $(QT))
 
+# Compare LLVM's unrounded project totals, not the displayed percentages.
+COVERAGE_CHECK = \
+	(env.COVERAGE_MIN | tonumber) as $$min | \
+	if ($$min >= 0 and $$min <= 100) then .data[0].totals \
+	else error("COVERAGE_MIN must be between 0 and 100") end | \
+	[("lines", "functions", "branches", "regions") as $$key | \
+	    .[$$key].percent as $$pct | \
+	    if ($$pct | type) != "number" then error("Missing coverage for \($$key)") \
+	    elif $$pct < $$min then "\($$key) coverage \($$pct)% is below \($$min)%" \
+	    else empty end] | \
+	if length > 0 then error(join("\n")) else "Coverage meets the \($$min)% minimum." end
+
+# Reuse check-all without mixing instrumented binaries with normal builds.
+coverage:
+	$(RM) -r build/coverage
+	mkdir -p build/coverage/work/tests
+	cp -r Makefile src build/coverage/work/
+	cp tests/*.cpp build/coverage/work/tests/
+	echo 'src:src/*' > build/coverage/work/coverage.list
+	LLVM_PROFILE_FILE='%p.profraw' $(MAKE) -C build/coverage/work WERROR=0 CXX=clang++ \
+		CXXFLAGS='-O0 -g -fprofile-instr-generate -fcoverage-mapping -fprofile-list=coverage.list' check-all
+	cd build/coverage/work && llvm-profdata merge -sparse *.profraw -o coverage.profdata
+	cd build/coverage/work && llvm-cov report $(APP) -instr-profile=coverage.profdata -sources src > ../summary.txt
+	cd build/coverage/work && llvm-cov show -format=html -show-branches=count $(APP) \
+		-instr-profile=coverage.profdata -sources src > ../coverage.html
+	cd build/coverage/work && llvm-cov export -summary-only $(APP) \
+		-instr-profile=coverage.profdata -sources src > ../summary.json
+	$(RM) -r build/coverage/work
+	cat build/coverage/summary.txt
+	@jq -er '$(COVERAGE_CHECK)' build/coverage/summary.json
+
 install: $(APP)
 	install -Dm755 $(APP) "$(BIN)"
 	install -Dm644 desktop/$(APP).desktop "$(DESKTOP)"
@@ -63,6 +95,7 @@ uninstall:
 
 clean:
 	$(RM) $(APP) tests/tests tests/integration tests/widgets
+	$(RM) -r build/coverage
 
 distclean: clean
 	$(RM) arch/$(APP).tar arch/$(APP)-*.pkg.tar.* arch/$(APP)-*.src.tar.*
@@ -73,4 +106,4 @@ dist:
 	tar --format=gnu --mtime=@0 --owner=0 --group=0 --mode=644 -cf arch/$(APP).tar \
 	    Makefile docs/$(APP).6 .clang-format .clang-tidy src/*.cpp src/*.h tests/*.cpp desktop/$(APP).desktop desktop/$(APP).svg desktop/$(METAINFO)
 
-.PHONY: format format-check lint install uninstall clean dist distclean check check-integration check-widgets check-all
+.PHONY: format format-check lint coverage install uninstall clean dist distclean check check-integration check-widgets check-all
