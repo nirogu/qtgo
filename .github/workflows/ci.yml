@@ -60,7 +60,7 @@ jobs:
           CXXFLAGS: ${{ matrix.flags }}
         run: |
           export PATH="$PATH:/usr/games"
-          make -j2 WERROR=0 check-all
+          make -j2 WERROR=0 check
 
   coverage:
     name: Coverage

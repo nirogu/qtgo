@@ -38,7 +38,7 @@ jobs:
       - name: Build and test
         run: |
           export PATH="$PATH:/usr/games"
-          make -j2 WERROR=0 check-all
+          make -j2 WERROR=0 check
 
       - name: Package executable
         run: |

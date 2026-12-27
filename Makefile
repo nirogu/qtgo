@@ -34,7 +34,7 @@ tests/%: tests/%.cpp $(TEST_HEADERS) $(HEADERS) Makefile
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(FLAGS) -Isrc -UNDEBUG $(call qt_cflags,$(TEST_QT)) \
 	    $< $(LDFLAGS) -o $@ $(shell pkg-config --libs $(TEST_QT)) $(LDLIBS)
 
-check: tests/tests
+check-unit: tests/tests
 	./tests/tests
 
 check-integration: tests/integration
@@ -43,7 +43,7 @@ check-integration: tests/integration
 check-widgets: tests/widgets
 	QT_QPA_PLATFORM=offscreen ./tests/widgets
 
-check-all: $(APP) check check-integration check-widgets
+check: $(APP) check-unit check-integration check-widgets
 
 format:
 	$(CLANG_FORMAT) -i $(FORMAT_FILES)
@@ -66,7 +66,7 @@ COVERAGE_CHECK = \
 	    else empty end] | \
 	if length > 0 then error(join("\n")) else "Coverage meets the \($$min)% minimum." end
 
-# Reuse check-all without mixing instrumented binaries with normal builds.
+# Reuse check without mixing instrumented binaries with normal builds.
 coverage:
 	$(RM) -r build/coverage
 	mkdir -p build/coverage/work/tests
@@ -74,7 +74,7 @@ coverage:
 	cp tests/*.cpp tests/*.h build/coverage/work/tests/
 	echo 'src:src/*' > build/coverage/work/coverage.list
 	LLVM_PROFILE_FILE='%p.profraw' $(MAKE) -C build/coverage/work WERROR=0 CXX=clang++ \
-		CXXFLAGS='-O0 -g -fprofile-instr-generate -fcoverage-mapping -fprofile-list=coverage.list' check-all
+		CXXFLAGS='-O0 -g -fprofile-instr-generate -fcoverage-mapping -fprofile-list=coverage.list' check
 	cd build/coverage/work && llvm-profdata merge -sparse *.profraw -o coverage.profdata
 	cd build/coverage/work && llvm-cov report $(APP) -instr-profile=coverage.profdata -sources src > ../summary.txt
 	cd build/coverage/work && llvm-cov show -format=html -show-branches=count $(APP) \
@@ -108,4 +108,4 @@ dist:
 	tar --format=gnu --mtime=@0 --owner=0 --group=0 --mode=644 -cf arch/$(APP).tar \
 	    Makefile docs/$(APP).6 .clang-format .clang-tidy src/*.cpp src/*.h tests/*.cpp tests/*.h desktop/$(APP).desktop desktop/$(APP).svg desktop/$(METAINFO)
 
-.PHONY: format format-check lint coverage install uninstall clean dist distclean check check-integration check-widgets check-all
+.PHONY: format format-check lint coverage install uninstall clean dist distclean check check-unit check-integration check-widgets

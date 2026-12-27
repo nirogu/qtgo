@@ -14,7 +14,7 @@ make dist
 )
 tar -xf arch/qtgo.tar -C "$work/src"
 cd "$work/src"
-make -j2 WERROR=0 check-all
+make -j2 WERROR=0 check
 make WERROR=0 DESTDIR="$stage" PREFIX=/usr install
 
 # Check the installed files, including the desktop entry referenced by AppStream.

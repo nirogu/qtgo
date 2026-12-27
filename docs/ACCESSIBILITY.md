@@ -37,7 +37,7 @@ game information. Update the [usage instructions](../README.md#usage)
 when controls or shortcuts change.
 
 Follow the [contributing guide](CONTRIBUTING.md#build-and-test). Add or
-update tests for changed behavior and run `make check-all` for code
+update tests for changed behavior and run `make check` for code
 changes. Continuous integration runs the full suite, including offscreen
 tests for keyboard movement and placing stones.
 

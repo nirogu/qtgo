@@ -15,16 +15,16 @@ and what to include in a bug report.
 
 Follow the [instructions for building from source](../README.md#build-from-source).
 Only the integration suite needs [GNU Go on your PATH](SUPPORT.md#why-is-go-disabled).
-Without it, run `make check check-widgets`.
+Without it, run `make check-unit check-widgets`.
 
 Run these commands from the project root.
 
 | Command | What it checks |
 | --- | --- |
-| `make check` | [Game logic and settings](../tests/tests.cpp) |
+| `make check` | The application build and all three test suites |
+| `make check-unit` | [Game logic and settings](../tests/tests.cpp) |
 | `make check-integration` | [Go gameplay with GNU Go](../tests/integration.cpp) |
 | `make check-widgets` | [Qt widgets](../tests/widgets.cpp) using the offscreen platform |
-| `make check-all` | The application build and all three test suites |
 | `make coverage` | [Application coverage](#code-coverage) across all three test suites |
 
 ## Reproduce CI locally
@@ -39,7 +39,7 @@ not track those changes. To reproduce the sanitizer job, run
 
 ```sh
 make clean
-make -j2 WERROR=0 CXX=g++ check-all \
+make -j2 WERROR=0 CXX=g++ check \
   CXXFLAGS="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer"
 ```
 
@@ -100,7 +100,7 @@ directories. It keeps `arch/PKGBUILD`.
   `make format-check` to check formatting without editing files, or
   `make format` to reformat the application and tests in place.
 - When changing behavior, add or update tests in [`tests/`](../tests/).
-  Run `make check-all` before submitting code changes.
+  Run `make check` before submitting code changes.
 - Explain what changed, why and how you tested it. Link any related
   issue. For visible interface changes, a screenshot helps reviewers.
 

@@ -19,7 +19,7 @@
 
 ```sh
 make format-check
-make check-all
+make check
 make lint
 appstreamcli validate --no-net desktop/*.metainfo.xml
 make dist
