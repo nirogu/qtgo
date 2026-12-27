@@ -56,6 +56,9 @@ public:
   }
 
   Stone turn() const { return game.turn(); }
+  bool inProgress() const {
+    return !resigned && game.moveCount() > 0 && !game.finished();
+  }
 
   bool canResign() const {
     return !resigned && game.turn() != computer && !game.finished();

@@ -56,6 +56,10 @@ setting lasts until you quit.
 **New game** lets you switch to Gomoku, change settings or play with
 another human. The dialog opens with your previous settings.
 
+**Restart** starts a fresh game with the same settings, including player
+colors and any handicap. If a game is in progress, QtGo asks before
+discarding your moves. After a game ends, Restart starts play immediately.
+
 **Undo** takes back one move in local play or your last move and any
 computer reply. In either game, choose **Resign** on your turn to
 concede. Once you confirm, you can’t undo the resignation.
@@ -75,6 +79,7 @@ Hover over a button or the Coordinates checkbox to see its shortcut.
 | `Ctrl+R` | Open the resignation confirmation |
 | `Ctrl+Z` | Undo |
 | `Ctrl+N` | Open New game |
+| `Ctrl+Shift+N` | Restart with the same settings |
 | `C` | Toggle coordinates |
 | `Tab` or `Shift+Tab` | Move between controls |
 | `Enter` in New game | Start with the selected settings |

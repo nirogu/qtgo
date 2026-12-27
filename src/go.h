@@ -157,6 +157,9 @@ public:
   std::function<void(Position)> positionChanged;
 
   Stone turn() const { return turns.turn(); }
+  bool inProgress() const {
+    return phase != Phase::Finished && !turns.moves.empty();
+  }
   bool canUndo() const {
     return phase == Phase::Ready && turns.moves.size() >= undoCount();
   }

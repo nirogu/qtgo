@@ -180,6 +180,18 @@ static void checkGameSwitchAndUndo() {
                     repeat);
     QApplication::sendEvent(&window, &event);
   };
+  const QKeySequence restart = Qt::CTRL | Qt::SHIFT | Qt::Key_N;
+  auto confirm = [&](QKeySequence shortcut,
+                     QMessageBox::StandardButton answer) {
+    QTimer::singleShot(0, [answer] {
+      auto box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+      assert(box);
+      box->button(answer)->click();
+    });
+    press(shortcut);
+    window.activateWindow();
+    QApplication::processEvents();
+  };
   // The offscreen plugin cant propagate the dialogs size changes.
   static QtMessageHandler previous;
   previous = qInstallMessageHandler([](QtMsgType type,
@@ -225,6 +237,12 @@ static void checkGameSwitchAndUndo() {
     waitForStatus("White to play - Opponent passed");
     press(Qt::Key_P, true);
     assert(status->text() == "White to play - Opponent passed");
+    confirm(restart, QMessageBox::No);
+    assert(status->text() == "White to play - Opponent passed");
+    confirm(restart, QMessageBox::Yes);
+    waitForStatus("Black to play");
+    press(Qt::Key_P);
+    waitForStatus("White to play - Opponent passed");
   }
   press(Qt::Key_C);
   assert(coordinates->isChecked());
@@ -248,18 +266,8 @@ static void checkGameSwitchAndUndo() {
     if (button->text() == "Resign")
       resign = button;
   assert(resign && !resign->isHidden() && resign->isEnabled());
-  auto answerResign = [&](QMessageBox::StandardButton answer) {
-    QTimer::singleShot(0, [answer] {
-      auto box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
-      assert(box);
-      box->button(answer)->click();
-    });
-    resign->setFocus();
-    press(Qt::CTRL | Qt::Key_R);
-    window.activateWindow();
-    QApplication::processEvents();
-  };
-  answerResign(QMessageBox::No);
+  resign->setFocus();
+  confirm(Qt::CTRL | Qt::Key_R, QMessageBox::No);
   assert(status->text() == "Black to play");
   assert(window.focusWidget() == board);
   QKeyEvent play(QEvent::KeyPress, Qt::Key_Space, Qt::NoModifier);
@@ -270,9 +278,21 @@ static void checkGameSwitchAndUndo() {
   waitPastReplyDelay();
   assert(status->text() == "Black to play");
   assert(resign->isEnabled());
-  answerResign(QMessageBox::Yes);
-  qInstallMessageHandler(previous);
+  press(Qt::Key_C);
+  QApplication::sendEvent(board, &play);
+  assert(status->text().contains("Thinking"));
+  confirm(restart, QMessageBox::Yes);
+  waitPastReplyDelay();
+  assert(coordinates->isChecked() && window.focusWidget() == board);
+  assert(status->text() == "Black to play");
+  QApplication::sendEvent(board, &play);
+  assert(status->text().contains("Thinking"));
+  press(QKeySequence::Undo);
+  confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Yes);
   assert(status->text() == "Black resigned" && !resign->isEnabled());
+  press(restart);
+  assert(status->text() == "Black to play" && resign->isEnabled());
+  qInstallMessageHandler(previous);
 }
 
 static void checkLocalResignation() {

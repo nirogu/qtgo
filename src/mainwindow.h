@@ -18,7 +18,8 @@ class MainWindow : public QWidget {
   QBoxLayout *footer = new QHBoxLayout;
   QHBoxLayout *controls = new QHBoxLayout;
   QCheckBox coordinates{"Coordinates"};
-  QPushButton pass{"Pass"}, resign{"Resign"}, undo{"Undo"}, setup{"New game…"};
+  QPushButton pass{"Pass"}, resign{"Resign"}, undo{"Undo"}, restart{"Restart"},
+      setup{"New game…"};
   Settings settings;
   Go go;
   GomokuGame gomoku;
@@ -57,6 +58,24 @@ class MainWindow : public QWidget {
       settings = dialog.collectSettings();
       startGame();
     }
+  }
+
+  void restartGame() {
+    const bool isGo = settings.game == GameType::Go;
+    if (isGo && !hasGnuGo()) {
+      QMessageBox::warning(this, "QtGo", "GNU Go is required to restart Go.");
+      board.setFocus();
+      return;
+    }
+    if ((isGo ? go.inProgress() : gomoku.inProgress()) &&
+        QMessageBox::question(this, "QtGo",
+                              "Restart and discard the current game?",
+                              QMessageBox::Yes | QMessageBox::No,
+                              QMessageBox::No) != QMessageBox::Yes) {
+      board.setFocus();
+      return;
+    }
+    startGame();
   }
 
   void resignGame() {
@@ -105,11 +124,13 @@ public:
     bindShortcut(coordinates, Qt::Key_C, "Show board coordinates");
     connect(&coordinates, &QCheckBox::toggled, &board,
             &Board::setCoordinatesVisible);
-    for (auto b : {&pass, &resign, &undo, &setup})
+    for (auto b : {&pass, &resign, &undo, &restart, &setup})
       controls->addWidget(b);
     bindShortcut(pass, Qt::Key_P, "Pass");
     bindShortcut(resign, Qt::CTRL | Qt::Key_R, "Resign");
     bindShortcut(undo, QKeySequence::Undo, "Undo");
+    bindShortcut(restart, Qt::CTRL | Qt::SHIFT | Qt::Key_N,
+                 "Restart with the same settings");
     bindShortcut(setup, QKeySequence::New, "New game");
     board.play = [this](QPoint p) {
       if (settings.game == GameType::Go)
@@ -118,6 +139,7 @@ public:
         gomoku.play(p);
     };
     connect(&setup, &QPushButton::clicked, this, &MainWindow::newGame);
+    connect(&restart, &QPushButton::clicked, this, &MainWindow::restartGame);
     connect(&pass, &QPushButton::clicked, this, [this] {
       board.setFocus();
       go.pass();
