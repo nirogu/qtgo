@@ -1,0 +1,92 @@
+.TH QTGO 6 "2026-12-27" "QtGo" "Games"
+.SH NAME
+qtgo \- play Go or Gomoku against the computer or a local opponent
+.SH SYNOPSIS
+.B qtgo
+.SH DESCRIPTION
+.B QtGo
+starts a 19 by 19 Go game if it finds GNU Go.
+Otherwise it starts a 15 by 15 Standard Gomoku game.
+By default, you play Black against the computer.
+.PP
+Choose
+.B New game
+to change games, board size, rules or players.
+Select
+.B Two players
+to take turns on the same device.
+Click an intersection to play.
+A dot marks the last move.
+.SS Go
+Choose a 9, 13 or 19 point square board and Japanese or Chinese rules.
+Black plays first unless a handicap is set.
+With a handicap, Black starts with two to nine stones and White plays first.
+.PP
+Choose
+.B Pass
+to skip a turn.
+Two consecutive passes end the game and GNU Go calculates the score.
+Both single-player and two-player Go require GNU Go.
+.SS Gomoku
+On a 15 or 19 point square board, place five stones in a row
+horizontally, vertically or diagonally to win.
+The variant determines how a line of six or more stones is treated.
+.TP
+.B Standard
+The move is legal, but only a line of exactly five wins.
+.TP
+.B Freestyle
+Longer lines also win.
+.TP
+.B Forbidden overlines
+A move that makes a longer line is illegal.
+.PP
+If the next player has no legal move, the game is a draw.
+Gomoku includes a computer opponent and works without GNU Go.
+.SH KEYBOARD CONTROLS
+.TP
+.B Arrow keys
+Move the board cursor.
+.TP
+.B Home
+Center the board cursor.
+.TP
+.B Space, Enter
+Play at the cursor when the board has focus.
+.TP
+.B C
+Toggle coordinates.
+Columns skip I and rows count up from the bottom.
+.TP
+.B P
+Pass in Go.
+.TP
+.B Ctrl+Z
+Undo one move in a two-player game.
+Against the computer, undo your last move and any computer reply.
+Passes count as moves.
+.TP
+.B Ctrl+R
+Ask to resign.
+A confirmed resignation cannot be undone.
+.TP
+.B Ctrl+N
+Open the new game dialog.
+.TP
+.B Ctrl+Shift+N
+Restart with the same settings.
+.TP
+.B Tab, Shift+Tab
+Move to the next or previous control.
+.TP
+.B Esc
+Cancel a dialog.
+.SH ENVIRONMENT
+.TP
+.B PATH
+QtGo searches for
+.B gnugo
+at startup and whenever you open the new game dialog.
+After installing GNU Go, reopen the dialog to enable Go.
+.SH SEE ALSO
+.BR gnugo (6)
