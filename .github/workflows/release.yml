@@ -13,32 +13,54 @@ on:
       - 'v[0-9]+.[0-9]+.[0-9]+'
 
 permissions:
-  contents: write
+  contents: read
+
+env:
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
-  release:
+  resolve:
     runs-on: ubuntu-26.04
-    env:
-      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+    outputs:
+      commit: ${{ steps.tag.outputs.commit }}
     steps:
-      - name: Validate release tag
+      - name: Resolve release tag to commit
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]
+          commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs%2Ftags%2F$RELEASE_TAG" --jq .sha)
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            [[ "$commit" == "$GITHUB_SHA" ]]
+          fi
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
 
+  ci:
+    needs: resolve
+    uses: ./.github/workflows/ci.yml
+    with:
+      commit: ${{ needs.resolve.outputs.commit }}
+
+  release:
+    needs: [resolve, ci]
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || '' }}
+          ref: ${{ needs.resolve.outputs.commit }}
           persist-credentials: false
 
-      - name: Install build and test dependencies
+      - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config qt6-base-dev qt6-qpa-plugins gnugo
+          sudo apt-get install -y build-essential pkg-config qt6-base-dev
 
-      - name: Build and test
-        run: |
-          export PATH="$PATH:/usr/games"
-          make -j2 WERROR=0 check
+      - name: Build executable
+        run: make -j2 WERROR=0 qtgo
 
       - name: Package executable
         run: |
@@ -52,6 +74,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Refuse to publish if the tag moved while CI was running.
+          current=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs%2Ftags%2F$RELEASE_TAG" --jq .sha)
+          [[ "$current" == "${{ needs.resolve.outputs.commit }}" ]]
           gh release create "$RELEASE_TAG" --verify-tag \
             --title "QtGo $RELEASE_TAG" --generate-notes \
             --notes "Linux x86-64 build for Ubuntu 26.04. Requires Qt 6 Widgets. GNU Go is optional and enables Go games. See the README for installation." \

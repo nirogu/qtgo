@@ -4,6 +4,12 @@ on:
   push:
     branches: ['**']
   pull_request:
+  workflow_call:
+    inputs:
+      commit:
+        description: Release commit to check
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -15,6 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.commit }}
           persist-credentials: false
 
       - name: Install analysis dependencies
@@ -47,6 +54,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.commit }}
           persist-credentials: false
 
       - name: Install build and test dependencies
@@ -68,6 +76,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.commit }}
           persist-credentials: false
 
       - name: Install coverage dependencies
@@ -106,6 +115,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.commit }}
           persist-credentials: false
 
       - name: Install build and validation dependencies
