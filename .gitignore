@@ -126,3 +126,6 @@ compile_commands.json
 /qtgo
 /arch/*.tar
 /arch/*.pkg.tar.zst
+/tests/tests
+/tests/integration
+/tests/widgets
