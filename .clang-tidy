@@ -1,0 +1,9 @@
+Checks: >
+  -*,
+  clang-analyzer-core.*,
+  bugprone-use-after-move,
+  bugprone-infinite-loop,
+  bugprone-suspicious-semicolon,
+  performance-for-range-copy,
+  performance-unnecessary-copy-initialization
+HeaderFilterRegex: '(^|/)src/'

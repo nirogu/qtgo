@@ -33,8 +33,15 @@ Run these commands from the project root.
 ## Submit a pull request
 
 - Keep the change focused. Follow the existing C++ style in
-  [`.clang-format`](../.clang-format).
+  [`.clang-format`](../.clang-format). With clang-format installed, run
+  `make format-check` to check formatting without editing files, or
+  `make format` to reformat the application and tests in place.
 - When changing behavior, add or update tests in [`tests/`](../tests/).
   Run `make check-all` before submitting code changes.
 - Explain what changed, why and how you tested it. Link any related
   issue. For visible interface changes, a screenshot helps reviewers.
+
+## Maintenance
+
+Run `make lint` with clang-tidy installed to check the application and tests.
+See the [release guide](RELEASING.md) for packaging and publication.

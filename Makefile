@@ -13,6 +13,8 @@ DESKTOP := $(DESTDIR)$(PREFIX)/share/applications/$(APP).desktop
 ICON := $(DESTDIR)$(PREFIX)/share/icons/hicolor/scalable/apps/$(APP).svg
 
 HEADERS := $(wildcard src/*.h)
+FORMAT_FILES := $(HEADERS) $(wildcard src/*.cpp tests/*.cpp tests/*.h)
+CLANG_FORMAT ?= clang-format
 
 $(APP): src/main.cpp $(HEADERS) Makefile
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(FLAGS) $(shell pkg-config --cflags $(QT)) \
@@ -36,6 +38,15 @@ check-widgets: tests/widgets
 
 check-all: $(APP) check check-integration check-widgets
 
+format:
+	$(CLANG_FORMAT) -i $(FORMAT_FILES)
+
+format-check:
+	$(CLANG_FORMAT) --dry-run --Werror $(FORMAT_FILES)
+
+lint:
+	clang-tidy src/main.cpp tests/*.cpp -- $(CPPFLAGS) $(CXXFLAGS) -std=c++20 -fPIC -Isrc $(shell pkg-config --cflags $(QT))
+
 install: $(APP)
 	install -Dm755 $(APP) "$(BIN)"
 	install -Dm644 desktop/$(APP).desktop "$(DESKTOP)"
@@ -56,4 +67,4 @@ dist:
 	tar --format=gnu --mtime=@0 --owner=0 --group=0 --mode=644 -cf arch/$(APP).tar \
 	    Makefile src/*.cpp src/*.h tests/*.cpp desktop/$(APP).desktop desktop/$(APP).svg
 
-.PHONY: install uninstall clean dist distclean check check-integration check-widgets check-all
+.PHONY: format format-check lint install uninstall clean dist distclean check check-integration check-widgets check-all
