@@ -1,4 +1,4 @@
-# QtGo
+# <img src="desktop/qtgo.svg" width="32" height="32" alt=""> QtGo
 
 [![CI](https://github.com/nirogu/qtgo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nirogu/qtgo/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/nirogu/qtgo)](https://github.com/nirogu/qtgo/releases/latest)
