@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Get help with QtGo
+    url: https://github.com/nirogu/qtgo/blob/main/docs/SUPPORT.md
+    about: Find installation instructions and learn how to enable Go.
+  - name: Report a security vulnerability
+    url: https://github.com/nirogu/qtgo/blob/main/docs/SECURITY.md
+    about: Follow the security policy to report vulnerabilities privately.
+  - name: Contribute to QtGo
+    url: https://github.com/nirogu/qtgo/blob/main/docs/CONTRIBUTING.md
+    about: Learn how to build QtGo, run tests and submit changes.

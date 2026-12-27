@@ -1,6 +1,7 @@
 ---
 name: Feature request
 about: Suggest a new feature or improvement for QtGo
+labels: enhancement
 ---
 
 ## What would you like to do?

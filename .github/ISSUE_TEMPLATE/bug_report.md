@@ -1,6 +1,7 @@
 ---
 name: Bug report
 about: Report unexpected behavior in QtGo
+labels: bug
 ---
 
 ## What happened?
