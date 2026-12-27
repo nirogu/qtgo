@@ -1,0 +1,23 @@
+# QtGo changelog
+
+## [1.1] — 2026-12-26
+
+### Added
+
+- Restart a game with the same settings, including colors and handicap.
+- Show board coordinates and preview moves with the mouse or arrow keys.
+- Use keyboard shortcuts for game controls.
+- Resign from a Gomoku game.
+
+### Changed
+
+- Gomoku now runs without GNU Go. When GNU Go is unavailable, QtGo starts
+  a 15×15 Standard Gomoku game and disables Go in **New game**.
+- Go results now display the score in plain language.
+
+## [1.0] — 2026-12-26
+
+Initial release with Go and Gomoku against the computer or a local opponent.
+
+[1.1]: https://github.com/nirogu/qtgo/compare/v1.0...v1.1
+[1.0]: https://github.com/nirogu/qtgo/releases/tag/v1.0
