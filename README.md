@@ -1,6 +1,6 @@
 # QtGo
 
-Play Go or Gomoku against the computer or a friend with this Qt 6 application.
+Play Go or Gomoku against the computer or a friend with this desktop application.
 
 ![Go game](docs/screenshots/go.jpg)
 
