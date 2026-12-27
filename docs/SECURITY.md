@@ -1,12 +1,15 @@
-# Security Policy
+# Security policy
 
-## Supported Versions
+Only the latest release of QtGo receives security fixes.
 
-Due to the small scope and size of the development team, only the last and
-most recent version of the project will be supported.
+## Reporting a vulnerability
 
-## Reporting a Vulnerability
+Email [code@nicolasrojas.me](mailto:code@nicolasrojas.me) privately.
+Keep vulnerability details out of public issues and pull requests.
 
-When you find a vulnerability, please report it to the repository maintainer
-through e-mail, and wait for a response in the following week. Accepted reports
-will be prioritized and denied reports will receive an explanation.
+Include the affected QtGo version, operating system, steps to reproduce
+the issue and its potential impact. Remove personal information and
+secrets from any logs or screenshots.
+
+Expect a response within a week. Accepted reports receive priority.
+If the maintainer declines a report, they will explain why.
