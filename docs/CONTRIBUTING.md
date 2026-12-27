@@ -8,32 +8,29 @@ Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 For security vulnerabilities, follow the [security policy](SECURITY.md)
 and keep the details private.
 
-For other bugs, search existing issues first. If you open a new issue,
-describe what you expected, what happened and how to reproduce it.
-Include your operating system and QtGo version or commit.
-
-For a game bug, include the board size, rules or variant, and whether
-you played against the computer or another person. A short sequence of
-moves that reproduces the problem is especially helpful.
+See [Getting help](SUPPORT.md#still-need-help) for the issue tracker
+and what to include in a bug report.
 
 ## Build and test
 
-Follow the [local build instructions](../README.md#build-and-run-locally).
-Make sure `gnugo` is on your `PATH` for the integration tests.
+Follow the [instructions for building from source](../README.md#build-from-source).
+Only the integration suite needs [GNU Go on your PATH](SUPPORT.md#why-is-go-disabled).
+Without it, run `make check check-widgets`.
 
 Run these commands from the project root.
 
 | Command | What it checks |
 | --- | --- |
-| `make check` | Game logic and settings |
-| `make check-integration` | Go gameplay with GNU Go |
-| `make check-widgets` | Qt widgets using the offscreen platform |
+| `make check` | [Game logic and settings](../tests/tests.cpp) |
+| `make check-integration` | [Go gameplay with GNU Go](../tests/integration.cpp) |
+| `make check-widgets` | [Qt widgets](../tests/widgets.cpp) using the offscreen platform |
 | `make check-all` | The application build and all three test suites |
 
 ## Reproduce CI locally
 
-CI checks formatting and runs `make lint` with Clang-Tidy warnings treated
-as errors. It runs all three test suites with GCC, Clang and a GCC build
+Run `make format-check` with clang-format and `make lint` with clang-tidy.
+CI treats clang-tidy warnings as errors. It runs all three test suites
+with GCC, Clang and a GCC build
 using AddressSanitizer and UndefinedBehaviorSanitizer.
 
 Run `make clean` before switching compilers or flags because Make does
@@ -45,7 +42,21 @@ make -j2 WERROR=0 CXX=g++ check-all \
   CXXFLAGS="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer"
 ```
 
-### Packaging
+## Packaging
+
+If you edit a file included by the [Makefile](../Makefile) in
+`make dist`, regenerate the archive and refresh the checksum before
+running the packaging check. This includes edits to `docs/qtgo.6`.
+Markdown and screenshots are outside the archive.
+
+On Arch Linux, use GNU tar and `updpkgsums` from `pacman-contrib`.
+
+```sh
+make dist
+(cd arch && updpkgsums && makepkg -Ccf)
+```
+
+Review and commit the updated `arch/PKGBUILD` with your changes.
 
 Run `bash .github/scripts/check-package.sh` from the repository root with
 GNU tar, GNU Go, AppStream, desktop-file-utils, rsvg-convert and groff
@@ -54,8 +65,12 @@ in `arch/PKGBUILD` and builds and tests the extracted sources. It installs
 into a temporary directory, validates the installed files and checks that
 uninstall removes them.
 
-If packaged files changed, follow the [repackaging instructions](../README.md#repackage-local-changes)
-and commit the refreshed checksum with your changes.
+## Cleanup
+
+`make clean` removes the application and test executables.
+`make distclean` also removes the distribution archive, local QtGo
+packages and source packages, and the `arch/src` and `arch/pkg` build
+directories. It keeps `arch/PKGBUILD`.
 
 ## Submit a pull request
 
@@ -68,7 +83,7 @@ and commit the refreshed checksum with your changes.
 - Explain what changed, why and how you tested it. Link any related
   issue. For visible interface changes, a screenshot helps reviewers.
 
-## Maintenance
+For changes to controls, follow the [accessibility checklist](ACCESSIBILITY.md#contributor-expectations)
+and update the [manual](qtgo.6) alongside the README.
 
-Run `make lint` with clang-tidy installed to check the application and tests.
 See the [release guide](RELEASING.md) for packaging and publication.

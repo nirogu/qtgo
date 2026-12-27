@@ -1,5 +1,12 @@
 # QtGo changelog
 
+## Unreleased
+
+### Added
+
+- Install a desktop software catalog entry and a manual page (`man 6 qtgo`)
+  with `make install` and the Arch package.
+
 ## [1.1] — 2026-12-26
 
 ### Added

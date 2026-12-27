@@ -4,6 +4,19 @@ We want people with disabilities to be able to play Go and Gomoku,
 learn how to use QtGo and contribute to the project. If a barrier
 gets in your way, [report it or ask for help](#reporting-accessibility-issues).
 
+## Play with the keyboard
+
+1. Press `Ctrl+N` to open **New game**. Use `Tab` and `Shift+Tab` to move
+   between settings and the arrow keys to change a selection.
+2. Activate **Start** to focus the board. Press `C` for coordinate labels
+   and `Home` to center the cursor.
+3. Move one intersection at a time with the arrow keys. Press `Space`
+   or `Enter` to play. If focus moves to a button, use `Tab` or
+   `Shift+Tab` to return to the board.
+
+See the [shortcut list](../README.md#keyboard-shortcuts) and
+[screen reader limitations](#known-limitations).
+
 ## Priorities
 
 - Let players set up a game, play moves and use dialogs with the
@@ -34,7 +47,7 @@ technology you tested with.
 
 ## Reporting accessibility issues
 
-[Open a GitHub issue](https://github.com/nirogu/qtgo/issues/new) to
+[Open a GitHub issue](https://github.com/nirogu/qtgo/issues/new/choose) to
 report a barrier or ask for help. Tell us what you were trying to do,
 what you expected and what happened. Share any of these details
 that you have.
@@ -84,14 +97,11 @@ announce the cursor’s coordinates or whether an intersection is empty
 or occupied by a black or white stone. This can make it difficult to
 review the position independently.
 
-If you can see the board, press `C` to show coordinate labels. With
-the board focused, press `Home` to return to the center and use the
-arrow keys to move one intersection at a time. These visual cues have
-no spoken equivalent in QtGo.
+The coordinate labels and cursor preview have no spoken equivalent in QtGo.
 
 ## Feedback and improvements
 
-[Start a discussion in an issue](https://github.com/nirogu/qtgo/issues/new)
+[Start a discussion in an issue](https://github.com/nirogu/qtgo/issues/new/choose)
 or [submit a pull request](CONTRIBUTING.md#submit-a-pull-request) to
 suggest changes to this statement or our testing practices. For a
 barrier you encounter, follow the

@@ -11,6 +11,26 @@ require GNU Go (`gnugo` on your `PATH`).
 
 ![Go game](docs/screenshots/go.jpg)
 
+## Run the Linux release (x86-64)
+
+Download the Linux archive and its `.sha256` file from
+[Releases](https://github.com/nirogu/qtgo/releases). Check the release
+notes for the target Ubuntu version. Install the Qt 6 Widgets runtime
+and Qt platform plugins. Replace `<version>` with the release number
+without the leading `v`, then run these commands in the download directory.
+
+```sh
+name="qtgo-v<version>-linux-x86_64"
+sha256sum -c "$name.tar.gz.sha256" &&
+  tar -xzf "$name.tar.gz" &&
+  "./$name/qtgo"
+```
+
+The archive contains the executable, license and README. For screenshots
+and linked guides, open the [online README](https://github.com/nirogu/qtgo#readme).
+See [GNU Go setup](https://github.com/nirogu/qtgo/blob/main/docs/SUPPORT.md#why-is-go-disabled)
+to enable Go.
+
 ## Install on Arch Linux (x86_64)
 
 With `base-devel` installed, run the following as a regular user from the project root.
@@ -25,9 +45,10 @@ Launch **QtGo** from the application menu or run `qtgo`.
 The package lists GNU Go as an optional runtime dependency. Building
 with the full test suite installs it as a test dependency.
 
-## Build and run locally
+## Build from source
 
-Use a C++20 compiler, Make, pkg-config and Qt 6.4 or newer. On Arch Linux, run
+Use a C++20 compiler, GNU Make, pkg-config and the Qt 6 Widgets
+development files (Qt 6.4 or newer). On Arch Linux, run
 
 ```sh
 sudo pacman -S --needed gcc make pkgconf qt6-base
@@ -36,8 +57,18 @@ make
 ```
 
 To enable Go on Arch Linux, run `sudo pacman -S --needed gnugo`.
-With GNU Go installed, run `make check-all` for the full test suite.
-Without it, run `make check check-widgets`.
+For test commands, see [Build and test](docs/CONTRIBUTING.md#build-and-test).
+
+### Install or remove a local build
+
+Run `make install PREFIX="$HOME/.local"` to install the executable,
+desktop entry, icon, AppStream metadata and manual for your account.
+Launch `~/.local/bin/qtgo` and read the manual with
+`man -l ~/.local/share/man/man6/qtgo.6`.
+
+Run `make uninstall PREFIX="$HOME/.local"` from the source directory
+to remove those files. Use the same prefix for both commands. The
+default without `PREFIX` is `/usr/local`.
 
 ## Usage
 
@@ -57,8 +88,10 @@ Use the **Coordinates** checkbox below the board to toggle labels in
 either game. Columns skip I and rows count up from the bottom. The
 setting lasts until you quit.
 
-**New game** lets you switch to Gomoku, change settings or play with
-another human. The dialog opens with your previous settings.
+In **New game**, choose your game and settings. Under **Players**, pick
+your color against the computer or choose **Two players** to share the
+board. **Start** replaces the current game without another prompt.
+**Cancel** keeps it. QtGo remembers your settings until you quit.
 
 **Restart** starts a fresh game with the same settings, including player
 colors and any handicap. If a game is in progress, QtGo asks before
@@ -91,15 +124,21 @@ Hover over a button or the Coordinates checkbox to see its shortcut.
 
 ### Go
 
-Choose a 9×9, 13×13 or 19×19 board, rules and komi. In either player
-mode, choose a handicap of 2–9 stones to place Black’s stones before
-White plays first. Choose **None** for an empty board with Black to
-play.
+Choose a 9×9, 13×13 or 19×19 board in **New game**.
 
-Komi defaults to 6.5 under Japanese rules and 7.5 under Chinese rules.
-With a handicap, both default to 0.5. QtGo remembers your adjustments
-separately for even and handicap games under each ruleset until you
-quit.
+- **Rules** determine scoring. Japanese rules (default) count territory
+  and prisoners. Chinese rules count territory and living stones.
+- **Ko** limits repeated positions. Japanese rules default to Simple ko
+  and Chinese rules to Positional superko. See the [ko options](docs/FAQ.md#what-do-the-ko-options-mean).
+- **Handicap** places 2–9 black stones before White plays first. With
+  **None** (default), Black plays first on an empty board.
+- **Komi** adjusts White’s score. It defaults to 6.5 under Japanese rules
+  and 7.5 under Chinese rules, or 0.5 with a handicap. QtGo remembers
+  separate values for even and handicap games under each ruleset until
+  you quit.
+- **GNU Go level** sets the computer’s strength from 0 to 10 (default 5).
+  Check **GNU Go never resigns** to play out a game even when the engine
+  expects to lose. Both options apply only against the computer.
 
 Choose **Pass** to skip your turn. Two consecutive passes end the game
 and GNU Go calculates the score. Passes count as moves for Undo.
@@ -125,31 +164,17 @@ See the [FAQ](docs/FAQ.md) for game rules and common questions, the
 [accessibility guide](docs/ACCESSIBILITY.md) for keyboard play, or
 [support](docs/SUPPORT.md) for troubleshooting and bug reports.
 
-## Cleanup
-
-Run `make clean` to remove the application and test executables. Run
-`make distclean` to also remove all local package versions, source
-archives and makepkg working directories under `arch/`. The PKGBUILD
-is preserved.
-
-## Repackage local changes
-
-After editing packaged files, regenerate the source archive with GNU tar
-and update its checksum with `updpkgsums` from `pacman-contrib`.
-
-```sh
-make dist
-(cd arch && updpkgsums && makepkg -Ccf)
-```
-
-Keep the updated `arch/PKGBUILD` with the source changes.
+For release history, see the [changelog](CHANGELOG.md).
 
 ## Contributing
 
 See the [contributing guide](docs/CONTRIBUTING.md) for how to report
 bugs, run tests and submit changes. The [architecture guide](docs/ARCHITECTURE.md)
-traces a move from the board to each game engine.
+traces a move from the board to each game engine. See
+[packaging](docs/CONTRIBUTING.md#packaging) to rebuild the Arch package
+after local changes.
 
 ## License
 
 QtGo is released under the [ISC license](LICENSE). See [AUTHORS](AUTHORS) for credits.
+Citation details are in [CITATION.cff](CITATION.cff).

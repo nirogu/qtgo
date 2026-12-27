@@ -52,14 +52,7 @@ schedules computer replies with a Qt timer. The
 five-point lines for attack and defense. When changing overline rules,
 check both move legality and how the opponent evaluates longer lines.
 
-## Testing a change
+## Tests
 
-| Area | Test file | Command |
-| --- | --- | --- |
-| Rules, settings and move selection | [tests.cpp](../tests/tests.cpp) | `make check` |
-| Board input, dialogs and controls | [widgets.cpp](../tests/widgets.cpp) | `make check-widgets` |
-| GNU Go interaction | [integration.cpp](../tests/integration.cpp) | `make check-integration` |
-
-Run `make check-all` with GNU Go installed to build the application and
-run all three suites. See the [contributing guide](CONTRIBUTING.md) for
-formatting and static analysis.
+See [Build and test](CONTRIBUTING.md#build-and-test) for the test suites
+and commands for each area.

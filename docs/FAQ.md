@@ -19,6 +19,15 @@ In Go, a handicap places Black's stones before play begins. White then
 moves first. Choose **None** for the handicap to start with an empty
 board and Black to play.
 
+## What do the Ko options mean?
+
+- **Simple** prevents an immediate recapture that restores the previous board.
+- **Positional superko** prevents playing a stone that recreates any earlier
+  board position.
+- **Situational superko** prevents a repeat only if the same player would
+  also be next to move.
+- **Disabled** allows repeated positions, including immediate recaptures.
+
 ## Why didn't six stones in a row win?
 
 Standard Gomoku requires exactly five. A line of six or more is called
@@ -29,7 +38,8 @@ overlines**. Choose the variant in **New game**.
 
 Against the computer, Undo takes back your last move and the computer's
 reply, if it has played one. With two human players, Undo takes back
-one move. A Go pass counts as a move. Resignation is final.
+one move. The computer’s opening move stays on the board.
+Resignation is final in both games.
 
 ## How do I finish a Go game and see the score?
 

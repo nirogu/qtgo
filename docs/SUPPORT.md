@@ -6,16 +6,27 @@ shortcuts. The [accessibility guide](ACCESSIBILITY.md) covers keyboard play.
 ## Why is Go disabled?
 
 Both single-player and two-player Go require GNU Go. Run `gnugo --version`
-to check that it is on your PATH. On Arch Linux, install it with
-`sudo pacman -S --needed gnugo`. Reopen **New game** to check again.
-Gomoku works without GNU Go.
+to check that it is on your `PATH`.
+
+- On Arch Linux, run `sudo pacman -S --needed gnugo`.
+- On Ubuntu, run `sudo apt install gnugo`. If the executable is in
+  `/usr/games` and the shell cannot find it, run
+  `export PATH="$PATH:/usr/games"` and launch QtGo from that terminal.
+
+Reopen **New game** after installing GNU Go. If you changed `PATH`,
+restart QtGo from the updated environment. Gomoku works without GNU Go.
 
 ## Still need help?
 
 Search [existing issues](https://github.com/nirogu/qtgo/issues) first.
 If you find a bug or want to suggest a feature, [open an issue](https://github.com/nirogu/qtgo/issues/new/choose).
-For bugs, include your QtGo version, operating system and steps to reproduce
-the problem. For a disputed move, enable **Coordinates** and list the moves
-in order.
+For bugs, include your QtGo version or commit, operating system, installation
+method, steps to reproduce, expected result and actual result. For Go,
+include the output of `gnugo --version`. For gameplay issues, mention the
+opponent, board size and rules or variant. If the position matters,
+[list the moves in order](FAQ.md#how-do-i-describe-a-move-in-a-bug-report).
+
+For keyboard or assistive technology issues, see
+[reporting accessibility issues](ACCESSIBILITY.md#reporting-accessibility-issues).
 
 Report vulnerabilities privately using the [security policy](SECURITY.md).
