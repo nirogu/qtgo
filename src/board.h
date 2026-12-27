@@ -93,6 +93,9 @@ private:
     auto point = !showCursor && hovered != noPoint ? hovered : cursorPoint;
     QPoint delta;
     switch (event->key()) {
+    case Qt::Key_Home:
+      point = {boardSize / 2, boardSize / 2};
+      break;
     case Qt::Key_Left:
       delta = {-1, 0};
       break;

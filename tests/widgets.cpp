@@ -1,5 +1,6 @@
 #include "mainwindow.h"
 #include <QApplication>
+#include <QStandardPaths>
 #include <cassert>
 #include <utility>
 
@@ -91,6 +92,10 @@ static void checkBoardPreview() {
   board.play = [&](QPoint point) { move = point; };
   press(Qt::Key_Space);
   assert(move == QPoint(9, 9));
+  press(Qt::Key_Left);
+  press(Qt::Key_Home);
+  press(Qt::Key_Return);
+  assert(move == QPoint(9, 9));
   hover({160, 160});
   QEvent leave(QEvent::Leave);
   QApplication::sendEvent(&board, &leave);
@@ -126,14 +131,12 @@ static void waitPastReplyDelay() {
 static void checkGameSwitchAndUndo() {
   MainWindow window;
   auto status = window.findChild<QLabel *>();
-  auto click = [&](QKeySequence shortcut) {
-    for (auto button : window.findChildren<QPushButton *>())
-      if (button->shortcut() == shortcut) {
-        assert(button->isEnabled());
-        button->click();
-        return;
-      }
-    assert(false && "Missing shortcut");
+  auto board = window.layout()->itemAt(0)->widget();
+  auto press = [&](QKeySequence shortcut, bool repeat = false) {
+    auto key = shortcut[0];
+    QKeyEvent event(QEvent::KeyPress, key.key(), key.keyboardModifiers(), {},
+                    repeat);
+    QApplication::sendEvent(&window, &event);
   };
   // The offscreen plugin cant propagate the dialogs size changes.
   static QtMessageHandler previous;
@@ -148,19 +151,55 @@ static void checkGameSwitchAndUndo() {
   QApplication::processEvents();
   auto coordinates = window.findChild<QCheckBox *>();
   assert(coordinates && coordinates->isVisible() && !coordinates->isChecked());
-  QKeyEvent key(QEvent::KeyPress, Qt::Key_C, Qt::NoModifier);
-  QApplication::sendEvent(&window, &key);
+  for (auto button : window.findChildren<QAbstractButton *>()) {
+    auto shortcut = button->findChild<QShortcut *>();
+    assert(shortcut && !shortcut->autoRepeat());
+    assert(button->toolTip().contains(
+        shortcut->key().toString(QKeySequence::NativeText)));
+  }
+  if (!QStandardPaths::findExecutable("gnugo").isEmpty()) {
+    QTimer::singleShot(0, [] {
+      auto dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+      assert(dialog);
+      selectOption(*dialog, "Two players");
+      dialog->accept();
+    });
+    press(QKeySequence::New);
+    window.activateWindow();
+    QApplication::processEvents();
+    auto waitForStatus = [&](const QString &expected) {
+      QTimer timeout;
+      timeout.setSingleShot(true);
+      timeout.start(15000);
+      while (timeout.isActive() && status->text() != expected)
+        QApplication::processEvents(QEventLoop::WaitForMoreEvents);
+      assert(status->text() == expected);
+    };
+    waitForStatus("Black to play");
+    coordinates->setFocus();
+    press(Qt::Key_P);
+    assert(window.focusWidget() == board);
+    waitForStatus("White to play - Opponent passed");
+    press(Qt::Key_P, true);
+    assert(status->text() == "White to play - Opponent passed");
+  }
+  press(Qt::Key_C);
   assert(coordinates->isChecked());
   QTimer::singleShot(0, [] {
     auto dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
     assert(dialog);
     selectOption(*dialog, "Gomoku");
+    selectOption(*dialog, "One player, Black");
     dialog->accept();
   });
-  click(QKeySequence::New);
+  press(QKeySequence::New);
+  window.activateWindow();
+  QApplication::processEvents();
   assert(coordinates->isChecked());
   coordinates->click();
   assert(!coordinates->isChecked());
+  press(Qt::Key_P);
+  assert(status->text() == "Black to play");
   QPushButton *resign = nullptr;
   for (auto button : window.findChildren<QPushButton *>())
     if (button->text() == "Resign")
@@ -172,16 +211,19 @@ static void checkGameSwitchAndUndo() {
       assert(box);
       box->button(answer)->click();
     });
-    resign->click();
+    resign->setFocus();
+    press(Qt::CTRL | Qt::Key_R);
+    window.activateWindow();
+    QApplication::processEvents();
   };
   answerResign(QMessageBox::No);
   assert(status->text() == "Black to play");
-  auto board = window.layout()->itemAt(0)->widget();
+  assert(window.focusWidget() == board);
   QKeyEvent play(QEvent::KeyPress, Qt::Key_Space, Qt::NoModifier);
   QApplication::sendEvent(board, &play);
   assert(status->text().contains("Thinking"));
   assert(!resign->isEnabled());
-  click(QKeySequence::Undo);
+  press(QKeySequence::Undo);
   waitPastReplyDelay();
   assert(status->text() == "Black to play");
   assert(resign->isEnabled());

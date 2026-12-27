@@ -22,6 +22,15 @@ class MainWindow : public QWidget {
   Go go;
   GomokuGame gomoku;
 
+  static void bindShortcut(QAbstractButton &button, QKeySequence key,
+                           const QString &description) {
+    auto shortcut =
+        new QShortcut(key, &button, &button, &QAbstractButton::click);
+    shortcut->setAutoRepeat(false);
+    button.setToolTip(description + " (" +
+                      key.toString(QKeySequence::NativeText) + ")");
+  }
+
   void startGame() {
     bool isGo = settings.game == GameType::Go;
     setWindowTitle(isGo ? "QtGo — Go" : "QtGo — Gomoku");
@@ -47,8 +56,10 @@ class MainWindow : public QWidget {
 
   void resignGame() {
     if (QMessageBox::question(this, "QtGo", "Resign the game?") !=
-        QMessageBox::Yes)
+        QMessageBox::Yes) {
+      board.setFocus();
       return;
+    }
     if (settings.game == GameType::Go)
       go.resign();
     else
@@ -86,16 +97,15 @@ public:
     footer->addWidget(&status);
     footer->addLayout(controls);
     controls->addWidget(&coordinates);
-    coordinates.setToolTip("Show board coordinates (C)");
-    auto shortcut =
-        new QShortcut(Qt::Key_C, this, &coordinates, &QCheckBox::toggle);
-    shortcut->setAutoRepeat(false);
+    bindShortcut(coordinates, Qt::Key_C, "Show board coordinates");
     connect(&coordinates, &QCheckBox::toggled, &board,
             &Board::setCoordinatesVisible);
     for (auto b : {&pass, &resign, &undo, &setup})
       controls->addWidget(b);
-    undo.setShortcut(QKeySequence::Undo);
-    setup.setShortcut(QKeySequence::New);
+    bindShortcut(pass, Qt::Key_P, "Pass");
+    bindShortcut(resign, Qt::CTRL | Qt::Key_R, "Resign");
+    bindShortcut(undo, QKeySequence::Undo, "Undo");
+    bindShortcut(setup, QKeySequence::New, "New game");
     board.play = [this](QPoint p) {
       if (settings.game == GameType::Go)
         go.play(p);
@@ -103,7 +113,10 @@ public:
         gomoku.play(p);
     };
     connect(&setup, &QPushButton::clicked, this, &MainWindow::newGame);
-    connect(&pass, &QPushButton::clicked, &go, &Go::pass);
+    connect(&pass, &QPushButton::clicked, this, [this] {
+      board.setFocus();
+      go.pass();
+    });
     connect(&resign, &QPushButton::clicked, this, &MainWindow::resignGame);
     connect(&undo, &QPushButton::clicked, this, &MainWindow::undoMove);
     gomoku.status = [this](QString message) {

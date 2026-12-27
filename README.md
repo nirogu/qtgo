@@ -29,23 +29,41 @@ make check-all
 ## Usage
 
 QtGo starts a 19×19 Go game with you as Black against GNU Go. Black
-moves first. Click an intersection or use the arrow keys and Space or
-Enter. The mouse and arrow keys both preview your stone on empty
-intersections and outline occupied ones. The game checks whether the
-move is legal when you play it. A dot marks the last move.
+moves first. Click an intersection to play. The mouse and arrow keys
+both preview your stone on empty intersections and outline occupied
+ones. The game checks whether the move is legal when you play it.
+A dot marks the last move.
 
-Use the **Coordinates** checkbox below the board or press **C** to toggle
-labels in either game. Columns skip I and rows count up from the bottom.
-The setting lasts until you quit.
+Use the **Coordinates** checkbox below the board to toggle labels in
+either game. Columns skip I and rows count up from the bottom. The
+setting lasts until you quit.
 
-**New game** (Ctrl+N) lets you switch to Gomoku, change settings or play
-with another human. Press Enter to start with the previous settings or
-Escape to keep playing.
+**New game** lets you switch to Gomoku, change settings or play with
+another human. The dialog opens with your previous settings.
 
-In either game, choose **Resign** on your turn to concede. Once you
-confirm, the game ends and you can’t undo the resignation.
+**Undo** takes back one move in local play or your last move and any
+computer reply. In either game, choose **Resign** on your turn to
+concede. Once you confirm, you can’t undo the resignation.
 
 ![New game screen](docs/screenshots/new-game.jpg)
+
+### Keyboard shortcuts
+
+Hover over a button or the Coordinates checkbox to see its shortcut.
+
+| Key | Action |
+| --- | --- |
+| Arrow keys | Move the board cursor |
+| `Home` | Center the board cursor |
+| `Space` or `Enter` | Play at the cursor when the board has focus |
+| `P` | Pass in Go |
+| `Ctrl+R` | Open the resignation confirmation |
+| `Ctrl+Z` | Undo |
+| `Ctrl+N` | Open New game |
+| `C` | Toggle coordinates |
+| `Tab` or `Shift+Tab` | Move between controls |
+| `Enter` in New game | Start with the selected settings |
+| `Esc` in a dialog | Cancel and return to the game |
 
 ### Go
 
@@ -59,8 +77,8 @@ With a handicap, both default to 0.5. QtGo remembers your adjustments
 separately for even and handicap games under each ruleset until you
 quit.
 
-**Undo** (Ctrl+Z) takes back one move in local play or your last move
-and the computer’s reply. Passes count as moves.
+Choose **Pass** to skip your turn. Two consecutive passes end the game
+and GNU Go calculates the score. Passes count as moves for Undo.
 
 ### Gomoku
 
@@ -74,8 +92,7 @@ happens when either player makes a line of six or more stones.
 - **Standard** (default) — the move is legal. Only a line of exactly five wins.
 - **Forbidden overlines** — the player must choose another move.
 
-If the next player has no legal move, the game is a draw. **Undo**
-(Ctrl+Z) takes back one local move or your move and any computer reply.
+If the next player has no legal move, the game is a draw.
 Gomoku uses a built-in opponent and works without GNU Go.
 
 ## Cleanup
