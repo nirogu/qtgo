@@ -39,10 +39,31 @@ if [[ -s "$work/warnings" ]]; then
 fi
 grep -q 'QTGO(6)' "$work/manual"
 
-DESTDIR="$stage" cmake --build build --target uninstall
-find "$stage" ! -type d -print > "$work/leftovers"
-if [[ -s "$work/leftovers" ]]; then
-    echo "Files left after uninstall:" >&2
-    cat "$work/leftovers" >&2
+# Staging must invalidate a previous local manifest without touching either tree.
+prefix="$work/local"
+cmake --install build --prefix "$prefix"
+DESTDIR="$stage" cmake --install build --prefix "$prefix"
+if cmake --build build --target uninstall > "$work/uninstall.log" 2>&1; then
+    echo "Uninstall accepted a staged installation" >&2
     exit 1
 fi
+grep -q 'requires a local installation' "$work/uninstall.log"
+test -x "$prefix/bin/qtgo"
+test -x "$stage$prefix/bin/qtgo"
+
+# Preserve filename bytes and reject ambiguous list separators.
+prefix="$work/niño"$'\xff'
+cmake --install build --prefix "$prefix"
+test -x "$prefix/bin/qtgo"
+if cmake --install build --prefix "$work/bad;dir" > "$work/install.log" 2>&1; then
+    echo "Install accepted a semicolon in the prefix" >&2
+    exit 1
+fi
+grep -q 'Unsupported character' "$work/install.log"
+if DESTDIR="$stage\\nested" cmake --install build > "$work/install.log" 2>&1; then
+    echo "Install accepted a backslash in DESTDIR" >&2
+    exit 1
+fi
+test ! -e "$stage/nested"
+cmake --build build --target uninstall
+test -z "$(find "$prefix" ! -type d -print -quit)"

@@ -70,8 +70,9 @@ for your account. Launch `~/.local/bin/qtgo` and read the manual with
 `man -l ~/.local/share/man/man6/qtgo.6`.
 
 Run `cmake --build --preset release --target uninstall` to remove the
-files from the most recent installation. Keep the build directory until
-you uninstall because it contains the installation manifest.
+most recent local installation. Keep the build directory until you
+uninstall. Staging a package with `DESTDIR` clears that build's local
+uninstall record. Use your package manager to remove packaged installations.
 
 ## Usage
 

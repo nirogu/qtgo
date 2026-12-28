@@ -85,6 +85,10 @@ endif()
 # The Arch source archive omits development tools.
 include(cmake/DeveloperTools.cmake OPTIONAL)
 
+# Validate configured destinations and install-time overrides before copying.
+include(cmake/CheckInstallPaths.cmake)
+install(SCRIPT cmake/CheckInstallPaths.cmake)
+
 install(TARGETS qtgo RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/qtgo)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
@@ -94,10 +98,15 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   install(FILES docs/qtgo.6 DESTINATION ${CMAKE_INSTALL_MANDIR}/man6)
 endif()
 
-# The install manifest omits DESTDIR. Guard against removing host files
-# after a staged installation.
+# CMake's manifest omits DESTDIR. Only retain paths for local removal.
 install(CODE [[
-  file(WRITE "${CMAKE_CURRENT_LIST_DIR}/install_destdir.txt" "$ENV{DESTDIR}")
+  set(record "${CMAKE_CURRENT_LIST_DIR}/qtgo_local_install.txt")
+  if("$ENV{DESTDIR}" STREQUAL "")
+    file(WRITE "${record}.tmp" "${CMAKE_INSTALL_MANIFEST_FILES}")
+    file(RENAME "${record}.tmp" "${record}")
+  else()
+    file(REMOVE "${record}")
+  endif()
 ]])
 add_custom_target(uninstall
   COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/Uninstall.cmake"

@@ -91,9 +91,10 @@ until you change it back to 80 or remove the coverage build directory.
 
 If you edit a file included by [the archive script](../scripts/create-source-archive.sh),
 regenerate the archive and refresh the checksum before running the
-packaging check. This includes edits to `docs/qtgo.6`, `CMakeLists.txt`
-and `cmake/Uninstall.cmake`. Changes to presets, developer tools, coverage
-scripts, Markdown or screenshots do not affect the archive.
+packaging check. This includes edits to `docs/qtgo.6`, `CMakeLists.txt`,
+`cmake/CheckInstallPaths.cmake` and `cmake/Uninstall.cmake`.
+Changes to presets, developer tools, coverage scripts, Markdown or
+screenshots do not affect the archive.
 
 On Arch Linux, use GNU tar and `updpkgsums` from `pacman-contrib`.
 
@@ -107,9 +108,10 @@ Review and commit the updated `arch/PKGBUILD` with your changes.
 Run `bash .github/scripts/check-package.sh` from the repository root with
 GNU tar, GNU Go, AppStream, desktop-file-utils, rsvg-convert and groff
 installed. The script regenerates `arch/qtgo.tar`, verifies the checksum
-in `arch/PKGBUILD` and builds and tests the extracted sources. It installs
-into a temporary directory, validates the installed files and checks that
-uninstall removes them.
+in `arch/PKGBUILD` and builds and tests the extracted sources. It validates
+the staged package and checks that uninstall works only for local installs.
+Use separate build directories for packaging and local installs if you
+need to retain the local uninstall record.
 
 ## Cleanup
 
