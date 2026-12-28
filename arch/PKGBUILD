@@ -1,6 +1,6 @@
 pkgname=qtgo
 pkgver=1.2
-pkgrel=1
+pkgrel=2
 pkgdesc='Minimal Qt board for Go and Gomoku'
 url="https://github.com/nirogu/qtgo"
 license=('ISC')
@@ -10,7 +10,7 @@ optdepends=('gnugo: required to play Go')
 checkdepends=(gnugo)
 makedepends=(pkgconf)
 source=("$pkgname.tar")
-sha256sums=('fd813b76832e498e596a4ebb5a0f6c10b5cb8b03d1e880107bc2cab72c8894aa')
+sha256sums=('e88f4a0685bdc808f089b250bc9619aca2dc840177df42661cdf7255399bd1e7')
 
 build() {
     make WERROR=0

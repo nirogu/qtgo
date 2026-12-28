@@ -6,7 +6,8 @@
 class Gomoku {
 public:
   Gomoku(int boardSize = 15, Overlines rule = Overlines::ExactFive)
-      : size(boardSize), overlines(rule), cells(size * size) {}
+      : size(boardSize), overlines(rule),
+        cells(static_cast<size_t>(size) * size) {}
 
   int boardSize() const { return size; }
   Overlines rule() const { return overlines; }
