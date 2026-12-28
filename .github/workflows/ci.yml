@@ -34,8 +34,10 @@ jobs:
 
       - name: Install analysis dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential clang clang-format clang-tidy cmake ninja-build qt6-base-dev
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 update
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 \
+            install -y --no-install-recommends \
+            build-essential clang clang-format clang-tidy cmake ninja-build qt6-base-dev
 
       - name: Configure compilation database
         run: cmake --preset dev -DCMAKE_CXX_COMPILER=clang++
@@ -71,8 +73,10 @@ jobs:
 
       - name: Install build and test dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential clang cmake ninja-build qt6-base-dev qt6-qpa-plugins gnugo
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 update
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 \
+            install -y --no-install-recommends \
+            build-essential clang cmake ninja-build qt6-base-dev qt6-qpa-plugins gnugo
 
       - name: Build and run all tests
         env:
@@ -96,8 +100,10 @@ jobs:
 
       - name: Install coverage dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential clang llvm libclang-rt-dev cmake ninja-build qt6-base-dev qt6-qpa-plugins gnugo
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 update
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 \
+            install -y --no-install-recommends \
+            build-essential clang llvm libclang-rt-dev cmake ninja-build qt6-base-dev qt6-qpa-plugins gnugo
 
       - name: Measure application coverage
         run: |
@@ -137,8 +143,10 @@ jobs:
 
       - name: Install build and validation dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential cmake ninja-build qt6-base-dev qt6-qpa-plugins gnugo \
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 update
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 \
+            install -y --no-install-recommends \
+            build-essential cmake ninja-build qt6-base-dev qt6-qpa-plugins gnugo \
             appstream desktop-file-utils librsvg2-bin groff-base
 
       - name: Verify source archive, installation and removal
