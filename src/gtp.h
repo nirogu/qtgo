@@ -59,6 +59,7 @@ class Gtp : public QObject {
   using Reply = std::function<void(QString)>;
   Reply pending;
   bool active = false;
+  quint64 session = 0;
 
   void fail(const QString &message) {
     stop();
@@ -115,6 +116,8 @@ public:
 
   ~Gtp() override { stop(); }
 
+  quint64 generation() const { return session; }
+
   void start(const QStringList &arguments) {
     stop();
     if (engine.state() != QProcess::NotRunning)
@@ -135,6 +138,8 @@ public:
   }
 
   void stop() {
+    // start() also stops the previous session, invalidating its callbacks.
+    ++session;
     active = false;
     timeout.stop();
     if (engine.state() != QProcess::NotRunning) {

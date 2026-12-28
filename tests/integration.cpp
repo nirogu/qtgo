@@ -215,7 +215,7 @@ static void checkGoLifecycle() {
   waitForThinking = true;
   go.pass();
   waitForReply(loop);
-  assert(currentPhase == Go::Phase::Thinking && !go.canUndo());
+  assert(currentPhase == Go::Phase::Thinking && go.canUndo());
   waitForThinking = false;
   go.start(settings, Stone::Empty);
   waitForReply(loop);
@@ -299,6 +299,117 @@ static void checkComputerPass() {
   assert(args.contains("--never-resign") && !args.contains("--resign-allowed"));
   assert(updates == 1 && go.turn() == Stone::White && go.inProgress());
   assert(status == "White to play - Opponent passed");
+}
+
+static void checkThinkingUndo(Stone computer, int handicap) {
+  QEventLoop loop;
+  Go go;
+  Position board;
+  Go::Phase phase{};
+  bool interrupt = false;
+  int updates = 0;
+  go.positionChanged = [&](Position p) {
+    board = std::move(p);
+    ++updates;
+  };
+  go.status = [&](QString message, Go::Phase next) {
+    phase = next;
+    if (phase == Go::Phase::Finished || phase == Go::Phase::Scored)
+      qFatal("%s", qPrintable(message));
+    if (phase == Go::Phase::Thinking)
+      assert(go.canUndo() == go.inProgress());
+    if (phase == Go::Phase::Ready ||
+        (interrupt && phase == Go::Phase::Thinking))
+      loop.quit();
+  };
+  go.start(
+      GoSettings{
+          .size = 9, .level = 0, .handicap = handicap, .rules = Rules::Chinese},
+      computer);
+  waitForReply(loop);
+  const auto opening = board;
+  assert(!go.canUndo());
+
+  auto cancelReply = [&](Position before) {
+    interrupt = true;
+    QPoint move(3, 4);
+    while (before.black.contains(move) || before.white.contains(move))
+      ++move.rx();
+    go.play(move);
+    waitForReply(loop);
+    assert(phase == Go::Phase::Thinking && go.canUndo());
+    interrupt = false;
+    const int previousUpdates = updates;
+    go.undo();
+    assert(phase == Go::Phase::Busy && !go.canUndo());
+    go.undo();
+    waitForReply(loop);
+    assert(phase == Go::Phase::Ready && go.turn() == opposite(computer));
+    assert(updates == previousUpdates + 1);
+    assert(board.black == before.black && board.white == before.white &&
+           board.lastMove == before.lastMove);
+  };
+
+  cancelReply(opening);
+  assert(!go.canUndo());
+  // Retain a pass and an actual computer reply across the next interruption.
+  go.pass();
+  waitForReply(loop);
+  cancelReply(board);
+  assert(go.canUndo());
+  go.undo();
+  waitForReply(loop);
+  assert(!go.canUndo() && board.black == opening.black &&
+         board.white == opening.white && board.lastMove == opening.lastMove);
+}
+
+static void checkUndoDuringRefresh() {
+  QEventLoop loop;
+  Go go;
+  bool undoRequested = false;
+  bool restored = false;
+  go.status = quitWhenReady(loop);
+  go.positionChanged = [&](Position board) {
+    if (!board.white.empty()) {
+      // The reply is recorded, but refresh() hasn't advanced the turn yet.
+      assert(!undoRequested && go.canUndo());
+      undoRequested = true;
+      go.undo();
+    } else if (undoRequested) {
+      assert(board.black.empty() && board.lastMove == noPoint);
+      restored = true;
+    }
+  };
+  go.start(GoSettings{.size = 9, .level = 0}, Stone::White);
+  waitForReply(loop);
+  go.play({4, 4});
+  waitForReply(loop);
+  // Only the replacement engine may announce that play can resume.
+  assert(restored);
+  assert(go.turn() == Stone::Black && !go.inProgress() && !go.canUndo());
+}
+
+static void checkRejectedReplay() {
+  // The fake computer opens at D4 but rejects that move on replay.
+  FakeGnuGo engine("play black D4", "? illegal move");
+  Go go;
+  QEventLoop loop;
+  QString status;
+  go.positionChanged = [](Position) {};
+  go.status = [&](QString message, Go::Phase phase) {
+    status = message;
+    if (phase == Go::Phase::Thinking && go.canUndo())
+      go.undo();
+    if (phase == Go::Phase::Ready || phase == Go::Phase::Finished)
+      loop.quit();
+  };
+  go.start({}, Stone::Black);
+  waitForReply(loop);
+  assert(status == "White to play");
+  go.pass();
+  waitForReply(loop);
+  assert(status == "Cannot restore Go position - Start a new game");
+  assert(!go.canUndo() && !go.inProgress());
 }
 
 static void checkCaptureAndKo() {
@@ -452,6 +563,12 @@ int main(int argc, char **argv) {
   checkMissingEngine();
   checkEngineResponses();
   checkComputerPass();
+  for (auto computer : {Stone::Black, Stone::White}) {
+    checkThinkingUndo(computer, 0);
+    checkThinkingUndo(computer, 2);
+  }
+  checkUndoDuringRefresh();
+  checkRejectedReplay();
   checkResponseTimeout();
   checkOpeningScores();
   checkGoLifecycle();

@@ -45,6 +45,12 @@ pass on their first turn without a handicap. In that case the controller
 scores the empty board using komi alone. Local two-player games still
 use the engine for move validation and scoring.
 
+During `Thinking`, GNU Go cannot process `gg-undo` until `genmove` returns.
+Undo restarts the engine with the same settings, restores any handicap
+stones and replays the retained moves and passes using `play`. This
+rebuilds captures and ko history without generating new computer moves.
+The board updates once the position is restored.
+
 The `Scored` phase keeps GNU Go running so Undo can use `gg-undo` to
 resume play. It removes the last pass, or both passes if the computer
 passed second. Resignation and engine errors enter `Finished`, where

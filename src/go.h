@@ -55,38 +55,73 @@ private:
   Stone computer = Stone::White;
 
   int undoCount() const {
-    // If the human passed last, there is no computer reply to take back.
+    // Take back a computer reply only if it has already been recorded.
     return computer == Stone::Empty || turn() == computer ? 1 : 2;
   }
 
-  void initializeBoard() {
-    if (!settings.handicap) {
-      engine.send("clear_board", [this](QString) { advanceTurn(); });
-      return;
-    }
-    engine.send("fixed_handicap " + QString::number(settings.handicap),
-                [this](QString stones) {
-                  Position board;
-                  if (!readPoints(stones, board.black))
-                    return;
-                  turns.first = Stone::White;
-                  positionChanged(std::move(board));
-                  advanceTurn();
-                });
+  void startEngine(bool restoring) {
+    startup.start(startupTimeoutMs);
+    engine.started = [this, restoring] { initializeBoard(restoring); };
+    engine.start(
+        {"--mode", "gtp", "--level", QString::number(settings.level),
+         "--boardsize", QString::number(settings.size), "--komi",
+         QString::number(settings.komi()),
+         settings.rules == Rules::Chinese ? "--chinese-rules"
+                                          : "--japanese-rules",
+         settings.ko(),
+         settings.neverResign ? "--never-resign" : "--resign-allowed"});
+  }
+
+  void initializeBoard(bool restoring) {
+    const auto command =
+        settings.handicap
+            ? "fixed_handicap " + QString::number(settings.handicap)
+            : QString("clear_board");
+    engine.send(command, [this, restoring](QString stones) {
+      Position board;
+      if (settings.handicap) {
+        if (!readPoints(stones, board.black))
+          return;
+        turns.first = Stone::White;
+      }
+      if (!turns.moves.empty())
+        return replay(0);
+      if (restoring || settings.handicap)
+        return publishPosition(std::move(board));
+      advanceTurn();
+    });
+  }
+
+  QString playCommand(Stone color, QPoint move) const {
+    auto v =
+        move == noPoint ? QString("PASS") : gtp::vertex(settings.size, move);
+    return "play " + gtp::color(color) + " " + v;
+  }
+
+  void replay(qsizetype index) {
+    if (index == turns.moves.size())
+      return refresh();
+    Stone color = index % 2 ? opposite(turns.first) : turns.first;
+    engine.send(playCommand(color, turns.moves.at(index)),
+                [this, index](QString) { replay(index + 1); });
   }
 
   void advanceTurn() {
     startup.stop();
     if (turns.finished()) {
       // GNU Go can assign territory on an empty board after two opening passes.
-      if (!settings.handicap && turns.moves.size() == 2)
-        return setState(formatGoResult(settings.komi()), Phase::Scored);
-      setState("Scoring…");
+      if (!settings.handicap && turns.moves.size() == 2) {
+        setState(formatGoResult(settings.komi()), Phase::Scored);
+        return;
+      }
+      if (!setState("Scoring…"))
+        return;
       engine.send("final_score", [this](QString score) {
         setState(formatGoScore(score), Phase::Scored);
       });
     } else if (turn() == computer) {
-      setState(playerName(turn()) + " - Thinking…", Phase::Thinking);
+      if (!setState(playerName(turn()) + " - Thinking…", Phase::Thinking))
+        return;
       engine.send("genmove " + gtp::color(turn()),
                   [this](QString v) { computerMoved(v); });
     } else {
@@ -122,8 +157,7 @@ private:
         if (!readPoints(white, board.white))
           return;
         board.lastMove = turns.lastMove();
-        positionChanged(std::move(board));
-        advanceTurn();
+        publishPosition(std::move(board));
       });
     });
   }
@@ -145,9 +179,20 @@ private:
     return true;
   }
 
-  void setState(const QString &message, Phase next = Phase::Busy) {
+  // Position and status callbacks can synchronously stop or replace the engine.
+  void publishPosition(Position board) {
+    const auto session = engine.generation();
+    positionChanged(std::move(board));
+    if (session == engine.generation())
+      advanceTurn();
+  }
+
+  // Return whether the caller can continue using the same engine session.
+  bool setState(const QString &message, Phase next = Phase::Busy) {
+    const auto session = engine.generation();
     phase = next;
     status(message, phase);
+    return session == engine.generation();
   }
 
   void finish(const QString &message) {
@@ -158,10 +203,9 @@ private:
   void sendMove(QPoint move) {
     if (phase != Phase::Ready)
       return;
-    setState(playerName(turn()) + "…");
-    auto v =
-        move == noPoint ? QString("PASS") : gtp::vertex(settings.size, move);
-    engine.send("play " + gtp::color(turn()) + " " + v,
+    if (!setState(playerName(turn()) + "…"))
+      return;
+    engine.send(playCommand(turn(), move),
                 [this, move](QString) { recordMove(move); });
   }
 
@@ -175,15 +219,23 @@ public:
            !turns.moves.empty();
   }
   bool canUndo() const {
-    return (phase == Phase::Ready || phase == Phase::Scored) &&
+    return (phase == Phase::Ready || phase == Phase::Thinking ||
+            phase == Phase::Scored) &&
            turns.moves.size() >= undoCount();
   }
 
   void undo() {
     if (!canUndo())
       return;
-    setState("Undoing…");
+    const bool thinking = phase == Phase::Thinking;
     int count = undoCount();
+    if (!setState("Undoing…"))
+      return;
+    if (thinking) {
+      // GNU Go cannot process gg-undo until genmove returns.
+      turns.undo(count);
+      return startEngine(true);
+    }
     engine.send("gg-undo " + QString::number(count), [this, count](QString) {
       turns.undo(count);
       refresh();
@@ -212,16 +264,8 @@ public:
     settings = options;
     computer = opponent;
     turns = {};
-    startup.start(startupTimeoutMs);
-    setState("Starting GNU Go…");
-    engine.start(
-        {"--mode", "gtp", "--level", QString::number(settings.level),
-         "--boardsize", QString::number(settings.size), "--komi",
-         QString::number(settings.komi()),
-         settings.rules == Rules::Chinese ? "--chinese-rules"
-                                          : "--japanese-rules",
-         settings.ko(),
-         settings.neverResign ? "--never-resign" : "--resign-allowed"});
+    if (setState("Starting GNU Go…"))
+      startEngine(false);
   }
 
   Go() {
@@ -234,8 +278,9 @@ public:
       setState(message, Phase::Finished);
     };
     engine.illegalMove = [this] {
+      if (startup.isActive())
+        return finish("Cannot restore Go position - Start a new game");
       setState(playerName(turn()) + " - Illegal move", Phase::Ready);
     };
-    engine.started = [this] { initializeBoard(); };
   }
 };

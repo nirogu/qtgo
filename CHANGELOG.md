@@ -4,6 +4,7 @@
 
 ### Added
 
+- Undo your move while GNU Go is thinking.
 - Resume a scored Go game with Undo.
 - Install a desktop software catalog entry and a manual page (`man 6 qtgo`)
   with `make install` and the Arch package.
