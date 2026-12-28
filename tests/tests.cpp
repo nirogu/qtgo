@@ -1,6 +1,6 @@
-#include "go.h"
-#include "gomoku_ai.h"
-#include "helpers.h"
+#include "go.hpp"
+#include "gomoku_ai.hpp"
+#include "helpers.hpp"
 #include <cassert>
 
 static void checkSettings() {

@@ -1,5 +1,5 @@
 #pragma once
-#include "gomoku_ai.h"
+#include "gomoku_ai.hpp"
 #include <QTimer>
 #include <functional>
 

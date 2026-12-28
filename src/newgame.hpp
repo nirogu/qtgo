@@ -1,5 +1,5 @@
 #pragma once
-#include "settings.h"
+#include "settings.hpp"
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialog>

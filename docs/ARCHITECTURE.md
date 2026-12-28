@@ -7,25 +7,25 @@ Gomoku runs entirely inside QtGo.
 ## Starting a game
 
 [`main.cpp`](../src/main.cpp) starts the Qt event loop and shows
-[`MainWindow`](../src/mainwindow.h). The window owns the board, controls,
+[`MainWindow`](../src/mainwindow.hpp). The window owns the board, controls,
 game settings and both game controllers. It selects Gomoku at startup
 if GNU Go is unavailable.
 
-[`NewGameDialog`](../src/newgame.h) edits the options defined in
-[`settings.h`](../src/settings.h). New game and Restart both reach
+[`NewGameDialog`](../src/newgame.hpp) edits the options defined in
+[`settings.hpp`](../src/settings.hpp). New game and Restart both reach
 `MainWindow::startGame()`. It resets the board to the selected size,
 stops the inactive controller and starts the selected game. Restart
 reuses the current settings.
 
 ## Following a move
 
-1. [`Board`](../src/board.h) turns a click or keyboard selection into a
+1. [`Board`](../src/board.hpp) turns a click or keyboard selection into a
    `QPoint`. Its preview shows where the player is pointing. The game
    decides whether the move is legal.
 2. The window routes the board's `play` callback to `Go::play` or
    `GomokuGame::play`.
 3. Both controllers publish board updates through `positionChanged`.
-   The window passes each [`Position`](../src/game_types.h) to
+   The window passes each [`Position`](../src/game_types.hpp) to
    `Board::setPosition`. It contains both sets of stones, the last move
    and an optional winning line.
 4. Separate status callbacks update the message, available actions and
@@ -33,8 +33,8 @@ reuses the current settings.
 
 ### Go
 
-[`Go`](../src/go.h) tracks turn history and coordinates engine requests.
-[`Gtp`](../src/gtp.h) runs GNU Go through `QProcess`, converts coordinates
+[`Go`](../src/go.hpp) tracks turn history and coordinates engine requests.
+[`Gtp`](../src/gtp.hpp) runs GNU Go through `QProcess`, converts coordinates
 for the Go Text Protocol and handles replies, timeouts and process errors.
 
 For a human move, `Go::sendMove` sends `play` and records the move on
@@ -65,10 +65,10 @@ before a score is available enter `Finished`, where Undo is unavailable.
 
 ### Gomoku
 
-[`Gomoku`](../src/gomoku.h) implements legal moves, overline rules and
-win detection. [`GomokuGame`](../src/gomoku_game.h) manages turns and
+[`Gomoku`](../src/gomoku.hpp) implements legal moves, overline rules and
+win detection. [`GomokuGame`](../src/gomoku_game.hpp) manages turns and
 schedules computer replies with a Qt timer. The
-[built-in opponent](../src/gomoku_ai.h) scores candidate moves using
+[built-in opponent](../src/gomoku_ai.hpp) scores candidate moves using
 five-point lines for attack and defense. When changing overline rules,
 check both move legality and how the opponent evaluates longer lines.
 

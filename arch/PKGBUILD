@@ -10,7 +10,7 @@ optdepends=('gnugo: required to play Go')
 checkdepends=(gnugo)
 makedepends=(pkgconf)
 source=("$pkgname.tar")
-sha256sums=('35ff1e5692a7aafa01847824f8af056071ec114d7db03eb9335176809d0201d5')
+sha256sums=('07c52d5affa223ab4234f3a12def16959cb2b03105b628425f37e66987588302')
 
 build() {
     make WERROR=0

@@ -1,6 +1,6 @@
 #pragma once
-#include "gtp.h"
-#include "settings.h"
+#include "gtp.hpp"
+#include "settings.hpp"
 #include <QTimer>
 #include <cmath>
 

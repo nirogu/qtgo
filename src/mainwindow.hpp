@@ -1,8 +1,8 @@
 #pragma once
-#include "board.h"
-#include "go.h"
-#include "gomoku_game.h"
-#include "newgame.h"
+#include "board.hpp"
+#include "go.hpp"
+#include "gomoku_game.hpp"
+#include "newgame.hpp"
 #include <QCheckBox>
 #include <QHBoxLayout>
 #include <QLabel>

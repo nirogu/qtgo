@@ -18,8 +18,8 @@ METAINFO_DEST := $(DESTDIR)$(PREFIX)/share/metainfo/$(METAINFO)
 MANPAGE := $(DESTDIR)$(PREFIX)/share/man/man6/$(APP).6
 LICENSE_DEST := $(DESTDIR)$(PREFIX)/share/licenses/$(APP)/LICENSE
 
-HEADERS := $(wildcard src/*.h)
-TEST_HEADERS := $(wildcard tests/*.h)
+HEADERS := $(wildcard src/*.hpp)
+TEST_HEADERS := $(wildcard tests/*.hpp)
 FORMAT_FILES := $(HEADERS) $(TEST_HEADERS) $(wildcard src/*.cpp tests/*.cpp)
 CLANG_FORMAT ?= clang-format
 export COVERAGE_MIN ?= 80
@@ -72,7 +72,7 @@ coverage:
 	$(RM) -r build/coverage
 	mkdir -p build/coverage/work/tests
 	cp -r Makefile src build/coverage/work/
-	cp tests/*.cpp tests/*.h build/coverage/work/tests/
+	cp tests/*.cpp tests/*.hpp build/coverage/work/tests/
 	echo 'src:src/*' > build/coverage/work/coverage.list
 	LLVM_PROFILE_FILE='%p.profraw' $(MAKE) -C build/coverage/work WERROR=0 CXX=clang++ \
 		CXXFLAGS='-O0 -g -fprofile-instr-generate -fcoverage-mapping -fprofile-list=coverage.list' check
@@ -108,6 +108,6 @@ distclean: clean
 dist: export LC_ALL := C
 dist:
 	tar --format=gnu --mtime=@0 --owner=0 --group=0 --mode=644 -cf arch/$(APP).tar \
-	    Makefile LICENSE docs/$(APP).6 .clang-format .clang-tidy src/*.cpp src/*.h tests/*.cpp tests/*.h desktop/$(APP).desktop desktop/$(APP).svg desktop/$(METAINFO)
+	    Makefile LICENSE docs/$(APP).6 .clang-format .clang-tidy src/*.cpp src/*.hpp tests/*.cpp tests/*.hpp desktop/$(APP).desktop desktop/$(APP).svg desktop/$(METAINFO)
 
 .PHONY: format format-check lint coverage install uninstall clean dist distclean check check-unit check-integration check-widgets

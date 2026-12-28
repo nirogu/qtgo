@@ -1,5 +1,5 @@
-#include "helpers.h"
-#include "mainwindow.h"
+#include "helpers.hpp"
+#include "mainwindow.hpp"
 #include <QApplication>
 #include <QStandardPaths>
 #include <cassert>

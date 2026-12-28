@@ -1,5 +1,5 @@
 #pragma once
-#include "game_types.h"
+#include "game_types.hpp"
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QPainter>

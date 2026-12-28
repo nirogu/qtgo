@@ -1,5 +1,5 @@
-#include "go.h"
-#include "helpers.h"
+#include "go.hpp"
+#include "helpers.hpp"
 #include <QCoreApplication>
 #include <QEventLoop>
 #include <QFile>

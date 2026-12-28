@@ -1,5 +1,5 @@
 #pragma once
-#include "gomoku.h"
+#include "gomoku.hpp"
 #include <limits>
 
 namespace gomoku_ai {
