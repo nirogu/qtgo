@@ -51,10 +51,17 @@ stones and replays the retained moves and passes using `play`. This
 rebuilds captures and ko history without generating new computer moves.
 The board updates once the position is restored.
 
+After `final_score`, the controller requests `final_status_list` for
+`black_territory`, `white_territory` and `dead` in sequence. The board
+draws these `ScoreMarks` separately from the stones. If a list is
+unavailable or malformed, QtGo discards the partial marks and keeps
+the score. The empty-board shortcut skips these requests.
+
 The `Scored` phase keeps GNU Go running so Undo can use `gg-undo` to
 resume play. It removes the last pass, or both passes if the computer
-passed second. Resignation and engine errors enter `Finished`, where
-Undo is unavailable.
+passed second. If the engine stopped after returning the score, Undo
+restarts it and replays the retained moves. Resignation and engine errors
+before a score is available enter `Finished`, where Undo is unavailable.
 
 ### Gomoku
 

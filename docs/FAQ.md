@@ -47,7 +47,15 @@ Choose **Pass** or press `P` on your turn. Once both players pass in
 succession, QtGo shows the score. If your opponent plays a stone
 after your pass, play continues.
 
-To resume after scoring, choose **Undo** or press `Ctrl+Z`. In a two-player
+## How do I review the score or continue playing?
+
+Black and white squares mark territory. A red x marks a dead stone.
+Unmarked empty points are neutral when the marks are visible. Press
+`S` to compare the position with and without the marks. If the board
+is empty or the engine cannot provide marks, you can still see the
+result and resume play.
+
+Choose **Undo and resume** or press `Ctrl+Z`. In a two-player
 game this takes back the second pass. Against the computer it takes back
 your pass and the computer’s reply if it passed second.
 

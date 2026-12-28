@@ -4,6 +4,8 @@
 
 ### Added
 
+- Review Go territory and dead stones after scoring. Press `S` to toggle
+  the marks or `Ctrl+Z` to resume play.
 - Undo your move while GNU Go is thinking.
 - Resume a scored Go game with Undo.
 - Install a desktop software catalog entry and a manual page (`man 6 qtgo`)
@@ -26,7 +28,7 @@
 ### Changed
 
 - Gomoku now runs without GNU Go. When GNU Go is unavailable, QtGo starts
-  a 15×15 Standard Gomoku game and disables Go in **New game**.
+  a 15x15 Standard Gomoku game and disables Go in **New game**.
 - Go results now display the score in plain language.
 
 ## [1.0] — 2026-12-26

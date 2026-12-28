@@ -72,8 +72,8 @@ default without `PREFIX` is `/usr/local`.
 
 ## Usage
 
-QtGo starts a 19×19 Go game when it finds GNU Go. Otherwise it starts
-a 15×15 Standard Gomoku game. In both cases you play Black against
+QtGo starts a 19x19 Go game when it finds GNU Go. Otherwise it starts
+a 15x15 Standard Gomoku game. In both cases you play Black against
 the computer and move first.
 
 QtGo checks for GNU Go each time you open **New game**. If Go is
@@ -105,7 +105,7 @@ concede. Once you confirm, you can’t undo the resignation.
 
 ### Keyboard shortcuts
 
-Hover over a button or the Coordinates checkbox to see its shortcut.
+Hover over a button or checkbox to see its shortcut.
 
 | Key | Action |
 | --- | --- |
@@ -113,8 +113,9 @@ Hover over a button or the Coordinates checkbox to see its shortcut.
 | `Home` | Center the board cursor |
 | `Space` or `Enter` | Play at the cursor when the board has focus |
 | `P` | Pass in Go |
+| `S` | Toggle score marks after a Go game |
 | `Ctrl+R` | Open the resignation confirmation |
-| `Ctrl+Z` | Undo |
+| `Ctrl+Z` | Undo, or resume a scored Go game |
 | `Ctrl+N` | Open New game |
 | `Ctrl+Shift+N` | Restart with the same settings |
 | `C` | Toggle coordinates |
@@ -124,7 +125,7 @@ Hover over a button or the Coordinates checkbox to see its shortcut.
 
 ### Go
 
-Choose a 9×9, 13×13 or 19×19 board in **New game**.
+Choose a 9x9, 13x13 or 19x19 board in **New game**.
 
 - **Rules** determine scoring. Japanese rules (default) count territory
   and prisoners. Chinese rules count territory and living stones.
@@ -141,14 +142,23 @@ Choose a 9×9, 13×13 or 19×19 board in **New game**.
   expects to lose. Both options apply only against the computer.
 
 Choose **Pass** to skip your turn. Two consecutive passes end the game
-and show the score. Choose **Undo** to resume play. Passes count as moves
-for Undo.
+and show the result, rules and komi.
+
+#### Reviewing the score
+
+Black and white squares show each player's territory. A red x marks a
+dead stone. The stones stay on the board so you can compare the score
+with the position. Press `S` or toggle **Score marks** to hide or show
+the marks. The control appears only when there are marks to display.
+
+Choose **Undo and resume** (`Ctrl+Z`) to continue playing. Passes count
+as moves for Undo.
 
 ### Gomoku
 
 ![Gomoku game](docs/screenshots/gomoku.jpg)
 
-Choose a 15×15 (default) or 19×19 board. Five consecutive stones
+Choose a 15x15 (default) or 19x19 board. Five consecutive stones
 horizontally, vertically or diagonally win. **Variant** controls what
 happens when either player makes a line of six or more stones.
 

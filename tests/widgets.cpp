@@ -136,6 +136,13 @@ static void checkBoardIndicators() {
   board.setPosition(position);
   const auto plain = board.grab().toImage();
   const QPoint center(plain.width() / 2, plain.height() / 2);
+  ScoreMarks marks;
+  marks.dead.append({4, 4});
+  board.setScoreMarks(marks);
+  const auto cross = board.grab().toImage().pixelColor(center);
+  assert(cross.red() > cross.green() && cross.red() > cross.blue());
+  board.setScoreMarks({});
+  assert(board.grab().toImage() == plain);
   position.lastMove = {4, 4};
   board.setPosition(position);
   const auto marked = board.grab().toImage();
@@ -247,10 +254,12 @@ struct WindowTest {
     QApplication::sendEvent(&window, &event);
   }
 
-  void play() {
-    QKeyEvent event(QEvent::KeyPress, Qt::Key_Space, Qt::NoModifier);
+  void boardKey(Qt::Key key) {
+    QKeyEvent event(QEvent::KeyPress, key, Qt::NoModifier);
     QApplication::sendEvent(board, &event);
   }
+
+  void play() { boardKey(Qt::Key_Space); }
 
   void confirm(QKeySequence shortcut, QMessageBox::StandardButton answer) {
     QTimer::singleShot(0, [answer] {
@@ -285,6 +294,71 @@ struct WindowTest {
     if (status->text() != expected)
       qFatal("Expected '%s', got '%s'", qPrintable(expected),
              qPrintable(status->text()));
+  }
+
+  void scoreGoGame() {
+    newGame({"Two players", "9"});
+    waitForStatus("Black to play");
+    boardKey(Qt::Key_Home);
+    for (int i = 0; i < 4; ++i)
+      boardKey(Qt::Key_Up);
+    // Fill E and F, then leave a dead white stone at B5.
+    for (int row = 9; row >= 1; --row) {
+      play();
+      waitForStatus("White to play");
+      boardKey(Qt::Key_Right);
+      play();
+      waitForStatus("Black to play");
+      boardKey(Qt::Key_Left);
+      boardKey(Qt::Key_Down);
+    }
+    press(Qt::Key_P);
+    waitForStatus("White to play - Opponent passed");
+    boardKey(Qt::Key_Home);
+    for (int i = 0; i < 3; ++i)
+      boardKey(Qt::Key_Left);
+    play();
+    waitForStatus("Black to play");
+    press(Qt::Key_P);
+    waitForStatus("White to play - Opponent passed");
+    press(Qt::Key_P);
+    waitForStatus("Black wins by 3.5 points");
+    QApplication::processEvents();
+  }
+
+  void checkScoreMarks() {
+    QCheckBox *marks = nullptr;
+    for (auto box : window.findChildren<QCheckBox *>())
+      if (box->text() == "Score marks")
+        marks = box;
+    assert(marks && marks->isHidden());
+    scoreGoGame();
+    assert(marks->isVisible() && marks->isChecked());
+    QPushButton *button = nullptr;
+    for (auto action : window.findChildren<QPushButton *>())
+      if (action->text() == "Undo and resume")
+        button = action;
+    assert(button && button->isEnabled());
+    auto marked = board->grab().toImage();
+    press(Qt::Key_S);
+    assert(!marks->isChecked() && board->grab().toImage() != marked);
+    press(Qt::Key_S, true);
+    assert(!marks->isChecked());
+    press(Qt::Key_S);
+    assert(marks->isChecked() && board->grab().toImage() == marked);
+    marks->setFocus();
+    press(QKeySequence::Undo);
+    waitForStatus("White to play - Opponent passed");
+    assert(window.focusWidget() == board && button->text() == "Undo");
+    assert(marks->isHidden() && !marks->isChecked());
+    press(Qt::Key_S);
+    assert(!marks->isChecked());
+    press(Qt::Key_P);
+    waitForStatus("Black wins by 3.5 points");
+    assert(marks->isChecked());
+    press(restart);
+    waitForStatus("Black to play");
+    assert(marks->isHidden() && !marks->isChecked());
   }
 
   void checkGoActions() {
@@ -381,8 +455,10 @@ struct WindowTest {
       assert(button->toolTip().contains(
           shortcut->key().toString(QKeySequence::NativeText)));
     }
-    if (!QStandardPaths::findExecutable("gnugo").isEmpty())
+    if (!QStandardPaths::findExecutable("gnugo").isEmpty()) {
       checkGoActions();
+      checkScoreMarks();
+    }
     checkGomokuActions();
   }
 };

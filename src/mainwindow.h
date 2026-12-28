@@ -14,10 +14,15 @@
 
 class MainWindow : public QWidget {
   Board board;
-  QLabel status;
+  QLabel status, rules;
+  QLabel legend{"Squares mark territory. x marks a dead stone."};
   QBoxLayout *footer = new QHBoxLayout;
-  QHBoxLayout *controls = new QHBoxLayout;
+  QBoxLayout *controls = new QHBoxLayout;
+  QHBoxLayout *toggles = new QHBoxLayout;
+  QHBoxLayout *actions = new QHBoxLayout;
   QCheckBox coordinates{"Coordinates"};
+  QCheckBox scoreMarks{"Score marks"};
+  bool reviewing = false;
   QPushButton pass{"Pass"}, resign{"Resign"}, undo{"Undo"}, restart{"Restart"},
       setup{"New game…"};
   Settings settings;
@@ -37,8 +42,37 @@ class MainWindow : public QWidget {
                       key.toString(QKeySequence::NativeText) + ")");
   }
 
+  void setReview(bool scored) {
+    if (reviewing == scored)
+      return;
+    reviewing = scored;
+    const bool annotated = scored && !go.scoreMarks().empty();
+    if (scored) {
+      pass.hide();
+      resign.hide();
+      rules.setText(QString("%1 rules  ·  %2 komi")
+                        .arg(settings.go.rules == Rules::Japanese ? "Japanese"
+                                                                  : "Chinese")
+                        .arg(settings.go.komi()));
+    }
+    rules.setVisible(scored);
+    legend.setVisible(annotated);
+    scoreMarks.setVisible(annotated);
+    scoreMarks.setChecked(annotated);
+    undo.setText(scored ? "Undo and resume" : "Undo");
+    if (!scored) {
+      pass.setVisible(settings.game == GameType::Go);
+      resign.show();
+    }
+    auto font = status.font();
+    font.setBold(scored);
+    status.setFont(font);
+    layoutFooter();
+  }
+
   void startGame() {
     bool isGo = settings.game == GameType::Go;
+    setReview(false);
     setWindowTitle(isGo ? "QtGo — Go" : "QtGo — Gomoku");
     pass.setVisible(isGo);
     board.reset(isGo ? settings.go.size : settings.gomoku.size);
@@ -100,13 +134,22 @@ class MainWindow : public QWidget {
 
   void resizeEvent(QResizeEvent *event) override {
     QWidget::resizeEvent(event);
+    layoutFooter();
+  }
+
+  void layoutFooter() {
     const int available = width() - layout()->contentsMargins().left() -
                           layout()->contentsMargins().right();
+    const int rowWidth = toggles->sizeHint().width() + controls->spacing() +
+                         actions->sizeHint().width();
+    controls->setDirection(available < rowWidth ? QBoxLayout::TopToBottom
+                                                : QBoxLayout::LeftToRight);
     const int needed =
-        controls->sizeHint().width() + footer->spacing() +
+        rowWidth + footer->spacing() +
         status.fontMetrics().horizontalAdvance("White wins by 12.5 points");
-    footer->setDirection(available < needed ? QBoxLayout::TopToBottom
-                                            : QBoxLayout::LeftToRight);
+    footer->setDirection(reviewing || available < needed
+                             ? QBoxLayout::TopToBottom
+                             : QBoxLayout::LeftToRight);
   }
 
 public:
@@ -118,14 +161,33 @@ public:
     layout->addWidget(&board, 1);
     layout->addLayout(footer);
     status.setWordWrap(true);
-    footer->addWidget(&status);
+    auto details = new QVBoxLayout;
+    auto result = new QHBoxLayout;
+    result->addWidget(&status, 1);
+    result->addWidget(&rules);
+    details->addLayout(result);
+    details->addWidget(&legend);
+    rules.hide();
+    legend.setWordWrap(true);
+    legend.hide();
+    footer->addLayout(details);
     footer->addLayout(controls);
-    controls->addWidget(&coordinates);
+    controls->addLayout(toggles);
+    controls->addLayout(actions);
+    toggles->addWidget(&coordinates);
+    toggles->addWidget(&scoreMarks);
+    scoreMarks.hide();
+    scoreMarks.setAccessibleDescription(
+        "Show territory squares and crosses on dead stones.");
+    bindShortcut(scoreMarks, Qt::Key_S, "Show score marks");
+    connect(&scoreMarks, &QCheckBox::toggled, this, [this](bool checked) {
+      board.setScoreMarks(checked ? go.scoreMarks() : ScoreMarks{});
+    });
     bindShortcut(coordinates, Qt::Key_C, "Show board coordinates");
     connect(&coordinates, &QCheckBox::toggled, &board,
             &Board::setCoordinatesVisible);
     for (auto b : {&pass, &resign, &undo, &restart, &setup})
-      controls->addWidget(b);
+      actions->addWidget(b);
     bindShortcut(pass, Qt::Key_P, "Pass");
     bindShortcut(resign, Qt::CTRL | Qt::Key_R, "Resign");
     bindShortcut(undo, QKeySequence::Undo, "Undo");
@@ -155,6 +217,7 @@ public:
     };
     go.status = [this](QString message, Go::Phase phase) {
       bool ready = phase == Go::Phase::Ready;
+      setReview(phase == Go::Phase::Scored);
       status.setText(message);
       undo.setEnabled(go.canUndo());
       pass.setEnabled(ready);

@@ -46,6 +46,18 @@ static void checkCoordinates() {
     assert(gtp::point(9, v) == noPoint);
 }
 
+static void checkScoreMarks() {
+  ScoreMarks marks;
+  assert(marks.empty());
+  for (auto points :
+       {&marks.blackTerritory, &marks.whiteTerritory, &marks.dead}) {
+    points->append({4, 4});
+    assert(!marks.empty());
+    points->clear();
+    assert(marks.empty());
+  }
+}
+
 static void checkGoScore() {
   assert(formatGoScore("B+4.5") == "Black wins by 4.5 points");
   assert(formatGoScore("W+1.0") == "White wins by 1 point");
@@ -239,6 +251,7 @@ int main() {
   checkCrossingLines();
   checkSettings();
   checkCoordinates();
+  checkScoreMarks();
   checkGoScore();
   checkMoveHistory();
   checkResponses();

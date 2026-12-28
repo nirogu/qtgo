@@ -52,12 +52,15 @@ inline Response takeResponse(QByteArray &buffer) {
 
 class Gtp : public QObject {
   static constexpr int defaultResponseTimeoutMs = 120000;
+  static constexpr int optionalResponseTimeoutMs = 3000;
   static constexpr int shutdownTimeoutMs = 250;
   QProcess engine;
   QTimer timeout;
+  const int responseTimeout;
   QByteArray buffer;
   using Reply = std::function<void(QString)>;
   Reply pending;
+  std::function<void()> rejected;
   bool active = false;
   quint64 session = 0;
 
@@ -75,6 +78,9 @@ class Gtp : public QObject {
       return;
     timeout.stop();
     auto reply = std::exchange(pending, {});
+    auto onRejected = std::exchange(rejected, {});
+    if (response.status != gtp::Response::Success && onRejected)
+      return onRejected();
     if (response.status == gtp::Response::Illegal) {
       illegalMove();
     } else if (response.status == gtp::Response::Error) {
@@ -89,9 +95,9 @@ public:
   std::function<void()> started, illegalMove;
   std::function<void(QString)> error;
 
-  explicit Gtp(int responseTimeoutMs = defaultResponseTimeoutMs) {
+  explicit Gtp(int responseTimeoutMs = defaultResponseTimeoutMs)
+      : responseTimeout(responseTimeoutMs) {
     timeout.setSingleShot(true);
-    timeout.setInterval(responseTimeoutMs);
     connect(&timeout, &QTimer::timeout, this,
             [this] { fail("GNU Go response timed out - Start a new game"); });
     connect(&engine, &QProcess::started, this, [this] {
@@ -117,6 +123,7 @@ public:
   ~Gtp() override { stop(); }
 
   quint64 generation() const { return session; }
+  bool isActive() const { return active; }
 
   void start(const QStringList &arguments) {
     stop();
@@ -126,15 +133,18 @@ public:
     engine.start("gnugo", arguments);
   }
 
-  void send(const QString &command, Reply reply) {
+  void send(const QString &command, Reply reply,
+            std::function<void()> onRejected = {}) {
     if (!active)
       return;
     Q_ASSERT(!pending && reply);
     const auto request = command.toUtf8() + '\n';
     if (engine.write(request) != request.size())
       return fail("Cannot send command to GNU Go - Start a new game");
-    timeout.start();
+    timeout.start(onRejected ? qMin(responseTimeout, optionalResponseTimeoutMs)
+                             : responseTimeout);
     pending = std::move(reply);
+    rejected = std::move(onRejected);
   }
 
   void stop() {
@@ -151,5 +161,6 @@ public:
       engine.readAllStandardOutput();
     buffer.clear();
     pending = {};
+    rejected = {};
   }
 };

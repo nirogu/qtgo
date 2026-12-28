@@ -29,3 +29,11 @@ struct Position {
   QPoint lastMove = noPoint;
   QLine winningLine{};
 };
+
+struct ScoreMarks {
+  QList<QPoint> blackTerritory, whiteTerritory, dead;
+
+  bool empty() const {
+    return blackTerritory.empty() && whiteTerritory.empty() && dead.empty();
+  }
+};

@@ -11,6 +11,7 @@ class Board : public QWidget {
   bool showCoordinates = false;
   int boardSize = 19;
   Position current;
+  ScoreMarks marks;
   QPoint cursorPoint{9, 9};
   bool showCursor = false;
   QPointF pointer = noPoint;
@@ -33,6 +34,12 @@ public:
 
   void setPosition(Position position) {
     current = std::move(position);
+    marks = {};
+    update();
+  }
+
+  void setScoreMarks(ScoreMarks scoreMarks) {
+    marks = std::move(scoreMarks);
     update();
   }
 
@@ -133,6 +140,8 @@ private:
     drawStarPoints(p, spacing);
     drawStones(p, spacing, current.black, Stone::Black);
     drawStones(p, spacing, current.white, Stone::White);
+    if (!marks.empty())
+      drawScoreMarks(p, spacing);
     drawIndicators(p, spacing);
   }
 
@@ -186,6 +195,36 @@ private:
       if (v == current.lastMove) {
         p.setBrush(white ? Qt::black : Qt::white);
         p.drawEllipse(center, s * .11, s * .11);
+      }
+    }
+  }
+
+  void drawScoreMarks(QPainter &p, double s) const {
+    const double side = qMax(5.0, s * .28);
+    auto territory = [&](const QList<QPoint> &points, QColor fill) {
+      p.setBrush(fill);
+      p.setPen(QPen(QColor("#422919"), 1));
+      for (QPoint point : points) {
+        QRectF square(0, 0, side, side);
+        square.moveCenter(QPointF(point) * s);
+        p.drawRect(square);
+      }
+    };
+    territory(marks.blackTerritory, QColor("#191817"));
+    territory(marks.whiteTerritory, Qt::white);
+
+    // A white outline keeps the cross visible on both stone colors.
+    const double width = qMax(1.8, .085 * s);
+    for (QPoint point : marks.dead) {
+      auto center = QPointF(point) * s;
+      for (const auto &pen :
+           {QPen(Qt::white, width + 2, Qt::SolidLine, Qt::RoundCap),
+            QPen(QColor("#a42a24"), width, Qt::SolidLine, Qt::RoundCap)}) {
+        p.setPen(pen);
+        for (int sign : {-1, 1}) {
+          QPointF arm(.21 * s, sign * .21 * s);
+          p.drawLine(center - arm, center + arm);
+        }
       }
     }
   }

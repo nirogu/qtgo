@@ -46,6 +46,10 @@ while IFS= read -r command; do
     clear_board|'play black PASS'|'play white PASS') printf '=\n\n' ;;
     'gg-undo 1'|'gg-undo 2') printf '=\n\n' ;;
     'fixed_handicap 2') black='= G7 C3'; printf '%s\n\n' "$black" ;;
+    final_score) printf '= B+12.5\n\n' ;;
+    'final_status_list black_territory') printf '= A1\n\n' ;;
+    'final_status_list white_territory') printf '= J9\n\n' ;;
+    'final_status_list dead') printf '=\n\n' ;;
     'genmove black') black='= D4'; printf '%s\n\n' "$black" ;;
     'list_stones black') printf '%s\n\n' "$black" ;;
     'list_stones white') printf '=\n\n' ;;
@@ -145,6 +149,7 @@ static void checkOpeningPasses(const GoSettings &settings,
   waitForReply(loop);
   assert(phase == Go::Phase::Scored && go.canUndo() && !go.inProgress());
   assert(status == expected);
+  assert(go.scoreMarks().empty());
   go.play({4, 4});
   go.pass();
   go.resign();
@@ -180,9 +185,13 @@ static void checkOpeningScores() {
   checkOpeningPasses(settings, "Black wins by 1 point");
 
   // Handicap stones are on the board even when both players pass immediately.
-  FakeGnuGo engine("final_score", "= B+12.5");
   settings.handicap = 2;
-  checkOpeningPasses(settings, "Black wins by 12.5 points");
+  // A rejected list, malformed vertex or engine exit discards partial marks
+  // but must leave the score and Undo available.
+  for (const auto &response : {"? unknown command", "= J9 Z99", ""}) {
+    FakeGnuGo engine("final_status_list white_territory", response);
+    checkOpeningPasses(settings, "Black wins by 12.5 points");
+  }
 }
 
 static void checkGoLifecycle() {
@@ -250,8 +259,14 @@ static void checkGoLifecycle() {
   waitForReply(loop);
   assert(currentPhase == Go::Phase::Scored && go.canUndo() && !go.inProgress());
   assert(status == "Black wins by 2.5 points");
+  const auto &marks = go.scoreMarks();
+  assert(marks.blackTerritory.size() == 36 &&
+         marks.whiteTerritory.size() == 27);
+  assert(marks.blackTerritory.contains({0, 0}) &&
+         marks.whiteTerritory.contains({8, 8}) && marks.dead.empty());
 
   go.undo();
+  assert(marks.empty());
   waitForReply(loop);
   assert(currentPhase == Go::Phase::Ready && stones == 18 && go.inProgress());
   assert(status == "White to play - Opponent passed");
@@ -259,11 +274,26 @@ static void checkGoLifecycle() {
   waitForReply(loop);
   assert(currentPhase == Go::Phase::Scored &&
          status == "Black wins by 2.5 points");
+  assert(marks.blackTerritory.size() == 36);
   go.undo();
   waitForReply(loop);
-  go.play({6, 4});
+  // White B5 is dead inside Black's territory but remains on the board.
+  go.play({1, 4});
   waitForReply(loop);
   assert(stones == 19 && status == "Black to play");
+  go.pass();
+  waitForReply(loop);
+  go.pass();
+  waitForReply(loop);
+  assert(status == "Black wins by 3.5 points" && stones == 19);
+  assert(marks.dead.size() == 1 && marks.dead.first() == QPoint(1, 4));
+  assert(marks.blackTerritory.size() == 35 &&
+         !marks.blackTerritory.contains({1, 4}));
+  go.undo();
+  waitForReply(loop);
+  go.undo();
+  waitForReply(loop);
+  assert(stones == 19 && marks.empty());
   go.resign();
   assert(currentPhase == Go::Phase::Finished && status == "Black resigned");
   assert(!go.canUndo() && !go.inProgress());

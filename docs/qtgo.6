@@ -37,8 +37,13 @@ to skip a turn.
 Two consecutive passes end the game.
 If both players pass on an empty board, komi alone determines the result.
 Otherwise GNU Go scores the game.
-After scoring, choose
-.B Undo
+Black and white squares show each player's territory.
+A red cross marks a dead stone.
+Use
+.B Score marks
+to hide or show these marks when available.
+Choose
+.B Undo and resume
 to resume play.
 Both single-player and two-player Go require GNU Go.
 .SS Gomoku
@@ -75,11 +80,15 @@ Columns skip I and rows count up from the bottom.
 .B P
 Pass in Go.
 .TP
+.B S
+Toggle territory and dead stone marks after scoring a Go game.
+.TP
 .B Ctrl+Z
 Undo one move in a two-player game.
 Against the computer, undo your last move and any computer reply.
 If the computer is still thinking, cancel its reply and undo your move.
 Passes count as moves.
+After scoring a Go game, undo and resume play.
 .TP
 .B Ctrl+R
 Ask to resign.

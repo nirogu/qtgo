@@ -13,6 +13,10 @@ gets in your way, [report it or ask for help](#reporting-accessibility-issues).
 3. Move one intersection at a time with the arrow keys. Press `Space`
    or `Enter` to play. If focus moves to a button, use `Tab` or
    `Shift+Tab` to return to the board.
+4. In Go, press `P` to pass. After two consecutive passes, press `S`
+   to toggle **Score marks** when available. Squares mark territory and
+   crosses mark dead stones. Press `Ctrl+Z` to undo and resume play
+   with focus on the board.
 
 See the [shortcut list](../README.md#keyboard-shortcuts) and
 [screen reader limitations](#known-limitations).
@@ -97,7 +101,8 @@ announce the cursor’s coordinates or whether an intersection is empty
 or occupied by a black or white stone. This can make it difficult to
 review the position independently.
 
-The coordinate labels and cursor preview have no spoken equivalent in QtGo.
+The coordinate labels, cursor preview and individual score marks have
+no spoken equivalent in QtGo.
 
 ## Feedback and improvements
 

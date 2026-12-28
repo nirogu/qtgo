@@ -45,6 +45,8 @@ class Go : public QObject {
   Gtp engine;
   QTimer startup;
   MoveHistory turns;
+  ScoreMarks marks;
+  QString pendingScore;
 
 public:
   enum class Phase { Busy, Ready, Thinking, Scored, Finished };
@@ -117,7 +119,8 @@ private:
       if (!setState("Scoring…"))
         return;
       engine.send("final_score", [this](QString score) {
-        setState(formatGoScore(score), Phase::Scored);
+        pendingScore = formatGoScore(score);
+        requestScoreMarks(0);
       });
     } else if (turn() == computer) {
       if (!setState(playerName(turn()) + " - Thinking…", Phase::Thinking))
@@ -129,6 +132,32 @@ private:
                    (turns.passed() ? " - Opponent passed" : ""),
                Phase::Ready);
     }
+  }
+
+  void showScore(bool haveMarks) {
+    if (!haveMarks)
+      marks = {};
+    setState(std::exchange(pendingScore, {}), Phase::Scored);
+  }
+
+  // The score is authoritative even if an optional status list is unavailable.
+  void requestScoreMarks(size_t index) {
+    static constexpr struct {
+      const char *name;
+      QList<QPoint> ScoreMarks::*points;
+    } lists[] = {{"black_territory", &ScoreMarks::blackTerritory},
+                 {"white_territory", &ScoreMarks::whiteTerritory},
+                 {"dead", &ScoreMarks::dead}};
+    if (index == std::size(lists))
+      return showScore(true);
+    engine.send(
+        QString("final_status_list ") + lists[index].name,
+        [this, index](QString list) {
+          if (!readPoints(list, marks.*lists[index].points, false))
+            return showScore(false);
+          requestScoreMarks(index + 1);
+        },
+        [this] { showScore(false); });
   }
 
   void computerMoved(QString response) {
@@ -167,11 +196,13 @@ private:
     finish("Invalid GNU Go response - Start a new game");
   }
 
-  bool readPoints(const QString &list, QList<QPoint> &result) {
+  bool readPoints(const QString &list, QList<QPoint> &result,
+                  bool required = true) {
     for (const auto &v : list.simplified().split(' ', Qt::SkipEmptyParts)) {
       auto p = gtp::point(settings.size, v);
       if (p == noPoint) {
-        invalidResponse(v);
+        if (required)
+          invalidResponse(v);
         return false;
       }
       result.append(p);
@@ -190,6 +221,10 @@ private:
   // Return whether the caller can continue using the same engine session.
   bool setState(const QString &message, Phase next = Phase::Busy) {
     const auto session = engine.generation();
+    if (next != Phase::Scored) {
+      marks = {};
+      pendingScore.clear();
+    }
     phase = next;
     status(message, phase);
     return session == engine.generation();
@@ -214,6 +249,7 @@ public:
   std::function<void(Position)> positionChanged;
 
   Stone turn() const { return turns.turn(); }
+  const ScoreMarks &scoreMarks() const { return marks; }
   bool inProgress() const {
     return phase != Phase::Scored && phase != Phase::Finished &&
            !turns.moves.empty();
@@ -231,8 +267,8 @@ public:
     int count = undoCount();
     if (!setState("Undoing…"))
       return;
-    if (thinking) {
-      // GNU Go cannot process gg-undo until genmove returns.
+    if (thinking || !engine.isActive()) {
+      // Replay if genmove is pending or the engine stopped after scoring.
       turns.undo(count);
       return startEngine(true);
     }
@@ -275,6 +311,10 @@ public:
     engine.error = [this](QString message) {
       // Gtp has already stopped the engine.
       startup.stop();
+      if (!pendingScore.isEmpty())
+        return showScore(false);
+      if (phase == Phase::Scored)
+        return;
       setState(message, Phase::Finished);
     };
     engine.illegalMove = [this] {
