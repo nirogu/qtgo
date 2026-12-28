@@ -7,6 +7,11 @@
 - Install a desktop software catalog entry and a manual page (`man 6 qtgo`)
   with `make install` and the Arch package.
 
+### Fixed
+
+- Score an empty Go board using komi alone when both players pass at
+  the start of the game.
+
 ## [1.1] — 2026-12-26
 
 ### Added

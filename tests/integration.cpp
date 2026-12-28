@@ -43,7 +43,8 @@ while IFS= read -r command; do
       else
         printf '%s\n\n' "$reply"
       fi ;;
-    clear_board) printf '=\n\n' ;;
+    clear_board|'play black PASS'|'play white PASS') printf '=\n\n' ;;
+    'fixed_handicap 2') black='= G7 C3'; printf '%s\n\n' "$black" ;;
     'genmove black') black='= D4'; printf '%s\n\n' "$black" ;;
     'list_stones black') printf '%s\n\n' "$black" ;;
     'list_stones white') printf '=\n\n' ;;
@@ -114,6 +115,49 @@ static void checkEngineResponses() {
   checkEngineFinished("clear_board", {}, "GNU Go stopped - Start a new game");
 }
 
+static void checkOpeningPasses(const GoSettings &settings,
+                               const QString &expected) {
+  QEventLoop loop;
+  Go go;
+  Go::Phase phase{};
+  QString status;
+  go.positionChanged = [&](Position board) {
+    assert(board.black.size() == settings.handicap && board.white.empty());
+  };
+  go.status = [&](QString message, Go::Phase next) {
+    phase = next;
+    status = message;
+    if (phase == Go::Phase::Ready || phase == Go::Phase::Finished)
+      loop.quit();
+  };
+  go.start(settings, Stone::Empty);
+  waitForReply(loop);
+  assert(phase == Go::Phase::Ready);
+  go.pass();
+  waitForReply(loop);
+  assert(phase == Go::Phase::Ready && go.canUndo());
+  go.pass();
+  waitForReply(loop);
+  assert(phase == Go::Phase::Finished && !go.canUndo() && !go.inProgress());
+  assert(status == expected);
+}
+
+static void checkOpeningScores() {
+  GoSettings settings{.size = 9};
+  checkOpeningPasses(settings, "White wins by 6.5 points");
+  settings.rules = Rules::Chinese;
+  checkOpeningPasses(settings, "White wins by 7.5 points");
+  settings.komi() = 0;
+  checkOpeningPasses(settings, "Draw");
+  settings.komi() = -1;
+  checkOpeningPasses(settings, "Black wins by 1 point");
+
+  // Handicap stones are on the board even when both players pass immediately.
+  FakeGnuGo engine("final_score", "= B+12.5");
+  settings.handicap = 2;
+  checkOpeningPasses(settings, "Black wins by 12.5 points");
+}
+
 static void checkGoLifecycle() {
   QEventLoop loop;
   Go go;
@@ -154,24 +198,30 @@ static void checkGoLifecycle() {
   go.undo();
   go.play({settings.size, 0});
   assert(currentPhase == Go::Phase::Ready && status == "Black to play");
-  go.play({4, 4});
+  go.play({4, 0});
   waitForReply(loop);
-  go.play({4, 4});
+  go.play({4, 0});
   waitForReply(loop);
   assert(currentPhase == Go::Phase::Ready && go.turn() == Stone::White &&
          stones == 1);
-  go.play({3, 5});
+  go.play({5, 0});
   waitForReply(loop);
   assert(currentPhase == Go::Phase::Ready && go.turn() == Stone::Black &&
          stones == 2);
+  // Fill columns E and F. Black surrounds 36 points and White surrounds 27.
+  for (int y = 1; y < settings.size; ++y) {
+    go.play({4, y});
+    waitForReply(loop);
+    go.play({5, y});
+    waitForReply(loop);
+  }
+  assert(stones == 18);
   go.pass();
   waitForReply(loop);
   go.pass();
   waitForReply(loop);
   assert(currentPhase == Go::Phase::Finished && !go.canUndo());
-  assert((status.startsWith("Black wins by ") ||
-          status.startsWith("White wins by ")) &&
-         status.endsWith(" points"));
+  assert(status == "Black wins by 2.5 points");
 
   go.start(settings, Stone::Empty);
   waitForReply(loop);
@@ -363,6 +413,7 @@ int main(int argc, char **argv) {
   checkEngineResponses();
   checkComputerPass();
   checkResponseTimeout();
+  checkOpeningScores();
   checkGoLifecycle();
   checkCaptureAndKo();
   checkOpenings();

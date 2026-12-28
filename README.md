@@ -141,7 +141,7 @@ Choose a 9×9, 13×13 or 19×19 board in **New game**.
   expects to lose. Both options apply only against the computer.
 
 Choose **Pass** to skip your turn. Two consecutive passes end the game
-and GNU Go calculates the score. Passes count as moves for Undo.
+and the scores are calculated. Passes count as moves for Undo.
 
 ### Gomoku
 

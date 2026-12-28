@@ -4,17 +4,23 @@
 #include <QTimer>
 #include <cmath>
 
+inline QString formatGoResult(double whiteLead) {
+  if (whiteLead == 0)
+    return "Draw";
+  Stone winner = whiteLead > 0 ? Stone::White : Stone::Black;
+  double margin = std::abs(whiteLead);
+  return playerName(winner) + " wins by " + QString::number(margin) +
+         (margin == 1 ? " point" : " points");
+}
+
 inline QString formatGoScore(const QString &score) {
   if (score == "0" || score == "0.0")
     return "Draw";
   if (score.startsWith("B+") || score.startsWith("W+")) {
     bool ok;
     double margin = score.mid(2).toDouble(&ok);
-    if (ok && std::isfinite(margin) && margin > 0) {
-      Stone winner = score.front() == 'B' ? Stone::Black : Stone::White;
-      return playerName(winner) + " wins by " + QString::number(margin) +
-             (margin == 1 ? " point" : " points");
-    }
+    if (ok && std::isfinite(margin) && margin > 0)
+      return formatGoResult(score.front() == 'B' ? -margin : margin);
   }
   return "GNU Go score - " + score;
 }
@@ -69,6 +75,9 @@ private:
   void advanceTurn() {
     startup.stop();
     if (turns.finished()) {
+      // GNU Go can assign territory on an empty board after two opening passes.
+      if (!settings.handicap && turns.moves.size() == 2)
+        return finish(formatGoResult(settings.komi()));
       setState("Scoring…");
       engine.send("final_score",
                   [this](QString score) { finish(formatGoScore(score)); });

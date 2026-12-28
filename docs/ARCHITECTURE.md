@@ -40,8 +40,10 @@ for the Go Text Protocol and handles replies, timeouts and process errors.
 For a human move, `Go::sendMove` sends `play` and records the move on
 success. A refresh requests `list_stones` for each color, so the board
 reflects captures. The controller requests `genmove` on a computer turn
-and `final_score` after two consecutive passes. Local two-player games
-still use the engine for move validation and scoring.
+and `final_score` after two consecutive passes, except when both players
+pass on their first turn without a handicap. In that case the controller
+scores the empty board using komi alone. Local two-player games still
+use the engine for move validation and scoring.
 
 ### Gomoku
 

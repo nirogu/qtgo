@@ -34,7 +34,9 @@ to keep the engine playing even when it expects to lose.
 Choose
 .B Pass
 to skip a turn.
-Two consecutive passes end the game and GNU Go calculates the score.
+Two consecutive passes end the game.
+If both players pass on an empty board, komi alone determines the result.
+Otherwise GNU Go scores the game.
 Both single-player and two-player Go require GNU Go.
 .SS Gomoku
 On a 15 or 19 point square board, place five stones in a row
