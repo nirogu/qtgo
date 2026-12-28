@@ -62,7 +62,7 @@ For test commands, see [Build and test](docs/CONTRIBUTING.md#build-and-test).
 ### Install or remove a local build
 
 Run `make install PREFIX="$HOME/.local"` to install the executable,
-desktop entry, icon, AppStream metadata and manual for your account.
+desktop entry, icon, AppStream metadata, license and manual for your account.
 Launch `~/.local/bin/qtgo` and read the manual with
 `man -l ~/.local/share/man/man6/qtgo.6`.
 

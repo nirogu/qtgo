@@ -54,6 +54,20 @@ jobs:
           ref: ${{ needs.resolve.outputs.commit }}
           persist-credentials: false
 
+      - name: Prepare release notes
+        run: |
+          awk -v heading="[${RELEASE_TAG#v}]" '
+            /^## / { if (selected) exit; selected = ($2 == heading); next }
+            /^\[[0-9.]+\]:/ { exit }
+            selected { print }
+          ' CHANGELOG.md > release-notes.md
+          if ! grep -q '[^[:space:]]' release-notes.md; then
+            echo "Missing or empty changelog entry for $RELEASE_TAG" >&2
+            exit 1
+          fi
+          echo >> release-notes.md
+          echo "Linux x86-64 build for Ubuntu 26.04. Requires Qt 6 Widgets. GNU Go is optional and enables Go games. See the README for installation." >> release-notes.md
+
       - name: Install build dependencies
         run: |
           sudo apt-get update
@@ -78,6 +92,5 @@ jobs:
           current=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs%2Ftags%2F$RELEASE_TAG" --jq .sha)
           [[ "$current" == "${{ needs.resolve.outputs.commit }}" ]]
           gh release create "$RELEASE_TAG" --verify-tag \
-            --title "QtGo $RELEASE_TAG" --generate-notes \
-            --notes "Linux x86-64 build for Ubuntu 26.04. Requires Qt 6 Widgets. GNU Go is optional and enables Go games. See the README for installation." \
+            --title "QtGo $RELEASE_TAG" --notes-file release-notes.md \
             qtgo-*.tar.gz qtgo-*.tar.gz.sha256

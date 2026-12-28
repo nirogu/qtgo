@@ -21,6 +21,7 @@ make WERROR=0 DESTDIR="$stage" PREFIX=/usr install
 share="$stage/usr/share"
 test -x "$stage/usr/bin/qtgo"
 cmp qtgo "$stage/usr/bin/qtgo"
+cmp LICENSE "$share/licenses/qtgo/LICENSE"
 desktop-file-validate "$share/applications/qtgo.desktop"
 rsvg-convert "$share/icons/hicolor/scalable/apps/qtgo.svg" > "$work/icon.png"
 test -s "$share/metainfo/io.github.nirogu.qtgo.metainfo.xml"

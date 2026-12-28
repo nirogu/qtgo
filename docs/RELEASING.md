@@ -10,9 +10,9 @@
    - If the interface changed, refresh the screenshots in `docs/screenshots/`
      and point the AppStream image URLs at the new tag.
    - Add a dated entry and comparison link to the [changelog](../CHANGELOG.md).
-2. Review merged pull request labels. GitHub groups generated notes by
-   `enhancement`, `bug`, `dependencies` and `documentation`. Unmatched pull
-   requests appear under Other changes.
+2. Review the changelog entry under `## [VERSION] — YYYY-MM-DD`. The release
+   workflow uses its contents as the GitHub release notes and stops if the
+   entry is missing or empty. Use absolute URLs for links in the entry.
 3. From the repository root, run the checks below. Install GNU Go,
    clang-format, clang-tidy, AppStream and the Arch packaging tools including
    `pacman-contrib` first.
@@ -48,8 +48,8 @@ git tag -a "v${version:?}" -m "QtGo $version" &&
 ```
 
 Pushing the tag starts the [release workflow](../.github/workflows/release.yml).
-It builds and tests QtGo, then publishes a GitHub release with generated
-notes, a Linux x86-64 archive and a SHA-256 checksum. The archive contains
+It builds and tests QtGo, then publishes a GitHub release with the changelog
+entry, a Linux x86-64 archive and a SHA-256 checksum. The archive contains
 `qtgo`, `LICENSE` and `README.md`. If the workflow changes the build platform
 or asset names, update the [README](../README.md) and release notes together.
 
