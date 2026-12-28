@@ -4,10 +4,27 @@ authors:
 - family-names: "Rojas"
   given-names: "Nicolas"
   email: "code@nicolasrojas.me"
+  website: "https://nicolasrojas.me"
   orcid: "https://orcid.org/0009-0002-6026-7041"
+contact:
+- family-names: "Rojas"
+  given-names: "Nicolas"
+  email: "code@nicolasrojas.me"
+  website: "https://nicolasrojas.me"
 title: "QtGo"
+type: software
+abstract: >-
+  QtGo is a desktop application for playing Go and Gomoku against a friend
+  or the computer. It uses GNU Go for Go and includes a built-in Gomoku opponent.
+keywords:
+- Go
+- Gomoku
+- board games
+- Qt 6
+- C++
 version: "1.2"
 date-released: 2026-12-27
 license: "ISC"
 url: "https://github.com/nirogu/qtgo"
 repository-code: "https://github.com/nirogu/qtgo"
+repository-artifact: "https://github.com/nirogu/qtgo/releases"
