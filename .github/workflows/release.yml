@@ -62,8 +62,27 @@ jobs:
     with:
       commit: ${{ needs.resolve.outputs.commit }}
 
+  arch:
+    name: Arch Linux Packaging
+    needs: resolve
+    runs-on: ubuntu-26.04
+    container: archlinux/archlinux:base-devel
+    steps:
+      - name: Install build and test dependencies
+        run: |
+          pacman -Syu --noconfirm --needed git cmake ninja qt6-base gnugo
+          useradd --create-home builder
+
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ needs.resolve.outputs.commit }}
+          persist-credentials: false
+
+      - name: Build, install and remove the Arch package
+        run: bash .github/scripts/check-arch-package.sh "$RELEASE_TAG"
+
   build:
-    needs: [resolve, ci]
+    needs: [resolve, ci, arch]
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7.0.1
