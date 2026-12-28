@@ -25,6 +25,7 @@ jobs:
   quality:
     name: Clang-Format and Clang-Tidy
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -48,6 +49,7 @@ jobs:
   test:
     name: ${{ matrix.name }}
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -85,6 +87,7 @@ jobs:
   coverage:
     name: Coverage
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -125,6 +128,7 @@ jobs:
   packaging:
     name: Packaging
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7.0.1
         with:

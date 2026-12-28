@@ -23,6 +23,7 @@ env:
 jobs:
   resolve:
     runs-on: ubuntu-26.04
+    timeout-minutes: 5
     outputs:
       commit: ${{ steps.tag.outputs.commit }}
     steps:
@@ -66,6 +67,7 @@ jobs:
     name: Arch Linux Packaging
     needs: resolve
     runs-on: ubuntu-26.04
+    timeout-minutes: 20
     container: archlinux/archlinux:base-devel
     steps:
       - name: Install build and test dependencies
@@ -84,6 +86,7 @@ jobs:
   build:
     needs: [resolve, ci, arch]
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -115,6 +118,7 @@ jobs:
   publish:
     needs: [resolve, build]
     runs-on: ubuntu-26.04
+    timeout-minutes: 5
     permissions:
       contents: write
     steps:
