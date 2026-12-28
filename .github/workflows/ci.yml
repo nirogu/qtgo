@@ -17,6 +17,10 @@ permissions:
 
 cache-mode: none
 
+concurrency:
+  group: ci-${{ inputs.commit && github.run_id || github.ref }}
+  cancel-in-progress: ${{ !inputs.commit }}
+
 jobs:
   quality:
     name: Clang-Format and Clang-Tidy
