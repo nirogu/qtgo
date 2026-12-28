@@ -3,6 +3,7 @@
 #include "go.hpp"
 #include "gomoku_game.hpp"
 #include "newgame.hpp"
+#include "preferences.hpp"
 #include <QCheckBox>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -25,6 +26,8 @@ class MainWindow : public QWidget {
   bool reviewing = false;
   QPushButton pass{"Pass"}, resign{"Resign"}, undo{"Undo"}, restart{"Restart"},
       setup{"New game…"};
+  QSettings &store;
+  QByteArray geometryAtReset;
   Settings settings;
   Go go;
   GomokuGame gomoku;
@@ -74,7 +77,11 @@ class MainWindow : public QWidget {
     bool isGo = settings.game == GameType::Go;
     setReview(false);
     setWindowTitle(isGo ? "QtGo — Go" : "QtGo — Gomoku");
+    // Make room before showing Pass, which can immediately widen the window.
+    if (isGo && pass.isHidden())
+      layoutFooter(pass.sizeHint().width() + actions->spacing());
     pass.setVisible(isGo);
+    layoutFooter();
     board.reset(isGo ? settings.go.size : settings.gomoku.size);
     board.setFocus();
     if (isGo) {
@@ -90,6 +97,12 @@ class MainWindow : public QWidget {
     NewGameDialog dialog(this, settings, hasGnuGo());
     if (dialog.exec() == QDialog::Accepted) {
       settings = dialog.collectSettings();
+      if (dialog.restoreRequested()) {
+        store.clear();
+        coordinates.setChecked(false);
+        geometryAtReset = saveGeometry();
+      }
+      preferences::save(store, settings);
       startGame();
     }
   }
@@ -132,16 +145,24 @@ class MainWindow : public QWidget {
     board.setFocus();
   }
 
+  void closeEvent(QCloseEvent *event) override {
+    // Keep geometry cleared unless the user changed it after resetting.
+    const auto geometry = saveGeometry();
+    if (geometry != geometryAtReset)
+      store.setValue("geometry", geometry);
+    QWidget::closeEvent(event);
+  }
+
   void resizeEvent(QResizeEvent *event) override {
     QWidget::resizeEvent(event);
     layoutFooter();
   }
 
-  void layoutFooter() {
+  void layoutFooter(int extraWidth = 0) {
     const int available = width() - layout()->contentsMargins().left() -
                           layout()->contentsMargins().right();
     const int rowWidth = toggles->sizeHint().width() + controls->spacing() +
-                         actions->sizeHint().width();
+                         actions->sizeHint().width() + extraWidth;
     controls->setDirection(available < rowWidth ? QBoxLayout::TopToBottom
                                                 : QBoxLayout::LeftToRight);
     const int needed =
@@ -153,8 +174,8 @@ class MainWindow : public QWidget {
   }
 
 public:
-  MainWindow() {
-    resize(680, 730);
+  explicit MainWindow(QSettings &preferencesStore)
+      : store(preferencesStore), settings(preferences::load(store)) {
     board.setMinimumSize(320, 320);
     board.setFocusPolicy(Qt::StrongFocus);
     auto layout = new QVBoxLayout(this);
@@ -186,6 +207,9 @@ public:
     bindShortcut(coordinates, Qt::Key_C, "Show board coordinates");
     connect(&coordinates, &QCheckBox::toggled, &board,
             &Board::setCoordinatesVisible);
+    coordinates.setChecked(preferences::readBool(store, "coordinates"));
+    connect(&coordinates, &QCheckBox::clicked, this,
+            [this](bool checked) { store.setValue("coordinates", checked); });
     for (auto b : {&pass, &resign, &undo, &restart, &setup})
       actions->addWidget(b);
     bindShortcut(pass, Qt::Key_P, "Pass");
@@ -229,6 +253,8 @@ public:
     };
     if (!hasGnuGo())
       settings.game = GameType::Gomoku;
+    if (!restoreGeometry(store.value("geometry").toByteArray()))
+      resize(680, 730);
     startGame();
   }
 };

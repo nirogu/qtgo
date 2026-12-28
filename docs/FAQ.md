@@ -2,7 +2,8 @@
 
 ## Why does QtGo open in Gomoku instead of Go?
 
-QtGo starts in Gomoku when it cannot find GNU Go. Even with two human
+QtGo opens Gomoku if you chose it last time or if it cannot find GNU Go.
+The automatic switch keeps your saved Go preference. Even with two human
 players, Go uses the engine to check moves and calculate the final score.
 Follow the [GNU Go setup instructions](SUPPORT.md#why-is-go-disabled),
 then reopen **New game**. Gomoku works on its own.
@@ -18,6 +19,14 @@ the same settings.
 In Go, a handicap places Black's stones before play begins. White then
 moves first. Choose **None** for the handicap to start with an empty
 board and Black to play.
+
+## How do I restore the default ko and komi?
+
+In **New game**, select **Japanese** or **Chinese** under **Rules**,
+even if it is already selected. This restores the default ko and the
+komi for your handicap. Choose **Start** to save the new setup.
+To reset both games and the window, see
+[How do I reset all preferences?](SUPPORT.md#how-do-i-reset-all-preferences).
 
 ## What do the Ko options mean?
 

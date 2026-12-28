@@ -1,5 +1,6 @@
 #include "mainwindow.hpp"
 #include <QApplication>
+#include <QSettings>
 #include <QStandardPaths>
 
 int main(int argc, char **argv) {
@@ -9,8 +10,11 @@ int main(int argc, char **argv) {
     QApplication::setDesktopFileName("qtgo");
 
   QApplication app(argc, argv);
+  QApplication::setOrganizationName("QtGo");
+  QApplication::setApplicationName("QtGo");
   app.setWindowIcon(QIcon::fromTheme("qtgo"));
-  MainWindow game;
+  QSettings store;
+  MainWindow game(store);
   game.show();
   return app.exec();
 }

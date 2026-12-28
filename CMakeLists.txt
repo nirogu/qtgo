@@ -42,6 +42,7 @@ add_executable(qtgo
   src/gtp.hpp
   src/mainwindow.hpp
   src/newgame.hpp
+  src/preferences.hpp
   src/settings.hpp
 )
 target_link_libraries(qtgo PRIVATE Qt6::Widgets qtgo_options)

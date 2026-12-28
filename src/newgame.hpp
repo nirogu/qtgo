@@ -8,6 +8,7 @@
 #include <QFormLayout>
 #include <QLabel>
 #include <QPushButton>
+#include <QSignalBlocker>
 #include <QSpinBox>
 #include <QStandardItemModel>
 
@@ -18,9 +19,12 @@ class NewGameDialog : public QDialog {
       handicap;
   QDoubleSpinBox komi;
   QLabel explanation;
+  QLabel resetNotice{"Start will also hide coordinates. The window size and "
+                     "position will reset next time you open QtGo."};
   QSpinBox level;
   QCheckBox noResign{"GNU Go never resigns"};
-  QDialogButtonBox buttons{QDialogButtonBox::Ok | QDialogButtonBox::Cancel};
+  QDialogButtonBox buttons{QDialogButtonBox::Ok | QDialogButtonBox::Cancel |
+                           QDialogButtonBox::RestoreDefaults};
 
 public:
   NewGameDialog(QWidget *parent, const Settings &initial, bool goAvailable)
@@ -28,14 +32,16 @@ public:
     setWindowTitle("New game");
     initializeControls(goAvailable);
     buildLayout(goAvailable);
-    connectControls();
-    updateVisibility();
-    updateHelp();
+    showSettings(goAvailable);
+    connectControls(goAvailable);
   }
+
+  bool restoreRequested() const { return !resetNotice.isHidden(); }
 
   Settings collectSettings() {
     options.go.size = goSize.currentText().toInt();
-    saveRulePreferences();
+    options.go.komi() = komi.value();
+    options.go.ko() = ko.currentData().toString();
     options.go.level = level.value();
     options.go.neverResign = noResign.isChecked();
     options.gomoku.size = gomokuSize.currentText().toInt();
@@ -57,42 +63,57 @@ private:
       auto model = qobject_cast<QStandardItemModel *>(gameType.model());
       model->item(0)->setEnabled(false);
       gameType.setItemText(0, "Go (requires GNU Go)");
-      options.game = GameType::Gomoku;
     }
-    select(gameType, options.game);
     players.addItem("One player, Black", QVariant::fromValue(Stone::White));
     players.addItem("One player, White", QVariant::fromValue(Stone::Black));
     players.addItem("Two players", QVariant::fromValue(Stone::Empty));
-    select(players, options.computer);
     goSize.addItems({"9", "13", "19"});
-    goSize.setCurrentText(QString::number(options.go.size));
     gomokuSize.addItems({"15", "19"});
-    gomokuSize.setCurrentText(QString::number(options.gomoku.size));
     for (const auto &option : variants)
       overlines.addItem(option.name, QVariant::fromValue(option.rule));
-    select(overlines, options.gomoku.overlines);
     rules.addItem("Japanese", QVariant::fromValue(Rules::Japanese));
     rules.addItem("Chinese", QVariant::fromValue(Rules::Chinese));
-    select(rules, options.go.rules);
     for (const auto &option : koOptions)
       ko.addItem(option.name, option.argument);
-    select(ko, options.go.ko());
     handicap.addItem("None", 0);
     for (int count = 2; count <= 9; ++count)
       handicap.addItem(QString::number(count) + " black stones", count);
-    select(handicap, options.go.handicap);
     komi.setRange(-99, 99);
     komi.setDecimals(1);
     komi.setSingleStep(.5);
-    komi.setValue(options.go.komi());
 
     explanation.setWordWrap(true);
     explanation.setMargin(4);
+    resetNotice.setWordWrap(true);
+    resetNotice.hide();
 
     level.setRange(0, 10);
+    buttons.button(QDialogButtonBox::Ok)->setText("Start");
+    auto restore = buttons.button(QDialogButtonBox::RestoreDefaults);
+    restore->setText("Restore defaults");
+    restore->setAccessibleDescription(
+        "Reset both games and hide coordinates on Start. Reset the window "
+        "size and position on the next launch.");
+  }
+
+  void showSettings(bool goAvailable) {
+    if (!goAvailable)
+      options.game = GameType::Gomoku;
+    select(gameType, options.game);
+    select(players, options.computer);
+    goSize.setCurrentText(QString::number(options.go.size));
+    gomokuSize.setCurrentText(QString::number(options.gomoku.size));
+    select(overlines, options.gomoku.overlines);
+    select(rules, options.go.rules);
+    select(ko, options.go.ko());
+    // Don't copy the previous komi into the new settings.
+    const QSignalBlocker blocker(handicap);
+    select(handicap, options.go.handicap);
+    komi.setValue(options.go.komi());
     level.setValue(options.go.level);
     noResign.setChecked(options.go.neverResign);
-    buttons.button(QDialogButtonBox::Ok)->setText("Start");
+    updateVisibility();
+    updateHelp();
   }
 
   void buildLayout(bool goAvailable) {
@@ -111,13 +132,24 @@ private:
     form.addRow("GNU Go level", &level);
     form.addRow(&noResign);
     form.addRow(&explanation);
+    form.addRow(&resetNotice);
     form.addRow(&buttons);
+
+    QWidget *previous = &noResign;
+    auto row = buttons.layout();
+    for (int i = 0; i < row->count(); ++i) {
+      if (auto button = row->itemAt(i)->widget()) {
+        setTabOrder(previous, button);
+        previous = button;
+      }
+    }
   }
 
-  void connectControls() {
-    for (auto box : {&rules, &handicap})
-      connect(box, &QComboBox::currentIndexChanged, this,
-              &NewGameDialog::changeRules);
+  void connectControls(bool goAvailable) {
+    // Selecting the current rules again also restores the preset.
+    connect(&rules, &QComboBox::activated, this, &NewGameDialog::selectRules);
+    connect(&handicap, &QComboBox::currentIndexChanged, this,
+            &NewGameDialog::changeHandicap);
     for (auto box : {&gameType, &overlines})
       connect(box, &QComboBox::currentIndexChanged, this,
               &NewGameDialog::updateHelp);
@@ -127,20 +159,28 @@ private:
               &NewGameDialog::updateVisibility);
     connect(&buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(&buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    connect(buttons.button(QDialogButtonBox::RestoreDefaults),
+            &QPushButton::clicked, this, [this, goAvailable] {
+              options = Settings{};
+              showSettings(goAvailable);
+              resetNotice.show();
+              buttons.button(QDialogButtonBox::Ok)->setFocus();
+            });
   }
 
-  void saveRulePreferences() {
+  void selectRules() {
+    GoSettings defaults{.rules = rules.currentData().value<Rules>()};
+    options.go.rules = defaults.rules;
+    options.go.current() = defaults.current();
+    select(ko, options.go.ko());
+    komi.setValue(options.go.komi());
+    updateHelp();
+  }
+
+  void changeHandicap() {
     options.go.komi() = komi.value();
-    options.go.ko() = ko.currentData().toString();
-  }
-
-  void changeRules() {
-    // Save edits under previous rules and handicap, before loading selection.
-    saveRulePreferences();
-    options.go.rules = rules.currentData().value<Rules>();
     options.go.handicap = handicap.currentData().toInt();
     komi.setValue(options.go.komi());
-    select(ko, options.go.ko());
     updateHelp();
   }
 

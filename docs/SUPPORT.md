@@ -16,6 +16,14 @@ to check that it is on your `PATH`.
 Reopen **New game** after installing GNU Go. If you changed `PATH`,
 restart QtGo from the updated environment. Gomoku works without GNU Go.
 
+## How do I reset all preferences?
+
+Open **New game** (`Ctrl+N`) and choose **Restore defaults**. Review
+the settings and choose **Start** to replace the current game. This
+resets both games and hides coordinates. The window size and position
+reset on the next launch unless you move or resize the window first.
+**Cancel** keeps your game and preferences.
+
 ## Still need help?
 
 Search [existing issues](https://github.com/nirogu/qtgo/issues) first.

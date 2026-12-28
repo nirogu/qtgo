@@ -7,7 +7,9 @@ gets in your way, [report it or ask for help](#reporting-accessibility-issues).
 ## Play with the keyboard
 
 1. Press `Ctrl+N` to open **New game**. Use `Tab` and `Shift+Tab` to move
-   between settings and the arrow keys to change a selection.
+   between settings and the arrow keys to change a selection. To reset
+   preferences, tab to **Restore defaults** and press `Space`. Focus
+   moves to **Start**. Press `Enter` to apply or `Esc` to cancel.
 2. Activate **Start** to focus the board. Press `C` for coordinate labels
    and `Home` to center the cursor.
 3. Move one intersection at a time with the arrow keys. Press `Space`

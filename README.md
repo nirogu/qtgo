@@ -78,7 +78,8 @@ uninstall record. Use your package manager to remove packaged installations.
 
 QtGo starts a 19x19 Go game when it finds GNU Go. Otherwise it starts
 a 15x15 Standard Gomoku game. In both cases you play Black against
-the computer and move first.
+the computer and move first. QtGo remembers your last settings and
+they are chosen over these starting defaults.
 
 QtGo checks for GNU Go each time you open **New game**. If Go is
 disabled, install GNU Go and reopen the dialog.
@@ -89,13 +90,19 @@ ones. The game checks whether the move is legal when you play it.
 A dot marks the last move.
 
 Use the **Coordinates** checkbox below the board to toggle labels in
-either game. Columns skip I and rows count up from the bottom. The
-setting lasts until you quit.
+either game. Columns skip I and rows count up from the bottom. QtGo
+remembers this choice between sessions.
 
 In **New game**, choose your game and settings. Under **Players**, pick
 your color against the computer or choose **Two players** to share the
 board. **Start** replaces the current game without another prompt.
-**Cancel** keeps it. QtGo remembers your settings until you quit.
+**Cancel** keeps it. QtGo remembers your settings.
+
+Choose **Restore defaults** in **New game** to reset the options for
+both games. You can adjust them before choosing **Start**, which also
+hides coordinates. The window keeps its current size and position until
+you quit. QtGo uses the defaults on the next launch unless you move or
+resize the window first. **Cancel** discards the reset.
 
 **Restart** starts a fresh game with the same settings, including player
 colors and any handicap. If a game is in progress, QtGo asks before
@@ -132,15 +139,15 @@ Hover over a button or checkbox to see its shortcut.
 Choose a 9x9, 13x13 or 19x19 board in **New game**.
 
 - **Rules** determine scoring. Japanese rules (default) count territory
-  and prisoners. Chinese rules count territory and living stones.
+  and prisoners. Chinese rules count territory and living stones. Select
+  either ruleset again to restore its default ko and komi.
 - **Ko** limits repeated positions. Japanese rules default to Simple ko
   and Chinese rules to Positional superko. See the [ko options](docs/FAQ.md#what-do-the-ko-options-mean).
 - **Handicap** places 2–9 black stones before White plays first. With
   **None** (default), Black plays first on an empty board.
 - **Komi** adjusts White’s score. It defaults to 6.5 under Japanese rules
-  and 7.5 under Chinese rules, or 0.5 with a handicap. QtGo remembers
-  separate values for even and handicap games under each ruleset until
-  you quit.
+  and 7.5 under Chinese rules, or 0.5 with a handicap. QtGo saves the
+  ko and komi from your last Go setup.
 - **GNU Go level** sets the computer’s strength from 0 to 10 (default 5).
   Check **GNU Go never resigns** to play out a game even when the engine
   expects to lose. Both options apply only against the computer.

@@ -1,13 +1,18 @@
-.TH QTGO 6 "2026-12-27" "QtGo" "Games"
+.TH QTGO 6 "2026-12-28" "QtGo" "Games"
 .SH NAME
 qtgo \- play Go or Gomoku against the computer or a local opponent
 .SH SYNOPSIS
 .B qtgo
 .SH DESCRIPTION
+On first launch,
 .B QtGo
 starts a 19 by 19 Go game if it finds GNU Go.
 Otherwise it starts a 15 by 15 Standard Gomoku game.
 By default, you play Black against the computer.
+.PP
+Later launches start a fresh game with the last saved settings.
+QtGo restores the window size, position and coordinate labels.
+If GNU Go is missing, QtGo starts Gomoku and keeps your saved game choice.
 .PP
 Choose
 .B New game
@@ -15,6 +20,24 @@ to change games, board size, rules or players.
 Select
 .B Two players
 to take turns on the same device.
+Choose
+.B Start
+to save the settings and replace the current game.
+.B Cancel
+keeps the current game and settings.
+.PP
+In the new game dialog, choose
+.B Restore defaults
+to reset the options for both games.
+You can adjust the options before choosing
+.BR Start ,
+which also hides coordinates.
+The window size and position reset on the next launch
+unless you move or resize the window first.
+Choose
+.B Cancel
+to discard the reset.
+.PP
 Click an intersection to play.
 A dot marks the last move.
 .SS Go
@@ -23,6 +46,9 @@ Komi adjusts White's score.
 The default is 6.5 under Japanese rules and 7.5 under Chinese rules,
 or 0.5 with a handicap.
 The Ko setting controls whether moves can repeat earlier positions.
+QtGo saves one Go setup, including ko and komi.
+Select Japanese or Chinese again to restore its default ko and komi
+for the current handicap.
 .PP
 Black plays first unless a handicap is set.
 With a handicap, Black starts with two to nine stones and White plays first.
@@ -112,5 +138,13 @@ QtGo searches for
 .B gnugo
 at startup and whenever you open the new game dialog.
 After installing GNU Go, reopen the dialog to enable Go.
+.SH FILES
+.TP
+.I ~/.config/QtGo/QtGo.conf
+User preferences on Linux.
+If
+.B XDG_CONFIG_HOME
+is set, QtGo uses that directory in place of
+.IR ~/.config .
 .SH SEE ALSO
 .BR gnugo (6)

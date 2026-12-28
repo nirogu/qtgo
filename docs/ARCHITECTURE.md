@@ -6,13 +6,27 @@ Gomoku runs entirely inside QtGo.
 
 ## Starting a game
 
-[`main.cpp`](../src/main.cpp) starts the Qt event loop and shows
-[`MainWindow`](../src/mainwindow.hpp). The window owns the board, controls,
-game settings and both game controllers. It selects Gomoku at startup
-if GNU Go is unavailable.
+[`main.cpp`](../src/main.cpp) creates a per-user `QSettings` store and
+passes it to [`MainWindow`](../src/mainwindow.hpp). The window owns the
+board, controls, game settings and both game controllers. It restores
+the window geometry and coordinates toggle, then starts a fresh game.
+If GNU Go is unavailable, the window selects Gomoku for this session
+without writing that fallback to the store.
 
-[`NewGameDialog`](../src/newgame.hpp) edits the options defined in
-[`settings.hpp`](../src/settings.hpp). New game and Restart both reach
+[`preferences.hpp`](../src/preferences.hpp) validates saved game options
+and uses the defaults in [`settings.hpp`](../src/settings.hpp) for missing
+or invalid values. It stores one Go setup, including the active ko and
+komi. Selecting a ruleset in the dialog restores its built-in defaults.
+Only accepting the dialog saves game options. The window saves the
+coordinates toggle when it changes and the geometry on close.
+
+[`NewGameDialog`](../src/newgame.hpp) edits a copy of the options.
+Restore defaults replaces that copy with a fresh `Settings` and
+previews the reset. On acceptance the window clears the store, hides
+coordinates and saves the selected game options. It records the current
+geometry in memory so closing the window only saves geometry if it
+changed after the reset. Otherwise the next launch uses the defaults.
+New game and Restart both reach
 `MainWindow::startGame()`. It resets the board to the selected size,
 stops the inactive controller and starts the selected game. Restart
 reuses the current settings.

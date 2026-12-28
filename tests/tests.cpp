@@ -1,6 +1,8 @@
 #include "go.hpp"
 #include "gomoku_ai.hpp"
 #include "helpers.hpp"
+#include "preferences.hpp"
+#include <QTemporaryDir>
 #include <cassert>
 
 static void checkSettings() {
@@ -22,6 +24,103 @@ static void checkSettings() {
   settings.handicap = 0;
   assert(settings.ko() == "--situational-superko");
   assert(settings.komi() == 5.5);
+}
+
+static void checkSavedPreferences() {
+  QTemporaryDir directory;
+  assert(directory.isValid());
+  const auto path = directory.filePath("qtgo.ini");
+  {
+    QSettings store(path, QSettings::IniFormat);
+    auto settings = preferences::load(store);
+    assert(settings.game == GameType::Go && settings.computer == Stone::White);
+    assert(settings.go.size == 19 && settings.go.level == 5);
+    assert(settings.go.komi() == 6.5);
+    settings.game = GameType::Gomoku;
+    settings.computer = Stone::Black;
+    settings.gomoku = {19, Overlines::Forbidden};
+    auto &go = settings.go;
+    go.size = 13;
+    go.level = 0;
+    go.neverResign = true;
+    go.ko() = "--no-ko";
+    go.komi() = 3.5;
+    go.rules = Rules::Chinese;
+    go.komi() = 2.5;
+    go.handicap = 4;
+    go.ko() = "--situational-superko";
+    go.komi() = -1.5;
+    preferences::save(store, settings);
+  }
+  QSettings store(path, QSettings::IniFormat);
+  auto saved = preferences::load(store);
+  assert(saved.game == GameType::Gomoku && saved.computer == Stone::Black);
+  assert(saved.gomoku.size == 19 &&
+         saved.gomoku.overlines == Overlines::Forbidden);
+  auto &go = saved.go;
+  assert(go.size == 13 && go.level == 0 && go.neverResign);
+  assert(go.rules == Rules::Chinese && go.handicap == 4);
+  assert(go.ko() == "--situational-superko" && go.komi() == -1.5);
+  go.handicap = 0;
+  assert(go.komi() == 7.5);
+  go.rules = Rules::Japanese;
+  assert(go.ko() == "--simple-ko" && go.komi() == 6.5);
+  assert(!store.childGroups().contains("Japanese"));
+  assert(!store.childGroups().contains("Chinese"));
+}
+
+static void checkGoPreferenceBounds() {
+  QTemporaryDir directory;
+  assert(directory.isValid());
+  QSettings store(directory.filePath("bounds.ini"), QSettings::IniFormat);
+  store.setValue("Go/size", 9);
+  store.setValue("Go/neverResign", "1");
+  store.setValue("Go/level", 10);
+  store.setValue("Go/handicap", 9);
+  const auto go = preferences::load(store).go;
+  assert(go.size == 9 && go.neverResign);
+  assert(go.level == 10 && go.handicap == 9);
+
+  for (int level : {-1, 11}) {
+    store.setValue("Go/level", level);
+    assert(preferences::load(store).go.level == 5);
+  }
+  store.setValue("Go/handicap", 10);
+  assert(preferences::load(store).go.handicap == 0);
+
+  for (double komi : {-99.0, 0.1, 99.0}) {
+    store.setValue("Go/komi", komi);
+    assert(preferences::load(store).go.komi() == komi);
+  }
+  for (double komi : {-99.1, 99.1, 6.55}) {
+    store.setValue("Go/komi", komi);
+    assert(preferences::load(store).go.komi() == 6.5);
+  }
+}
+
+static void checkInvalidPreferences() {
+  QTemporaryDir directory;
+  assert(directory.isValid());
+  QSettings store(directory.filePath("invalid.ini"), QSettings::IniFormat);
+  store.setValue("game", "unknown");
+  store.setValue("computer", "unknown");
+  store.setValue("Go/size", 1000000);
+  store.setValue("Go/level", "bad");
+  store.setValue("Go/neverResign", "bad");
+  store.setValue("Go/handicap", 1);
+  store.setValue("Go/rules", "chinese");
+  store.setValue("Go/ko", "--unknown");
+  store.setValue("Go/komi", "nan");
+  store.setValue("Gomoku/size", -1);
+  store.setValue("Gomoku/overlines", "unknown");
+  auto saved = preferences::load(store);
+  assert(saved.game == GameType::Go && saved.computer == Stone::White);
+  assert(saved.gomoku.size == 15 &&
+         saved.gomoku.overlines == Overlines::ExactFive);
+  auto &go = saved.go;
+  assert(go.size == 19 && go.level == 5 && !go.neverResign);
+  assert(go.handicap == 0 && go.rules == Rules::Chinese);
+  assert(go.ko() == "--positional-superko" && go.komi() == 7.5);
 }
 
 static void checkCoordinates() {
@@ -250,6 +349,9 @@ int main() {
   checkForbiddenDraw();
   checkCrossingLines();
   checkSettings();
+  checkSavedPreferences();
+  checkGoPreferenceBounds();
+  checkInvalidPreferences();
   checkCoordinates();
   checkScoreMarks();
   checkGoScore();

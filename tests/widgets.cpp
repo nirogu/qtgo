@@ -2,6 +2,8 @@
 #include "mainwindow.hpp"
 #include <QApplication>
 #include <QStandardPaths>
+#include <QTemporaryDir>
+#include <algorithm>
 #include <cassert>
 #include <utility>
 
@@ -9,6 +11,7 @@ static void selectOption(QWidget &dialog, const QString &text) {
   for (auto box : dialog.findChildren<QComboBox *>()) {
     if (box->findText(text) >= 0) {
       box->setCurrentText(text);
+      box->activated(box->currentIndex());
       return;
     }
   }
@@ -161,23 +164,103 @@ static void checkBoardIndicators() {
 }
 
 static void checkRuleChanges() {
-  NewGameDialog dialog(nullptr, {}, true);
+  Settings saved;
+  saved.go.ko() = "--no-ko";
+  saved.go.komi() = 3.5;
+  NewGameDialog dialog(nullptr, saved, true);
   auto komi = dialog.findChild<QDoubleSpinBox *>();
+  assert(komi->value() == 3.5 && dialog.collectSettings().go.ko() == "--no-ko");
+  selectOption(dialog, "Japanese");
+  assert(komi->value() == 6.5 &&
+         dialog.collectSettings().go.ko() == "--simple-ko");
   selectOption(dialog, "Situational superko");
   komi->setValue(5.5);
   selectOption(dialog, "2 black stones");
   komi->setValue(1.5);
+  selectOption(dialog, "None");
+  assert(komi->value() == 5.5);
+  selectOption(dialog, "3 black stones");
+  assert(komi->value() == 1.5);
+  assert(dialog.collectSettings().go.ko() == "--situational-superko");
+  selectOption(dialog, "Chinese");
+  assert(komi->value() == 0.5);
+  assert(dialog.collectSettings().go.ko() == "--positional-superko");
+  selectOption(dialog, "Disabled");
+  komi->setValue(4.5);
   selectOption(dialog, "Chinese");
   assert(komi->value() == 0.5);
   assert(dialog.collectSettings().go.ko() == "--positional-superko");
   selectOption(dialog, "None");
   assert(komi->value() == 7.5);
   selectOption(dialog, "Japanese");
-  assert(komi->value() == 5.5);
+  assert(komi->value() == 6.5);
   selectOption(dialog, "3 black stones");
   auto settings = dialog.collectSettings();
-  assert(settings.go.komi() == 1.5);
-  assert(settings.go.ko() == "--situational-superko");
+  assert(settings.go.komi() == 0.5);
+  assert(settings.go.ko() == "--simple-ko");
+}
+
+static void checkNewGameButtonOrder() {
+  for (bool goAvailable : {true, false}) {
+    NewGameDialog dialog(nullptr, {}, goAvailable);
+    dialog.show();
+    QApplication::processEvents();
+    auto box = dialog.findChild<QDialogButtonBox *>();
+    assert(box->button(QDialogButtonBox::Ok)->isDefault());
+    auto buttons = box->buttons();
+    std::sort(buttons.begin(), buttons.end(), [box](auto a, auto b) {
+      return box->isRightToLeft() ? a->x() > b->x() : a->x() < b->x();
+    });
+
+    QWidget *lastSetting = dialog.findChild<QCheckBox *>();
+    if (!goAvailable)
+      for (auto combo : dialog.findChildren<QComboBox *>())
+        if (combo->findText("Freestyle") >= 0)
+          lastSetting = combo;
+    lastSetting->setFocus();
+    auto tab = [&](Qt::KeyboardModifiers modifiers) {
+      QKeyEvent key(QEvent::KeyPress, Qt::Key_Tab, modifiers);
+      QApplication::sendEvent(dialog.focusWidget(), &key);
+    };
+    for (auto button : buttons) {
+      tab(Qt::NoModifier);
+      assert(dialog.focusWidget() == button);
+    }
+    for (auto it = buttons.crbegin(); it != buttons.crend(); ++it) {
+      assert(dialog.focusWidget() == *it);
+      tab(Qt::ShiftModifier);
+    }
+    assert(dialog.focusWidget() == lastSetting);
+  }
+}
+
+static void checkRestoreDefaults() {
+  Settings initial;
+  initial.game = GameType::Gomoku;
+  initial.computer = Stone::Empty;
+  initial.gomoku = {19, Overlines::Forbidden};
+  initial.go = {.size = 9,
+                .level = 1,
+                .handicap = 3,
+                .neverResign = true,
+                .rules = Rules::Chinese};
+  initial.go.ko() = "--no-ko";
+  initial.go.komi() = 2.5;
+  NewGameDialog dialog(nullptr, initial, true);
+  auto buttons = dialog.findChild<QDialogButtonBox *>();
+  assert(!dialog.restoreRequested());
+  buttons->button(QDialogButtonBox::RestoreDefaults)->click();
+  assert(dialog.restoreRequested());
+  auto saved = dialog.collectSettings();
+  assert(saved.game == GameType::Go && saved.computer == Stone::White);
+  assert(saved.gomoku.size == 15 &&
+         saved.gomoku.overlines == Overlines::ExactFive);
+  auto &go = saved.go;
+  assert(go.size == 19 && go.level == 5 && !go.neverResign);
+  assert(go.rules == Rules::Japanese && go.handicap == 0);
+  assert(go.ko() == "--simple-ko" && go.komi() == 6.5);
+  selectOption(dialog, "2 black stones");
+  assert(dialog.collectSettings().go.komi() == 0.5);
 }
 
 static void waitPastReplyDelay() {
@@ -186,8 +269,8 @@ static void waitPastReplyDelay() {
   loop.exec();
 }
 
-static void checkFooterLayout() {
-  MainWindow window;
+static void checkFooterLayout(QSettings &store) {
+  MainWindow window(store);
   window.show();
   auto status = window.findChild<QLabel *>();
   auto coordinates = window.findChild<QCheckBox *>();
@@ -196,12 +279,16 @@ static void checkFooterLayout() {
   assert(status->geometry().bottom() < coordinates->geometry().top());
   window.resize(window.width() + 1000, 730);
   QApplication::processEvents();
-  assert(status->geometry().right() < coordinates->geometry().left());
+  if (window.isRightToLeft())
+    assert(coordinates->geometry().right() < status->geometry().left());
+  else
+    assert(status->geometry().right() < coordinates->geometry().left());
 }
 
-static void checkGomokuFallback() {
+static void checkGomokuFallback(QSettings &store) {
   ScopedPath missing("/nonexistent");
-  MainWindow window;
+  store.setValue("game", "go");
+  MainWindow window(store);
   assert(window.windowTitle() == "QtGo — Gomoku");
   auto status = window.findChild<QLabel *>();
   assert(status->text() == "Black to play");
@@ -238,9 +325,13 @@ static void checkGomokuFallback() {
   missing.restore();
   if (!QStandardPaths::findExecutable("gnugo").isEmpty())
     checkDialog(true);
+  window.close();
+  assert(store.value("game") == "go");
 }
 
 struct WindowTest {
+  explicit WindowTest(QSettings &store) : window(store) {}
+
   MainWindow window;
   QLabel *status = window.findChild<QLabel *>();
   QWidget *board = window.layout()->itemAt(0)->widget();
@@ -463,6 +554,120 @@ struct WindowTest {
   }
 };
 
+static void checkPreferencesAcrossWindows(const QString &path) {
+  QSize savedSize;
+  {
+    QSettings store(path, QSettings::IniFormat);
+    WindowTest first(store);
+    first.window.show();
+    QApplication::processEvents();
+    first.newGame({"Gomoku", "Two players", "Freestyle"});
+    first.press(Qt::Key_C);
+    first.play();
+    assert(first.status->text() == "White to play");
+    first.window.resize(540, 560);
+    // The footer's minimum width depends on the controls and system font.
+    savedSize = first.window.size();
+    first.window.close();
+  }
+  {
+    QSettings store(path, QSettings::IniFormat);
+    WindowTest next(store);
+    next.window.show();
+    QApplication::processEvents();
+    assert(next.window.size() == savedSize);
+    assert(next.window.windowTitle() == "QtGo — Gomoku");
+    assert(next.coordinates->isChecked());
+    assert(next.status->text() == "Black to play");
+    next.play();
+    assert(next.status->text() == "White to play");
+    QTimer::singleShot(0, [] {
+      auto dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+      assert(dialog);
+      selectOption(*dialog, "Standard");
+      selectOption(*dialog, "One player, White");
+      dialog->reject();
+    });
+    next.press(QKeySequence::New);
+    next.window.close();
+  }
+  QSettings store(path, QSettings::IniFormat);
+  const auto saved = preferences::load(store);
+  assert(saved.computer == Stone::Empty);
+  assert(saved.gomoku.overlines == Overlines::Freestyle);
+}
+
+static void checkRestoreOnStart(QSettings &store, bool resizeAfterReset) {
+  store.clear();
+  store.setValue("obsolete/option", 42);
+  store.setValue("game", "gomoku");
+  store.setValue("coordinates", true);
+  store.setValue("computer", "none");
+  store.setValue("Gomoku/overlines", "freestyle");
+  {
+    MainWindow first(store);
+    first.show();
+    QApplication::processEvents();
+    first.move(21, 34);
+    first.resize(540, 500);
+    first.close();
+  }
+  WindowTest test(store);
+  test.window.show();
+  QApplication::processEvents();
+  assert(test.window.windowTitle() == "QtGo — Gomoku");
+  const auto geometry = test.window.geometry();
+  test.play();
+
+  for (bool cancel : {true, false}) {
+    QTimer::singleShot(0, [cancel] {
+      auto dialog = QApplication::activeModalWidget();
+      assert(dialog);
+      auto buttons = dialog->findChild<QDialogButtonBox *>();
+      auto restore = buttons->button(QDialogButtonBox::RestoreDefaults);
+      assert(restore->isVisible() && restore->focusPolicy() != Qt::NoFocus);
+      restore->setFocus();
+      for (auto type : {QEvent::KeyPress, QEvent::KeyRelease}) {
+        QKeyEvent space(type, Qt::Key_Space, Qt::NoModifier);
+        QApplication::sendEvent(restore, &space);
+      }
+      assert(dialog->focusWidget() == buttons->button(QDialogButtonBox::Ok));
+      QKeyEvent key(QEvent::KeyPress, cancel ? Qt::Key_Escape : Qt::Key_Return,
+                    Qt::NoModifier);
+      QApplication::sendEvent(dialog, &key);
+    });
+    test.press(QKeySequence::New);
+    test.window.activateWindow();
+    QApplication::processEvents();
+    if (cancel) {
+      assert(test.window.geometry() == geometry &&
+             test.coordinates->isChecked());
+      assert(test.status->text() == "White to play");
+      assert(preferences::load(store).gomoku.overlines == Overlines::Freestyle);
+      assert(preferences::readBool(store, "coordinates"));
+      assert(store.contains("obsolete/option"));
+    }
+  }
+  assert(!store.contains("obsolete/option"));
+  assert(!test.coordinates->isChecked() && !store.contains("coordinates"));
+  test.waitForStatus("Black to play");
+  QApplication::processEvents();
+  assert(test.window.geometry() == geometry);
+  assert(test.window.focusWidget() == test.board);
+  const auto saved = preferences::load(store);
+  const bool hasGo = !QStandardPaths::findExecutable("gnugo").isEmpty();
+  assert(saved.game == (hasGo ? GameType::Go : GameType::Gomoku));
+  assert(saved.computer == Stone::White);
+  assert(saved.gomoku.overlines == Overlines::ExactFive);
+  if (resizeAfterReset)
+    test.window.resize(640, 520);
+  test.window.close();
+  assert(store.contains("geometry") == resizeAfterReset);
+  MainWindow reopened(store);
+  assert(reopened.size() ==
+         (resizeAfterReset ? QSize(640, 520) : QSize(680, 730)));
+}
+
 static void checkLocalResignation() {
   GomokuGame game;
   QString status;
@@ -588,6 +793,8 @@ int main(int argc, char **argv) {
   checkBoardPreview();
   checkBoardIndicators();
   checkRuleChanges();
+  checkNewGameButtonOrder();
+  checkRestoreDefaults();
   checkLocalResignation();
   checkRejectedMoves();
   checkLocalDraw();
@@ -605,9 +812,19 @@ int main(int argc, char **argv) {
           message != "This plugin does not support propagateSizeHints()")
         previous(type, context, message);
     });
-  checkFooterLayout();
-  checkGomokuFallback();
-  WindowTest{}.checkGameSwitchAndUndo();
+  QTemporaryDir directory;
+  assert(directory.isValid());
+  QSettings store(directory.filePath("qtgo.ini"), QSettings::IniFormat);
+  checkFooterLayout(store);
+  checkGomokuFallback(store);
+  store.clear();
+  WindowTest(store).checkGameSwitchAndUndo();
+  checkPreferencesAcrossWindows(directory.filePath("reopen.ini"));
+  checkRestoreOnStart(store, false);
+  {
+    ScopedPath missing("/nonexistent");
+    checkRestoreOnStart(store, true);
+  }
   if (offscreen)
     qInstallMessageHandler(previous);
 }
