@@ -78,7 +78,7 @@ jobs:
           PRESET: ${{ matrix.preset }}
         run: |
           export PATH="$PATH:/usr/games"
-          cmake --preset "$PRESET" -DQTGO_REQUIRE_GNUGO=ON -DQTGO_WARNINGS_AS_ERRORS=OFF
+          cmake --preset "$PRESET" -DQTGO_REQUIRE_GNUGO=ON
           cmake --build --preset "$PRESET" -j2
           ctest --preset "$PRESET"
 
