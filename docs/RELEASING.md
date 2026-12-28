@@ -18,11 +18,12 @@
    `pacman-contrib` first.
 
 ```sh
-make format-check
-make check
-make lint
+cmake --preset dev -DQTGO_REQUIRE_GNUGO=ON
+cmake --build --preset dev
+ctest --preset dev
+cmake --build --preset dev --target format-check lint
 appstreamcli validate --no-net desktop/*.metainfo.xml
-make dist
+./scripts/create-source-archive.sh
 (cd arch && updpkgsums && makepkg -Ccf)
 ```
 

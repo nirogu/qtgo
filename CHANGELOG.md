@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Changed
+
+- Build QtGo with CMake 3.20 or newer. The Ninja presets provide separate
+  development, release, sanitizer and coverage builds. See the
+  [build instructions](README.md#build-from-source) for the new commands.
+
 ## [1.2] — 2026-12-27
 
 ### Added

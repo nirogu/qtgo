@@ -36,7 +36,7 @@ to enable Go.
 With `base-devel` installed, run the following as a regular user from the project root.
 
 ```sh
-make dist
+./scripts/create-source-archive.sh
 (cd arch && makepkg -Ccfsi)
 ```
 
@@ -47,28 +47,31 @@ with the full test suite installs it as a test dependency.
 
 ## Build from source
 
-Use a C++20 compiler, GNU Make, pkg-config and the Qt 6 Widgets
+Use a C++20 compiler, CMake 3.20 or newer, Ninja and the Qt 6 Widgets
 development files (Qt 6.4 or newer). On Arch Linux, run
+`sudo pacman -S --needed gcc cmake ninja qt6-base`.
+
+From the project root, build and launch the optimized application.
 
 ```sh
-sudo pacman -S --needed gcc make pkgconf qt6-base
-make
-./qtgo
+cmake --preset release
+cmake --build --preset release
+./build/release/qtgo
 ```
 
 To enable Go on Arch Linux, run `sudo pacman -S --needed gnugo`.
-For test commands, see [Build and test](docs/CONTRIBUTING.md#build-and-test).
+For a debug build with tests, see [Build and test](docs/CONTRIBUTING.md#build-and-test).
 
 ### Install or remove a local build
 
-Run `make install PREFIX="$HOME/.local"` to install the executable,
-desktop entry, icon, AppStream metadata, license and manual for your account.
-Launch `~/.local/bin/qtgo` and read the manual with
+Run `cmake --install build/release --prefix "$HOME/.local"` to install
+the executable, desktop entry, icon, AppStream metadata, license and manual
+for your account. Launch `~/.local/bin/qtgo` and read the manual with
 `man -l ~/.local/share/man/man6/qtgo.6`.
 
-Run `make uninstall PREFIX="$HOME/.local"` from the source directory
-to remove those files. Use the same prefix for both commands. The
-default without `PREFIX` is `/usr/local`.
+Run `cmake --build --preset release --target uninstall` to remove the
+files from the most recent installation. Keep the build directory until
+you uninstall because it contains the installation manifest.
 
 ## Usage
 

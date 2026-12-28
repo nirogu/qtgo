@@ -76,16 +76,18 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config qt6-base-dev
+          sudo apt-get install -y build-essential cmake ninja-build qt6-base-dev
 
       - name: Build executable
-        run: make -j2 WERROR=0 qtgo
+        run: |
+          cmake --preset release
+          cmake --build --preset release -j2
 
       - name: Package executable
         run: |
           name="qtgo-$RELEASE_TAG-linux-x86_64"
           mkdir "$name"
-          cp qtgo LICENSE README.md "$name/"
+          cp build/release/qtgo LICENSE README.md "$name/"
           tar -czf "$name.tar.gz" "$name"
           sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
 

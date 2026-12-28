@@ -5,5 +5,5 @@
 ## Testing
 
 <!-- List the checks you ran and their results. Mention anything you couldn't test.
-With GNU Go installed, run `make check`. Otherwise, run `make check-unit check-widgets`.
+Run the dev build and `ctest --preset dev`. Mention if GNU Go was unavailable.
 For UI changes, include a screenshot or steps reviewers can follow to see the change. -->

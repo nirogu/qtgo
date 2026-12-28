@@ -48,6 +48,7 @@ build-*/
 # CMake generated files
 CMakeFiles/
 CMakeCache.txt
+CMakeUserPresets.json
 cmake_install.cmake
 install_manifest.txt
 compile_commands.json
@@ -123,9 +124,8 @@ compile_commands.json
 *_qmlcache.qrc
 
 # qtgo custom
-/qtgo
 /arch/*.tar
 /arch/*.pkg.tar.zst
-/tests/tests
-/tests/integration
-/tests/widgets
+/arch/src/
+/arch/pkg/
+/arch/*.src.tar.*

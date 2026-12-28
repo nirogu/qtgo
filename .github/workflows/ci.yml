@@ -29,13 +29,16 @@ jobs:
       - name: Install analysis dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential clang-format clang-tidy pkg-config qt6-base-dev
+          sudo apt-get install -y build-essential clang clang-format clang-tidy cmake ninja-build qt6-base-dev
+
+      - name: Configure compilation database
+        run: cmake --preset dev -DCMAKE_CXX_COMPILER=clang++
 
       - name: Check C++ formatting
-        run: make format-check
+        run: cmake --build --preset dev --target format-check
 
       - name: Run static analysis
-        run: make lint
+        run: cmake --build --preset dev --target lint
 
   test:
     name: ${{ matrix.name }}
@@ -46,13 +49,13 @@ jobs:
         include:
           - name: GCC
             compiler: g++
-            flags: -O2
+            preset: dev
           - name: Clang
             compiler: clang++
-            flags: -O2
+            preset: dev
           - name: GCC with ASan and UBSan
             compiler: g++
-            flags: -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
+            preset: sanitizers
     steps:
       - uses: actions/checkout@v7
         with:
@@ -62,15 +65,17 @@ jobs:
       - name: Install build and test dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential clang pkg-config qt6-base-dev qt6-qpa-plugins gnugo
+          sudo apt-get install -y build-essential clang cmake ninja-build qt6-base-dev qt6-qpa-plugins gnugo
 
       - name: Build and run all tests
         env:
           CXX: ${{ matrix.compiler }}
-          CXXFLAGS: ${{ matrix.flags }}
+          PRESET: ${{ matrix.preset }}
         run: |
           export PATH="$PATH:/usr/games"
-          make -j2 WERROR=0 check
+          cmake --preset "$PRESET" -DQTGO_REQUIRE_GNUGO=ON -DQTGO_WARNINGS_AS_ERRORS=OFF
+          cmake --build --preset "$PRESET" -j2
+          ctest --preset "$PRESET"
 
   coverage:
     name: Coverage
@@ -84,12 +89,13 @@ jobs:
       - name: Install coverage dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential clang llvm libclang-rt-dev jq pkg-config qt6-base-dev qt6-qpa-plugins gnugo
+          sudo apt-get install -y build-essential clang llvm libclang-rt-dev cmake ninja-build qt6-base-dev qt6-qpa-plugins gnugo
 
       - name: Measure application coverage
         run: |
           export PATH="$PATH:/usr/games"
-          make -j2 coverage
+          cmake --preset coverage
+          cmake --build --preset coverage -j2
 
       - name: Summarize coverage
         if: ${{ !cancelled() && hashFiles('build/coverage/summary.txt') != '' }}
@@ -123,7 +129,7 @@ jobs:
       - name: Install build and validation dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config qt6-base-dev qt6-qpa-plugins gnugo \
+          sudo apt-get install -y build-essential cmake ninja-build qt6-base-dev qt6-qpa-plugins gnugo \
             appstream desktop-file-utils librsvg2-bin groff-base
 
       - name: Verify source archive, installation and removal

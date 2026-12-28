@@ -6,7 +6,7 @@ trap 'rm -rf "$work"' EXIT
 stage="$work/stage"
 mkdir "$work/src"
 
-make dist
+./scripts/create-source-archive.sh
 (
     cd arch
     source ./PKGBUILD
@@ -14,13 +14,16 @@ make dist
 )
 tar -xf arch/qtgo.tar -C "$work/src"
 cd "$work/src"
-make -j2 WERROR=0 check
-make WERROR=0 DESTDIR="$stage" PREFIX=/usr install
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_INSTALL_PREFIX=/usr -DQTGO_REQUIRE_GNUGO=ON
+cmake --build build -j2
+ctest --test-dir build --output-on-failure
+DESTDIR="$stage" cmake --install build
 
 # Check the installed files, including the desktop entry referenced by AppStream.
 share="$stage/usr/share"
 test -x "$stage/usr/bin/qtgo"
-cmp qtgo "$stage/usr/bin/qtgo"
+cmp build/qtgo "$stage/usr/bin/qtgo"
 cmp LICENSE "$share/licenses/qtgo/LICENSE"
 desktop-file-validate "$share/applications/qtgo.desktop"
 rsvg-convert "$share/icons/hicolor/scalable/apps/qtgo.svg" > "$work/icon.png"
@@ -36,7 +39,7 @@ if [[ -s "$work/warnings" ]]; then
 fi
 grep -q 'QTGO(6)' "$work/manual"
 
-make DESTDIR="$stage" PREFIX=/usr uninstall
+DESTDIR="$stage" cmake --build build --target uninstall
 find "$stage" ! -type d -print > "$work/leftovers"
 if [[ -s "$work/leftovers" ]]; then
     echo "Files left after uninstall:" >&2
