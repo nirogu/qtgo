@@ -64,7 +64,8 @@ ctest --test-dir build/clang --output-on-failure
 
 ## Code coverage
 
-The Coverage job runs all three suites on branch pushes and pull requests.
+The Coverage job runs all three suites on pushes to `main` and on pull
+requests targeting `main`.
 The Actions run summary shows line, branch, function and region coverage
 for QtGo. Download the `coverage` artifact, extract it and open
 `coverage.html` to inspect individual lines and branches.
