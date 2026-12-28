@@ -307,6 +307,14 @@ struct WindowTest {
     waitForStatus("White to play - Opponent passed");
     press(Qt::Key_P, true);
     assert(status->text() == "White to play - Opponent passed");
+    press(Qt::Key_P);
+    waitForStatus("White wins by 6.5 points");
+    play();
+    press(Qt::Key_P);
+    assert(status->text() == "White wins by 6.5 points");
+    press(QKeySequence::Undo);
+    waitForStatus("White to play - Opponent passed");
+    assert(window.focusWidget() == board);
     confirm(restart, QMessageBox::No);
     assert(status->text() == "White to play - Opponent passed");
     confirm(restart, QMessageBox::Yes);

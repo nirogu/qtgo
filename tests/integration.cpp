@@ -44,6 +44,7 @@ while IFS= read -r command; do
         printf '%s\n\n' "$reply"
       fi ;;
     clear_board|'play black PASS'|'play white PASS') printf '=\n\n' ;;
+    'gg-undo 1'|'gg-undo 2') printf '=\n\n' ;;
     'fixed_handicap 2') black='= G7 C3'; printf '%s\n\n' "$black" ;;
     'genmove black') black='= D4'; printf '%s\n\n' "$black" ;;
     'list_stones black') printf '%s\n\n' "$black" ;;
@@ -116,7 +117,8 @@ static void checkEngineResponses() {
 }
 
 static void checkOpeningPasses(const GoSettings &settings,
-                               const QString &expected) {
+                               const QString &expected,
+                               Stone computer = Stone::Empty) {
   QEventLoop loop;
   Go go;
   Go::Phase phase{};
@@ -127,24 +129,49 @@ static void checkOpeningPasses(const GoSettings &settings,
   go.status = [&](QString message, Go::Phase next) {
     phase = next;
     status = message;
-    if (phase == Go::Phase::Ready || phase == Go::Phase::Finished)
+    if (phase == Go::Phase::Ready || phase == Go::Phase::Scored ||
+        phase == Go::Phase::Finished)
       loop.quit();
   };
-  go.start(settings, Stone::Empty);
+  go.start(settings, computer);
   waitForReply(loop);
-  assert(phase == Go::Phase::Ready);
+  assert(phase == Go::Phase::Ready && !go.canUndo());
+  if (computer == Stone::Empty) {
+    go.pass();
+    waitForReply(loop);
+    assert(phase == Go::Phase::Ready && go.canUndo());
+  }
   go.pass();
   waitForReply(loop);
-  assert(phase == Go::Phase::Ready && go.canUndo());
-  go.pass();
-  waitForReply(loop);
-  assert(phase == Go::Phase::Finished && !go.canUndo() && !go.inProgress());
+  assert(phase == Go::Phase::Scored && go.canUndo() && !go.inProgress());
   assert(status == expected);
+  go.play({4, 4});
+  go.pass();
+  go.resign();
+  assert(phase == Go::Phase::Scored && status == expected);
+
+  go.undo();
+  assert(phase == Go::Phase::Busy && !go.canUndo());
+  waitForReply(loop);
+  assert(phase == Go::Phase::Ready && go.turn() != computer);
+  assert(go.canUndo() == (computer == Stone::Empty));
+  if (computer == Stone::White) {
+    // The computer replied to Black's pass, so both passes are gone.
+    assert(!go.inProgress() && status == "Black to play");
+  } else {
+    // Only the second pass was undone, even if the computer passed first.
+    assert(go.inProgress() && status.contains("Opponent passed"));
+    assert(go.turn() == (settings.handicap ? Stone::Black : Stone::White));
+  }
 }
 
 static void checkOpeningScores() {
   GoSettings settings{.size = 9};
   checkOpeningPasses(settings, "White wins by 6.5 points");
+  for (Stone computer : {Stone::Black, Stone::White}) {
+    FakeGnuGo engine("genmove " + gtp::color(computer).toLatin1(), "= pass");
+    checkOpeningPasses(settings, "White wins by 6.5 points", computer);
+  }
   settings.rules = Rules::Chinese;
   checkOpeningPasses(settings, "White wins by 7.5 points");
   settings.komi() = 0;
@@ -174,7 +201,8 @@ static void checkGoLifecycle() {
   go.status = [&](QString message, Go::Phase phase) {
     currentPhase = phase;
     status = message;
-    if (phase == Go::Phase::Ready || phase == Go::Phase::Finished ||
+    if (phase == Go::Phase::Ready || phase == Go::Phase::Scored ||
+        phase == Go::Phase::Finished ||
         (waitForThinking && phase == Go::Phase::Thinking))
       loop.quit();
   };
@@ -187,7 +215,7 @@ static void checkGoLifecycle() {
   waitForThinking = true;
   go.pass();
   waitForReply(loop);
-  assert(currentPhase == Go::Phase::Thinking);
+  assert(currentPhase == Go::Phase::Thinking && !go.canUndo());
   waitForThinking = false;
   go.start(settings, Stone::Empty);
   waitForReply(loop);
@@ -220,13 +248,25 @@ static void checkGoLifecycle() {
   waitForReply(loop);
   go.pass();
   waitForReply(loop);
-  assert(currentPhase == Go::Phase::Finished && !go.canUndo());
+  assert(currentPhase == Go::Phase::Scored && go.canUndo() && !go.inProgress());
   assert(status == "Black wins by 2.5 points");
 
-  go.start(settings, Stone::Empty);
+  go.undo();
   waitForReply(loop);
+  assert(currentPhase == Go::Phase::Ready && stones == 18 && go.inProgress());
+  assert(status == "White to play - Opponent passed");
+  go.pass();
+  waitForReply(loop);
+  assert(currentPhase == Go::Phase::Scored &&
+         status == "Black wins by 2.5 points");
+  go.undo();
+  waitForReply(loop);
+  go.play({6, 4});
+  waitForReply(loop);
+  assert(stones == 19 && status == "Black to play");
   go.resign();
   assert(currentPhase == Go::Phase::Finished && status == "Black resigned");
+  assert(!go.canUndo() && !go.inProgress());
 }
 
 static auto quitWhenReady(QEventLoop &loop, QString *status = nullptr) {

@@ -44,8 +44,12 @@ Resignation is final in both games.
 ## How do I finish a Go game and see the score?
 
 Choose **Pass** or press `P` on your turn. Once both players pass in
-succession, GNU Go scores the game. If your opponent plays a stone
+succession, QtGo shows the score. If your opponent plays a stone
 after your pass, play continues.
+
+To resume after scoring, choose **Undo** or press `Ctrl+Z`. In a two-player
+game this takes back the second pass. Against the computer it takes back
+your pass and the computer’s reply if it passed second.
 
 ## How do I describe a move in a bug report?
 

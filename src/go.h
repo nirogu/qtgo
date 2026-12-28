@@ -47,14 +47,17 @@ class Go : public QObject {
   MoveHistory turns;
 
 public:
-  enum class Phase { Busy, Ready, Thinking, Finished };
+  enum class Phase { Busy, Ready, Thinking, Scored, Finished };
 
 private:
   GoSettings settings;
   Phase phase = Phase::Finished;
   Stone computer = Stone::White;
 
-  int undoCount() const { return computer == Stone::Empty ? 1 : 2; }
+  int undoCount() const {
+    // If the human passed last, there is no computer reply to take back.
+    return computer == Stone::Empty || turn() == computer ? 1 : 2;
+  }
 
   void initializeBoard() {
     if (!settings.handicap) {
@@ -77,10 +80,11 @@ private:
     if (turns.finished()) {
       // GNU Go can assign territory on an empty board after two opening passes.
       if (!settings.handicap && turns.moves.size() == 2)
-        return finish(formatGoResult(settings.komi()));
+        return setState(formatGoResult(settings.komi()), Phase::Scored);
       setState("Scoring…");
-      engine.send("final_score",
-                  [this](QString score) { finish(formatGoScore(score)); });
+      engine.send("final_score", [this](QString score) {
+        setState(formatGoScore(score), Phase::Scored);
+      });
     } else if (turn() == computer) {
       setState(playerName(turn()) + " - Thinking…", Phase::Thinking);
       engine.send("genmove " + gtp::color(turn()),
@@ -167,10 +171,12 @@ public:
 
   Stone turn() const { return turns.turn(); }
   bool inProgress() const {
-    return phase != Phase::Finished && !turns.moves.empty();
+    return phase != Phase::Scored && phase != Phase::Finished &&
+           !turns.moves.empty();
   }
   bool canUndo() const {
-    return phase == Phase::Ready && turns.moves.size() >= undoCount();
+    return (phase == Phase::Ready || phase == Phase::Scored) &&
+           turns.moves.size() >= undoCount();
   }
 
   void undo() {

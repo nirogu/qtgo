@@ -45,6 +45,11 @@ pass on their first turn without a handicap. In that case the controller
 scores the empty board using komi alone. Local two-player games still
 use the engine for move validation and scoring.
 
+The `Scored` phase keeps GNU Go running so Undo can use `gg-undo` to
+resume play. It removes the last pass, or both passes if the computer
+passed second. Resignation and engine errors enter `Finished`, where
+Undo is unavailable.
+
 ### Gomoku
 
 [`Gomoku`](../src/gomoku.h) implements legal moves, overline rules and
