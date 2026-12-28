@@ -3,9 +3,11 @@ message: "If you use this software, please cite it as below."
 authors:
 - family-names: "Rojas"
   given-names: "Nicolas"
+  email: "code@nicolasrojas.me"
   orcid: "https://orcid.org/0009-0002-6026-7041"
 title: "QtGo"
 version: "1.2"
 date-released: 2026-12-27
 license: "ISC"
 url: "https://github.com/nirogu/qtgo"
+repository-code: "https://github.com/nirogu/qtgo"
