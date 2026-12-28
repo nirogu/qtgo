@@ -13,7 +13,10 @@
 2. Review the changelog entry under `## [VERSION] — YYYY-MM-DD`. The release
    workflow uses its contents as the GitHub release notes and stops if the
    entry is missing or empty. Use absolute URLs for links in the entry.
-3. From the repository root, run the checks below. Install GNU Go,
+3. Preview the release notes with `bash .github/scripts/check-release-metadata.sh vX.Y`,
+   replacing `vX.Y` with the intended tag. This checks the working tree before
+   the tag exists. Fix any reported discrepancies before tagging.
+4. From the repository root, run the checks below. Install GNU Go,
    clang-format, clang-tidy, AppStream and the Arch packaging tools including
    `pacman-contrib` first.
 

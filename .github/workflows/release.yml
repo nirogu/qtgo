@@ -42,6 +42,20 @@ jobs:
           fi
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
 
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ steps.tag.outputs.commit }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check release ancestry and metadata
+        run: |
+          if ! git merge-base --is-ancestor HEAD refs/remotes/origin/main; then
+            echo "::error::$RELEASE_TAG must point to a commit in main's history"
+            exit 1
+          fi
+          bash .github/scripts/check-release-metadata.sh "$RELEASE_TAG" > /dev/null
+
   ci:
     needs: resolve
     uses: ./.github/workflows/ci.yml
@@ -66,19 +80,11 @@ jobs:
         run: bash .github/scripts/check-release.sh "$RELEASE_TAG"
 
       - name: Prepare release notes
-        working-directory: build/release/dist
         run: |
-          awk -v heading="[${RELEASE_TAG#v}]" '
-            /^## / { if (selected) exit; selected = ($2 == heading); next }
-            /^\[[0-9.]+\]:/ { exit }
-            selected { print }
-          ' "$GITHUB_WORKSPACE/CHANGELOG.md" > release-notes.md
-          if ! grep -q '[^[:space:]]' release-notes.md; then
-            echo "Missing or empty changelog entry for $RELEASE_TAG" >&2
-            exit 1
-          fi
-          echo >> release-notes.md
-          echo "Linux x86-64 build for Ubuntu 26.04. Requires Qt 6 Widgets. GNU Go is optional and enables Go games. See the README for installation." >> release-notes.md
+          notes=build/release/dist/release-notes.md
+          bash .github/scripts/check-release-metadata.sh "$RELEASE_TAG" > "$notes"
+          echo >> "$notes"
+          echo "Linux x86-64 build for Ubuntu 26.04. Requires Qt 6 Widgets. GNU Go is optional and enables Go games. See the README for installation." >> "$notes"
 
       - uses: actions/upload-artifact@v7.0.2
         with:
