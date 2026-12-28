@@ -26,7 +26,7 @@ jobs:
     name: Clang-Format and Clang-Tidy
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ inputs.commit }}
           persist-credentials: false
@@ -62,7 +62,7 @@ jobs:
             compiler: g++
             preset: sanitizers
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ inputs.commit }}
           persist-credentials: false
@@ -86,7 +86,7 @@ jobs:
     name: Coverage
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ inputs.commit }}
           persist-credentials: false
@@ -112,7 +112,7 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@v7.0.2
         if: ${{ !cancelled() && hashFiles('build/coverage/summary.txt') != '' }}
         with:
           name: coverage
@@ -126,7 +126,7 @@ jobs:
     name: Packaging
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ inputs.commit }}
           persist-credentials: false
