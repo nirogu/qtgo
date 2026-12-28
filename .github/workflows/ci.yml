@@ -14,6 +14,8 @@ on:
 permissions:
   contents: read
 
+cache-mode: none
+
 jobs:
   quality:
     name: Clang-Format and Clang-Tidy
