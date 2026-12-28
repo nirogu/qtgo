@@ -22,15 +22,16 @@
   <screenshots>
     <screenshot type="default">
       <caption>Playing Go</caption>
-      <image>https://raw.githubusercontent.com/nirogu/qtgo/v1.1/docs/screenshots/go.jpg</image>
+      <image>https://raw.githubusercontent.com/nirogu/qtgo/v1.2/docs/screenshots/go.jpg</image>
     </screenshot>
     <screenshot>
       <caption>Playing Gomoku</caption>
-      <image>https://raw.githubusercontent.com/nirogu/qtgo/v1.1/docs/screenshots/gomoku.jpg</image>
+      <image>https://raw.githubusercontent.com/nirogu/qtgo/v1.2/docs/screenshots/gomoku.jpg</image>
     </screenshot>
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.2" date="2026-12-27"/>
     <release version="1.1" date="2026-12-26"/>
     <release version="1.0" date="2026-12-26"/>
   </releases>

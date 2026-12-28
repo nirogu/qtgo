@@ -5,7 +5,7 @@ authors:
   given-names: "Nicolas"
   orcid: "https://orcid.org/0009-0002-6026-7041"
 title: "QtGo"
-version: "1.1"
-date-released: 2026-12-26
+version: "1.2"
+date-released: 2026-12-27
 license: "ISC"
 url: "https://github.com/nirogu/qtgo"

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [1.2] — 2026-12-27
+
 ### Added
 
 - Review Go territory and dead stones after scoring. Press `S` to toggle
@@ -35,5 +37,6 @@
 
 Initial release with Go and Gomoku against the computer or a local opponent.
 
+[1.2]: https://github.com/nirogu/qtgo/compare/v1.1...v1.2
 [1.1]: https://github.com/nirogu/qtgo/compare/v1.0...v1.1
 [1.0]: https://github.com/nirogu/qtgo/releases/tag/v1.0
