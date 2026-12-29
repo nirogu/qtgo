@@ -21,7 +21,8 @@ class FakeGnuGo {
       qFatal("Cannot create fake engine directory: %s",
              qPrintable(directory.errorString()));
 
-    // Override one GTP command. An empty reply simulates an unexpected exit.
+    // An empty reply exits normally. "crash" terminates only the fake engine
+    // by signal so QProcess reports a crash instead of a normal exit.
     writeFile("override", command + '\n' + response + '\n', QFile::ReadOwner);
     static const QByteArray script = R"(#!/bin/sh
 printf '%s\n' "$@" > "${0%/*}/args" || exit 1
@@ -33,6 +34,7 @@ while IFS= read -r command; do
   case "$command" in
     "$target")
       [ -n "$reply" ] || exit 0
+      [ "$reply" != crash ] || kill -TERM "$$"
       if [ "$reply" = '= pass' ]; then
         printf '= pa'; sleep 0.05; printf 'ss\n\n'
       else

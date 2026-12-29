@@ -128,7 +128,9 @@ public:
 
   int selectedMove() const { return moves.currentRow(); }
 
-  void gameSaved() { notice.setText("Game saved"); }
+  void gameSaved(bool current) {
+    notice.setText(current ? "Game saved" : "Saved before the latest change");
+  }
 
   // A pending computer reply can arrive while the dialog is open.
   void refresh() {

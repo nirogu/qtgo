@@ -30,9 +30,8 @@ inline bool openSgf(QFile &file) {
   return false;
 }
 
-inline std::optional<SavedGame> loadSgf(QWidget *parent) {
+inline std::optional<SavedGame> loadSgf(QWidget *parent, const QString &path) {
   const QString title = "Load game";
-  const auto path = QFileDialog::getOpenFileName(parent, title, {}, sgfFilter);
   if (path.isEmpty())
     return std::nullopt;
   QFile file(path);
@@ -55,7 +54,8 @@ inline bool writeSgf(QSaveFile &file, const QByteArray &data) {
          file.commit();
 }
 
-inline bool saveSgf(QWidget *parent, const GameRecord &record) {
+inline bool saveSgf(QWidget *parent, const GameRecord &record,
+                    const QString &loadingPath = {}) {
   const QString title = "Save game";
   if (record.history.moveCount() > SavedGame::maxMoves) {
     QMessageBox::warning(parent, title, SavedGame::moveLimitError());
@@ -78,6 +78,12 @@ inline bool saveSgf(QWidget *parent, const GameRecord &record) {
   if (QFileInfo(path).isSymbolicLink()) {
     QMessageBox::warning(parent, title,
                          "Choose a file that is not a symbolic link.");
+    return false;
+  }
+  if (!loadingPath.isEmpty() && QFileInfo(path) == QFileInfo(loadingPath)) {
+    QMessageBox::warning(parent, title,
+                         "This file is being loaded. Save the current game "
+                         "under a different name before loading it.");
     return false;
   }
   QSaveFile file(path);

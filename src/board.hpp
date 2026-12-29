@@ -66,6 +66,12 @@ private:
     auto point = ((pos - origin()) / step()).toPoint();
     return onBoard(point, boardSize) ? point : noPoint;
   }
+  // Preview and keyboard activation must use the same intersection, including
+  // when the mouse is outside the grid or over a coordinate label.
+  QPoint activePoint() const {
+    const auto hovered = intersection(pointer);
+    return !showCursor && hovered != noPoint ? hovered : cursorPoint;
+  }
   void mouseMoveEvent(QMouseEvent *event) override {
     auto previous = intersection(pointer);
     pointer = event->position();
@@ -83,8 +89,10 @@ private:
       return;
     pointer = event->position();
     auto p = intersection(pointer);
-    if (p == noPoint)
+    if (p == noPoint) {
+      update();
       return;
+    }
     showCursor = false;
     cursorPoint = p;
     update();
@@ -96,8 +104,7 @@ private:
   }
   void focusOutEvent(QFocusEvent *) override { update(); }
   void keyPressEvent(QKeyEvent *event) override {
-    auto hovered = intersection(pointer);
-    auto point = !showCursor && hovered != noPoint ? hovered : cursorPoint;
+    auto point = activePoint();
     QPoint delta;
     switch (event->key()) {
     case Qt::Key_Home:
@@ -239,7 +246,7 @@ private:
     }
     if (previewColor == Stone::Empty)
       return;
-    auto point = showCursor && hasFocus() ? cursorPoint : intersection(pointer);
+    auto point = hasFocus() ? activePoint() : intersection(pointer);
     if (point == noPoint)
       return;
     if (current.black.contains(point) || current.white.contains(point)) {

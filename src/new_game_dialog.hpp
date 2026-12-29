@@ -8,14 +8,20 @@
 #include <QFormLayout>
 #include <QLabel>
 #include <QPushButton>
+#include <QScreen>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QSignalBlocker>
 #include <QSpinBox>
 #include <QStandardItemModel>
 #include <QToolButton>
+#include <QVBoxLayout>
 
 class NewGameDialog : public QDialog {
   Settings options;
-  QFormLayout form{this};
+  QScrollArea scroll;
+  QWidget fields;
+  QFormLayout form{&fields};
   QComboBox gameType, players, goSize, gomokuSize, overlines, rules, ko,
       handicap;
   QDoubleSpinBox komi;
@@ -124,12 +130,21 @@ private:
     komi.setValue(options.go.komi());
     level.setValue(options.go.level);
     noResign.setChecked(options.go.neverResign);
-    updateVisibility();
     updateHelp();
+    updateVisibility();
   }
 
   void buildLayout(bool goAvailable) {
-    form.setSizeConstraint(QLayout::SetFixedSize);
+    auto layout = new QVBoxLayout(this);
+    scroll.setFrameShape(QFrame::NoFrame);
+    scroll.setFocusPolicy(Qt::NoFocus);
+    scroll.setWidgetResizable(true);
+    scroll.setWidget(&fields);
+    layout->addWidget(&scroll);
+    layout->addWidget(&resetNotice);
+    layout->addWidget(&buttons);
+    form.setContentsMargins(0, 0, 0, 0);
+    form.setSizeConstraint(QLayout::SetMinAndMaxSize);
     form.addRow("Game", &gameType);
     if (!goAvailable)
       form.addRow(new QLabel("Install GNU Go to enable Go games."));
@@ -149,8 +164,6 @@ private:
     form.addRow(&computerHeading);
     form.addRow("GNU Go level", &level);
     form.addRow(&noResign);
-    form.addRow(&resetNotice);
-    form.addRow(&buttons);
 
     QWidget *previous = &noResign;
     auto row = buttons.layout();
@@ -186,6 +199,7 @@ private:
               options = Settings{};
               showSettings(goAvailable);
               resetNotice.show();
+              fitToScreen();
               buttons.button(QDialogButtonBox::Ok)->setFocus();
             });
   }
@@ -221,6 +235,8 @@ private:
     } else {
       explanation.setText(goExplanation());
     }
+    if (isVisible())
+      fitToScreen();
   }
 
   void updateVisibility() {
@@ -243,6 +259,30 @@ private:
     form.setRowVisible(&computerHeading, computer);
     form.setRowVisible(&level, computer);
     form.setRowVisible(&noResign, computer);
+    fitToScreen();
+  }
+
+  void fitToScreen() {
+    const auto available = screen()->availableGeometry();
+    const auto margins = layout()->contentsMargins();
+    const int width = qMax(form.sizeHint().width(), buttons.sizeHint().width());
+    const int height = form.hasHeightForWidth() ? form.heightForWidth(width)
+                                                : form.sizeHint().height();
+    int extra = margins.top() + margins.bottom() + buttons.sizeHint().height() +
+                layout()->spacing();
+    if (!resetNotice.isHidden())
+      extra += resetNotice.heightForWidth(width) + layout()->spacing();
+    // Reserve room for the window frame. Only the options can scroll.
+    const int limit =
+        qMax(1, available.height() - extra - 2 * fontMetrics().height());
+    const int bar =
+        height > limit ? scroll.verticalScrollBar()->sizeHint().width() : 0;
+    fields.setMinimumHeight(height);
+    resize(width + bar + margins.left() + margins.right(),
+           qMin(height, limit) + extra);
+    if (isVisible() && frameGeometry().bottom() > available.bottom())
+      move(x(), qMax(available.top(),
+                     available.bottom() - frameGeometry().height() + 1));
   }
 
   struct Variant {

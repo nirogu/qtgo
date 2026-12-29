@@ -274,12 +274,13 @@ class SgfReader {
         appendMove(resignMove);
     } else if (scored && !result.isEmpty()) {
       auto score = parseGoScore(result);
-      if (score.code != "?")
+      if (score.code != "?") {
+        score.imported = true;
         replay.result = score;
-      else if (result == "?" && scoreText.startsWith("GNU Go score - ") &&
-               scoreText.size() <= 48 &&
-               std::ranges::all_of(
-                   scoreText, [](QChar c) { return c >= ' ' && c <= '~'; }))
+      } else if (result == "?" && scoreText.startsWith("GNU Go score - ") &&
+                 scoreText.size() <= 48 &&
+                 std::ranges::all_of(
+                     scoreText, [](QChar c) { return c >= ' ' && c <= '~'; }))
         replay.result = {scoreText, "?", true};
       else
         skip("unsupported game result");
@@ -288,8 +289,10 @@ class SgfReader {
       replay.result.code = result;
     else if (!result.isEmpty())
       skip("unsupported game result");
-    if (replay.result.code.isEmpty() && !replay.marks.empty())
+    if (replay.result.code.isEmpty() && !replay.marks.empty()) {
       skip("score marks without a score");
+      replay.marks = {};
+    }
   }
 
   SavedGame parse(const QByteArray &bytes) {

@@ -78,7 +78,7 @@ static void checkSavedGames() {
   game.result = parseGoScore("odd ] score \\");
   const auto imported = read().replay.result;
   assert(imported.text == game.result.text);
-  assert(imported.displayText() == "Saved " + game.result.text);
+  assert(imported.displayText() == "Saved score · " + game.result.text);
 
   settings.game = GameType::Gomoku;
   game = {};
@@ -208,6 +208,13 @@ static void checkImportedScores() {
     assert(game.error.isEmpty() && game.replay.result.code.isEmpty());
     assert(game.skipped.contains("unsupported game result"));
   }
+  // A separate score node after both passes is legal even though another
+  // move would be rejected.
+  const auto scored = SgfReader::read("(;SZ[9]RE[B+1];B[aa];W[];B[];TB[ab])");
+  assert(scored.error.isEmpty() && scored.skipped.isEmpty());
+  assert(scored.replay.moves.size() == 3 && scored.replay.result.code == "B+1");
+  assert(scored.replay.marks.blackTerritory == QList<QPoint>({{0, 1}}));
+
   const auto unscored = SgfReader::read("(;B[];W[]TB[aa])");
   assert(unscored.error.isEmpty() &&
          unscored.skipped.contains("score marks without a score"));
@@ -218,6 +225,33 @@ static void checkImportedScores() {
     assert(game.replay.marks.empty() &&
            game.skipped.contains("unsupported score marks"));
   }
+}
+
+static void checkScoreMarkConsistency() {
+  Position board;
+  board.black = {{0, 0}};
+  board.white = {{1, 1}};
+  ScoreMarks marks{{{0, 1}}, {{1, 0}}, {}};
+  assert(marks.consistentWith(board));
+  marks.dead = {{2, 2}};
+  assert(!marks.consistentWith(board));
+  marks.dead.clear();
+  marks.blackTerritory.append({1, 0});
+  assert(!marks.consistentWith(board));
+  marks.blackTerritory.last() = {0, 0};
+  assert(!marks.consistentWith(board));
+  marks.blackTerritory.last() = {1, 1};
+  assert(!marks.consistentWith(board));
+  marks.dead.append({1, 1});
+  assert(marks.consistentWith(board));
+  marks.blackTerritory.removeLast();
+  // White cannot claim the point occupied by its own dead stone.
+  marks.whiteTerritory.append({1, 1});
+  assert(!marks.consistentWith(board));
+  marks.whiteTerritory.last() = {0, 0};
+  assert(!marks.consistentWith(board));
+  marks.dead.append({0, 0});
+  assert(marks.consistentWith(board));
 }
 
 static void checkSavedPreferences() {
@@ -634,9 +668,9 @@ static void checkRejectedMoves() {
   game.play({0, 15});
   assert(status == "Black to play");
   game.play({0, 0});
-  assert(status == "Occupied - Try another point");
+  assert(status == "Black to play - Occupied");
   game.play({3, 0});
-  assert(status == "More than five - Try another point");
+  assert(status == "Black to play - More than five");
   assert(updates == before && game.turn() == Stone::Black);
   game.play({3, 2});
   assert(updates == before + 1 && status == "White to play");
@@ -749,6 +783,7 @@ int main(int argc, char **argv) {
   checkSavedGames();
   checkSgfImport();
   checkImportedScores();
+  checkScoreMarkConsistency();
   checkSavedPreferences();
   checkGoPreferenceBounds();
   checkInvalidPreferences();

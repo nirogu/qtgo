@@ -79,8 +79,9 @@ public:
     if (game.play(p))
       updateGame();
     else if (game.inside(p) && !game.finished())
-      status(game.at(p) == Stone::Empty ? "More than five - Try another point"
-                                        : "Occupied - Try another point");
+      status(playerName(turn()) + (game.at(p) == Stone::Empty
+                                       ? " to play - More than five"
+                                       : " to play - Occupied"));
   }
 
   const GameHistory &history() const { return record; }

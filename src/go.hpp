@@ -137,14 +137,19 @@ private:
   void finishGame() {
     if (turns.lastMove().kind == Move::Resign)
       return showResult(GameResult::resignation(turn()));
+    // Even a saved game cannot award territory after two opening passes.
+    if (!settings.handicap && turns.moves.size() == 2) {
+      auto score = goResult(settings.komi());
+      score.imported = score.code == pendingReplay.result.code;
+      pendingReplay = {};
+      return showResult(score);
+    }
     // Use the original score once. Passing again after Undo must rescore.
     if (!pendingReplay.result.code.isEmpty()) {
-      record.marks = std::exchange(pendingReplay.marks, {});
+      if (pendingReplay.marks.consistentWith(record.positions.last()))
+        record.marks = std::move(pendingReplay.marks);
       return showResult(std::exchange(pendingReplay.result, {}));
     }
-    // GNU Go can assign territory on an empty board after two opening passes.
-    if (!settings.handicap && turns.moves.size() == 2)
-      return showResult(goResult(settings.komi()));
     if (!setState("Scoring…"))
       return;
     engine.send("final_score", [this](QString score) {
@@ -279,6 +284,7 @@ public:
 
   const GameHistory &history() const { return record; }
   Stone turn() const { return turns.turn(); }
+  bool busy() const { return phase == Phase::Busy; }
   bool scored() const { return phase == Phase::Finished && turns.passed(); }
   bool canUndo() const {
     return (phase == Phase::Ready || phase == Phase::Thinking ||
@@ -307,8 +313,14 @@ public:
   void resign() { sendMove(resignMove); }
 
   void play(QPoint p) {
-    if (onBoard(p, settings.size))
-      sendMove(Move::place(p));
+    if (phase != Phase::Ready || !onBoard(p, settings.size))
+      return;
+    const auto &board = record.positions.last();
+    if (board.black.contains(p) || board.white.contains(p)) {
+      setState(playerName(turn()) + " to play - Occupied", Phase::Ready);
+      return;
+    }
+    sendMove(Move::place(p));
   }
 
   void pass() { sendMove(passMove); }
@@ -347,7 +359,7 @@ public:
       // Startup covers both file restoration and replay after Undo.
       if (startupTimeout.isActive())
         return fail("Cannot restore Go position - Start a new game");
-      setState(playerName(turn()) + " - Illegal move", Phase::Ready);
+      setState(playerName(turn()) + " to play - Illegal move", Phase::Ready);
     };
   }
 };

@@ -38,7 +38,14 @@ class MainWindow : public QWidget {
   QSettings &store;
   QByteArray geometryAtReset;
   Settings settings;
-  QList<Move> savedMoves;
+  struct Snapshot {
+    QList<Move> moves;
+    QString result;
+    ScoreMarks marks;
+    bool operator==(const Snapshot &) const = default;
+  };
+  Snapshot saved;
+  QProgressDialog *waitingForGo = nullptr;
   std::unique_ptr<Go> go = std::make_unique<Go>();
   GomokuGame gomoku;
 
@@ -82,7 +89,7 @@ class MainWindow : public QWidget {
   }
 
   void startGame() {
-    savedMoves.clear();
+    saved = {};
     prepareBoard();
     if (settings.game == GameType::Go) {
       gomoku.stop();
@@ -97,41 +104,68 @@ class MainWindow : public QWidget {
     return settings.game == GameType::Go ? go->history() : gomoku.history();
   }
 
-  bool hasUnsavedMoves() const {
-    return currentHistory().inProgress() &&
-           currentHistory().moves() != savedMoves;
+  Snapshot snapshot() const {
+    const auto &game = currentHistory();
+    return {game.moves(), game.result.code, game.marks};
   }
 
-  bool saveGame() {
+  bool hasUnsavedGame() const {
+    const auto &game = currentHistory();
+    if (!game.inProgress())
+      return false;
+    // A computer opening alone needs no save prompt, even with a handicap.
+    const auto first =
+        game.positions.first().black.empty() ? Stone::Black : Stone::White;
+    if (game.moveCount() == 1 && settings.computer == first &&
+        saved.moves.empty())
+      return false;
+    return snapshot() != saved;
+  }
+
+  bool saveGame(const QString &loadingPath = {}) {
     QWidget *parent = this;
     if (historyDialog)
       parent = historyDialog;
     // Match the snapshot written by saveSgf, even if a reply arrives while
     // the file dialog is open.
-    const auto moves = currentHistory().moves();
-    if (!saveSgf(parent, GameRecord(currentHistory(), settings)))
+    const auto before = snapshot();
+    if (!saveSgf(parent, GameRecord(currentHistory(), settings), loadingPath))
       return false;
-    savedMoves = moves;
+    saved = before;
     if (historyDialog)
-      historyDialog->gameSaved();
+      historyDialog->gameSaved(snapshot() == saved);
     return true;
   }
 
-  bool confirmLeave(const QString &question, const QString &confirmation = {}) {
-    if (!confirmation.isEmpty() && !hasUnsavedMoves() &&
+  bool waitForGo() {
+    if (settings.game != GameType::Go || !go->busy())
+      return true;
+    // Wait for validation, board refresh or scoring before comparing snapshots.
+    QProgressDialog progress("Waiting for GNU Go…", "Cancel", 0, 0, this);
+    waitingForGo = &progress;
+    const auto result = progress.exec();
+    waitingForGo = nullptr;
+    return result == QDialog::Accepted;
+  }
+
+  bool confirmLeave(const QString &question, const QString &confirmation = {},
+                    const QString &loadingPath = {}) {
+    if (!waitForGo())
+      return false;
+    if (!confirmation.isEmpty() && !hasUnsavedGame() &&
         QMessageBox::question(this, "QtGo", confirmation,
                               QMessageBox::Yes | QMessageBox::No,
                               QMessageBox::No) != QMessageBox::Yes)
       return false;
     QString message = question;
-    while (hasUnsavedMoves()) {
+    while (hasUnsavedGame()) {
       const auto answer = QMessageBox::question(
           this, "QtGo", message,
           QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel,
           QMessageBox::Cancel);
       if (answer == QMessageBox::Discard)
         return true;
-      if (answer != QMessageBox::Save || !saveGame())
+      if (answer != QMessageBox::Save || !saveGame(loadingPath) || !waitForGo())
         return false;
       message = "The game changed while you were saving. " + question;
     }
@@ -170,7 +204,10 @@ class MainWindow : public QWidget {
     go->positionChanged = std::bind_front(&Board::setPosition, &board);
     go->status = [this](const QString &message, Go::Phase phase) {
       const bool ready = phase == Go::Phase::Ready;
-      updateFooter(phase == Go::Phase::Finished, go->scored());
+      updateFooter(phase == Go::Phase::Finished || phase == Go::Phase::Stopped,
+                   go->scored());
+      if (waitingForGo && phase != Go::Phase::Busy)
+        waitingForGo->accept();
       history->setEnabled(phase != Go::Phase::Busy);
       // If the engine failed, the last published moves are still safe to save.
       save->setEnabled(
@@ -201,23 +238,29 @@ class MainWindow : public QWidget {
   }
 
   void loadGame() {
-    auto saved = loadSgf(this);
-    if (!saved)
+    const auto path =
+        QFileDialog::getOpenFileName(this, "Load game", {}, sgfFilter);
+    auto loaded = loadSgf(this, path);
+    if (!loaded)
       return;
-    const bool isGo = saved->settings.game == GameType::Go;
+    const bool isGo = loaded->settings.game == GameType::Go;
     if (isGo && !hasGnuGo()) {
       QMessageBox::warning(this, "Load game",
                            "GNU Go is required to load Go games.");
       return;
     }
-    if (!confirmLeave("Save the current game before loading another game?") ||
-        !restoreGame(saved->settings, saved->replay, "Load game"))
+    if (!confirmLeave("Save the current game before loading another game?", {},
+                      path) ||
+        !restoreGame(loaded->settings, loaded->replay, "Load game"))
       return;
-    savedMoves = saved->replay.moves;
-    if (!isGo && !saved->replay.result.code.isEmpty() &&
-        saved->replay.result.code != gomoku.history().result.code)
-      saved->skipped.append("a result that disagrees with the board");
-    showSkipped(saved->skipped);
+    saved = snapshot();
+    if (isGo && !loaded->replay.marks.empty() && go->history().marks.empty() &&
+        !loaded->replay.result.code.isEmpty())
+      loaded->skipped.append("score marks that disagree with the board");
+    if (!loaded->replay.result.code.isEmpty() &&
+        loaded->replay.result.code != saved.result)
+      loaded->skipped.append("a result that disagrees with the board");
+    showSkipped(loaded->skipped);
   }
 
   bool restoreGame(const Settings &options, const GameReplay &replay,
@@ -306,9 +349,25 @@ class MainWindow : public QWidget {
     startGame();
   }
 
+  bool confirmResignation() {
+    if (!hasUnsavedGame())
+      return QMessageBox::question(this, "Resign", "Resign the game?",
+                                   QMessageBox::Yes | QMessageBox::No,
+                                   QMessageBox::No) == QMessageBox::Yes;
+    QMessageBox prompt(
+        QMessageBox::Question, "Resign",
+        "Resign the game? Saving keeps the position before resignation.",
+        QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, this);
+    prompt.button(QMessageBox::Save)->setText("Save and resign");
+    prompt.button(QMessageBox::Discard)->setText("Resign without saving");
+    prompt.setDefaultButton(QMessageBox::Cancel);
+    const auto answer = prompt.exec();
+    return answer == QMessageBox::Discard ||
+           (answer == QMessageBox::Save && saveGame());
+  }
+
   void resignGame() {
-    if (!confirmLeave("Save the current game before resigning?",
-                      "Resign the game?")) {
+    if (!confirmResignation()) {
       board.setFocus();
       return;
     }

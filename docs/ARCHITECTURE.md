@@ -24,7 +24,9 @@ it changes and the geometry on close.
 
 [`NewGameDialog`](../src/new_game_dialog.hpp) edits a copy of the options.
 Restore defaults replaces that copy with a fresh `Settings` and
-previews the reset. On acceptance the window clears the store, hides
+previews the reset. A scroll area keeps the settings separate from the
+reset notice and buttons so keyboard focus can follow fields on small
+screens. On acceptance the window clears the store, hides
 coordinates and saves the selected game options. It records the current
 geometry in memory so closing the window only saves geometry if it
 changed after the reset. Otherwise the next launch uses the defaults.
@@ -47,7 +49,7 @@ It runs `gnugo --version` in a separate process with a two-second timeout
 so the check leaves the current game alone.
 
 The controllers report game state to `MainWindow::updateFooter`, which
-switches between play, a result and Go score review. The result makes
+switches between play, a result and Go score review. A result or engine failure makes
 New game available below the board. Score review also shows rules,
 komi and, when available, the score legend and marks toggle.
 
@@ -73,7 +75,8 @@ ahead of the published history until both stone lists arrive.
 [`Gtp`](../src/gtp.hpp) runs GNU Go through `QProcess`, converts coordinates
 for the Go Text Protocol and handles replies, timeouts and process errors.
 
-During human turns and loading, `Go::applyMove` sends placements and
+During human turns, `Go::play` identifies occupied intersections from the
+published position. For other moves and loading, `Go::applyMove` sends placements and
 passes with `play` and records each move on success. A refresh requests
 `list_stones` for each color so the board reflects captures.
 The controller requests `genmove` on a computer turn
@@ -145,17 +148,20 @@ the same controller replay as loading an SGF file, without writing a file.
 The `Ctrl+S` shortcut in History activates the main window’s **Save**
 action. [`saveSgf`](../src/sgf_dialog.hpp) captures the full `GameRecord`
 before opening the file dialog and writes it with `QSaveFile`.
-`loadSgf` handles file selection, regular-file checks, bounded reading
-and error messages. The window decides whether to replace the current game.
+`MainWindow` retains the selected load path while `loadSgf` checks the
+file type, performs a bounded read and reports errors. A save during
+load cannot overwrite that file.
 
-`MainWindow` remembers the move sequence from the last successful save or
-load. A fresh game clears it. `GameHistory::moves()` supplies the full
-sequence for comparison. Comparing moves also handles Undo, Resume
-and a different continuation of the same length. Before closing, resigning,
-restarting or replacing a game, `confirmLeave` offers to save an unfinished
-game with changed moves. It checks again after saving in case the computer
-replied while the file dialog was open. Discard leaves the saved sequence
-alone so a failed load still protects the current game.
+`MainWindow` remembers the moves, result code and score marks from the
+last successful save or load. A fresh game clears this snapshot.
+Comparing moves handles Undo, Resume and different continuations of the
+same length. Before closing, restarting or replacing a game, `confirmLeave`
+waits for pending Go validation or scoring and offers to save changed
+games still in progress. It skips finished games, empty games and an
+automatic computer opening alone. After saving it checks again for new
+moves if play continues. Discard leaves the snapshot alone so a failed load still protects
+the current game. Resignation has a separate confirmation with an option
+to save the position before resigning.
 
 Standard SGF properties hold the game type, size,
 rules or Gomoku variant, komi, handicap, moves, result and territory.
@@ -186,8 +192,10 @@ cancel while GNU Go checks the moves. Each move refreshes the stones to
 reconstruct captures. Only after a successful replay does the window
 switch controllers.
 A pending computer turn starts after replay unless the game has ended.
-After two passes, Go restores the saved score and marks when available.
-Undo clears them so the next pair of passes scores the new position.
+After two passes, Go labels a restored score and checks imported marks
+against the final position. An opening pair of passes without a handicap
+always uses komi alone and clears all marks. Undo clears the result and
+marks so the next pair of passes scores the new position.
 
 ## Tests
 

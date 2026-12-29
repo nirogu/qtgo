@@ -198,6 +198,49 @@ static void checkRestartWhileThinking() {
          !go.canUndo());
 }
 
+static void checkRestartFromStatus() {
+  // A status callback can replace the game while an operation is starting.
+  // The interrupted operation must never send a command to the new engine.
+  for (const QString &interrupt :
+       {QString("Starting GNU Go…"), QString("White…"), QString("Undoing…"),
+        QString("Scoring…")}) {
+    QEventLoop loop;
+    Go go;
+    bool restarted = false;
+    go.positionChanged = [](Position) {};
+    go.status = [&](const QString &message, Go::Phase phase) {
+      if (!restarted && message == interrupt) {
+        restarted = true;
+        go.start(GoSettings{.size = 9}, Stone::Empty);
+      } else if (phase == Go::Phase::Ready) {
+        loop.quit();
+      } else {
+        assert(phase == Go::Phase::Busy);
+      }
+    };
+    go.start(GoSettings{.size = 9, .handicap = 2}, Stone::Empty);
+    waitForReply(loop);
+    if (!restarted) {
+      go.pass();
+      waitForReply(loop);
+    }
+    if (!restarted) {
+      if (interrupt == "Undoing…")
+        go.undo();
+      else
+        go.pass();
+      waitForReply(loop);
+    }
+    assert(restarted && go.turn() == Stone::Black && !go.canUndo());
+    assert(go.history().moveCount() == 0 &&
+           go.history().positions.first().black.empty());
+    go.play({4, 4});
+    waitForReply(loop);
+    assert(go.history().moveCount() == 1 && go.turn() == Stone::White);
+    assert(go.history().positions.last().black == QList<QPoint>({{4, 4}}));
+  }
+}
+
 static void checkScoringAndUndo() {
   QEventLoop loop;
   Go go;
@@ -225,13 +268,16 @@ static void checkScoringAndUndo() {
   go.play({4, 0});
   waitForReply(loop);
   go.play({4, 0});
-  waitForReply(loop);
+  assert(status == "White to play - Occupied");
   assert(currentPhase == Go::Phase::Ready && go.turn() == Stone::White &&
          stones == 1);
   go.play({5, 0});
   waitForReply(loop);
   assert(currentPhase == Go::Phase::Ready && go.turn() == Stone::Black &&
          stones == 2);
+  go.play({5, 0});
+  assert(status == "Black to play - Occupied" && stones == 2);
+  assert(go.turn() == Stone::Black && go.history().moveCount() == 2);
   // Fill columns E and F. Black surrounds 36 points and White surrounds 27.
   for (int y = 1; y < settings.size; ++y) {
     go.play({4, y});
@@ -572,13 +618,54 @@ static void checkRestoredScore() {
   };
   go.start(saved.settings.go, saved.settings.computer, saved.replay);
   waitForReply(loop);
-  assert(go.history().result.code == "B+2.5" && !go.history().marks.empty());
+  assert(go.history().result.code == "W+6.5" && go.history().marks.empty());
+  assert(!go.history().result.imported);
   go.undo();
   waitForReply(loop);
   assert(go.history().result.code.isEmpty() && go.history().marks.empty());
   go.pass();
   waitForReply(loop);
   assert(go.history().result.code == "W+6.5" && go.history().marks.empty());
+}
+
+static void checkEngineRecovery() {
+  QEventLoop loop;
+  Gtp engine;
+  QStringList errors;
+  engine.error = [&](const QString &message) {
+    errors.append(message);
+    loop.quit();
+  };
+
+  // Output without a pending command must not leak into the next session.
+  engine.started = [] {};
+  engine.start({"--version"});
+  waitForReply(loop);
+  assert(!engine.isActive() && errors.size() == 1);
+  assert(errors.last().startsWith("GNU Go stopped"));
+
+  engine.started = [&] {
+    engine.send("clear_board",
+                [](QString) { qFatal("Unexpected reply after crash"); });
+  };
+  {
+    FakeGnuGo crash("clear_board", "crash");
+    engine.start({"--mode", "gtp"});
+    waitForReply(loop);
+    assert(!engine.isActive() && errors.size() == 2);
+    assert(errors.last().startsWith("GNU Go error"));
+  }
+
+  QString name;
+  engine.started = [&] {
+    engine.send("name", [&](QString reply) {
+      name = std::move(reply);
+      loop.quit();
+    });
+  };
+  engine.start({"--mode", "gtp"});
+  waitForReply(loop);
+  assert(engine.isActive() && name == "GNU Go" && errors.size() == 2);
 }
 
 static void checkResponseTimeout() {
@@ -708,9 +795,11 @@ int main(int argc, char **argv) {
   }
   checkUndoDuringRefresh();
   checkRejectedReplay();
+  checkEngineRecovery();
   checkResponseTimeout();
   checkOpeningScores();
   checkRestartWhileThinking();
+  checkRestartFromStatus();
   checkScoringAndUndo();
   checkCaptureAndKo();
   checkRestoredHandicap();

@@ -44,9 +44,11 @@ struct Position {
 
 struct GameResult {
   QString text, code;
-  bool importedText = false;
+  bool imported = false;
 
-  QString displayText() const { return importedText ? "Saved " + text : text; }
+  QString displayText() const {
+    return imported ? "Saved score · " + text : text;
+  }
 
   static GameResult resignation(Stone winner) {
     return {playerName(winner) + " wins by resignation",
@@ -78,6 +80,23 @@ inline GameResult parseGoScore(const QString &score) {
 
 struct ScoreMarks {
   QList<QPoint> blackTerritory, whiteTerritory, dead;
+
+  bool operator==(const ScoreMarks &) const = default;
+
+  bool consistentWith(const Position &board) const {
+    for (const auto point : dead)
+      if (!board.black.contains(point) && !board.white.contains(point))
+        return false;
+    for (const auto point : blackTerritory)
+      if (whiteTerritory.contains(point) || board.black.contains(point) ||
+          (board.white.contains(point) && !dead.contains(point)))
+        return false;
+    for (const auto point : whiteTerritory)
+      if (board.white.contains(point) ||
+          (board.black.contains(point) && !dead.contains(point)))
+        return false;
+    return true;
+  }
 
   bool empty() const {
     return blackTerritory.empty() && whiteTerritory.empty() && dead.empty();
