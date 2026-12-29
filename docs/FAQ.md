@@ -48,7 +48,7 @@ overlines**. Choose the variant in **New game**.
 Against the computer, Undo takes back your last move and the computer's
 reply, if it has played one. With two human players, Undo takes back
 one move. The computer’s opening move stays on the board.
-Resignation is final in both games.
+Resignation disables Undo in both games.
 
 ## How do I finish a Go game and see the score?
 
@@ -72,8 +72,18 @@ your pass and the computer’s reply if it passed second.
 
 Open **History** (`Ctrl+H`) and select any move, including a pass.
 **First** shows the opening setup. **Last** shows the latest position.
-Close the dialog to return to the game. Play always continues from the
-latest position when the game is still in progress.
+Close the dialog to return to the latest position.
+
+## Can I try a different move in a finished game?
+
+Yes. Open **History** and select the position just before the move you
+want to change. For example, to replace move 12, select move 11. Choose
+**First** to change the opening move. If you want to keep the original
+game, press `Ctrl+S` before continuing.
+
+Choose **Resume from here** and confirm. QtGo discards the later moves
+and the result, including a resignation. If it's the computer's turn,
+it plays automatically. You can also do this during a game.
 
 ## How do I continue a game later?
 

@@ -99,14 +99,22 @@ class MainWindow : public QWidget {
     return settings.game == GameType::Go ? go->history() : gomoku.history();
   }
 
-  void showHistory() {
+  int reviewHistory() {
     HistoryDialog dialog(this, currentHistory(), settings);
     QShortcut saveShortcut(QKeySequence::Save, &dialog, &save,
                            &QAbstractButton::click);
     saveShortcut.setAutoRepeat(false);
     historyDialog = &dialog;
-    dialog.exec();
+    const auto result = dialog.exec();
     historyDialog = nullptr;
+    return result == QDialog::Accepted ? dialog.selectedMove() : -1;
+  }
+
+  void showHistory() {
+    const int move = reviewHistory();
+    if (move >= 0)
+      restoreGame(settings, currentHistory().replayThrough(move),
+                  "Resume from here");
     board.setFocus();
   }
 
@@ -163,23 +171,10 @@ class MainWindow : public QWidget {
                            "GNU Go is required to load Go games.");
       return;
     }
-    if (!confirmLoad())
+    if (!confirmLoad() ||
+        !restoreGame(saved.settings, saved.replay, "Load game"))
       return;
-    if (isGo)
-      return loadGo(saved);
-    if (!gomoku.restore(saved.settings.gomoku, saved.settings.computer,
-                        saved.replay.moves, saved.replay.resigned())) {
-      QMessageBox::warning(this, "Load game",
-                           "Invalid Gomoku move or resignation.");
-      return;
-    }
-    go->stop();
-    settings.game = GameType::Gomoku;
-    settings.computer = saved.settings.computer;
-    settings.gomoku = saved.settings.gomoku;
-    prepareBoard();
-    gomoku.resume();
-    if (!saved.replay.result.code.isEmpty() &&
+    if (!isGo && !saved.replay.result.code.isEmpty() &&
         saved.replay.result.code != gomoku.history().result.code)
       saved.skipped.append("a result that disagrees with the board");
     showSkipped(saved.skipped);
@@ -199,11 +194,30 @@ class MainWindow : public QWidget {
                                  QMessageBox::No) == QMessageBox::Yes;
   }
 
-  void loadGo(const SavedGame &saved) {
+  bool restoreGame(const Settings &options, const GameReplay &replay,
+                   const QString &title) {
+    if (options.game == GameType::Go)
+      return restoreGo(options, replay, title);
+    if (!gomoku.restore(options.gomoku, options.computer, replay.moves,
+                        replay.resigned())) {
+      QMessageBox::warning(this, title, "Invalid Gomoku move or resignation.");
+      return false;
+    }
+    go->stop();
+    settings.game = GameType::Gomoku;
+    settings.computer = options.computer;
+    settings.gomoku = options.gomoku;
+    prepareBoard();
+    gomoku.resume();
+    return true;
+  }
+
+  bool restoreGo(const Settings &options, const GameReplay &replay,
+                 const QString &title) {
     // Keep the current controller alive until GNU Go accepts the whole game.
     auto restored = std::make_unique<Go>();
     QProgressDialog progress("Restoring Go moves…", "Cancel", 0, 0, this);
-    progress.setWindowTitle("Load game");
+    progress.setWindowTitle(title);
     QString statusText;
     Go::Phase phase = Go::Phase::Busy;
     restored->positionChanged = [](Position) {};
@@ -215,27 +229,27 @@ class MainWindow : public QWidget {
       progress.accept();
     };
     QTimer::singleShot(0, &progress, [&] {
-      restored->start(saved.settings.go, saved.settings.computer, saved.replay);
+      restored->start(options.go, options.computer, replay);
     });
     if (progress.exec() != QDialog::Accepted)
-      return;
+      return false;
     if (phase == Go::Phase::Finished &&
         restored->history().result.code.isEmpty()) {
-      QMessageBox::warning(this, "Load game",
+      QMessageBox::warning(this, title,
                            "GNU Go could not restore this game.\n" +
                                statusText.section(" - ", 0, 0));
-      return;
+      return false;
     }
     gomoku.stop();
     go = std::move(restored);
     connectGo();
     settings.game = GameType::Go;
-    settings.computer = saved.settings.computer;
-    settings.go = saved.settings.go;
+    settings.computer = options.computer;
+    settings.go = options.go;
     prepareBoard();
     board.setPosition(go->history().positions.last());
     go->status(statusText, phase);
-    showSkipped(saved.skipped);
+    return true;
   }
 
   void newGame() {

@@ -28,6 +28,10 @@ gets in your way, [report it or ask for help](#reporting-accessibility-issues).
    move number, color and coordinate or pass. Press `Ctrl+C` to copy
    the full record or `Ctrl+S` to save it as SGF. Saving keeps your place
    in the list. Press `Esc` to return to the board.
+7. To continue from an earlier position, select it in the list, tab to
+   **Resume from here** and press `Space`. **No** is the default and
+   keeps History open. Choose **Yes** to discard later moves and any
+   result. Focus returns to the board.
 
 See the [shortcut list](../README.md#keyboard-shortcuts) and
 [screen reader limitations](#known-limitations).

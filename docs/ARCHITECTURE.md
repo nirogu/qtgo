@@ -104,6 +104,12 @@ formats the full history as plain text or [SGF FF[4]](https://www.red-bean.com/s
 Go handicap stones are setup points. Passes use empty move values as
 specified by the [SGF Go rules](https://www.red-bean.com/sgf/go.html).
 
+**Resume from here** asks for confirmation on an earlier position.
+After the dialog closes, `GameHistory::replayThrough` collects the opening
+handicap and each move through the selected one, including passes. It
+leaves the result and score marks empty. `MainWindow::restoreGame` uses
+the same controller replay as loading an SGF file, without writing a file.
+
 ## Saving and loading
 
 The `Ctrl+S` shortcut in History activates the main window’s **Save**
@@ -128,11 +134,12 @@ Only `QC` selects the computer player. Without it, both players are human.
 Player names and comments never change the game settings. Loading leaves
 startup preferences alone.
 
-Each controller then checks legality and rebuilds the history. Gomoku
-replays into a temporary board before replacing its state. For Go the
-window starts a separate controller and lets the player cancel while
-GNU Go checks the moves. Each move refreshes the stones to reconstruct
-captures. Only after a successful replay does the window switch controllers.
+For both Load and Resume, the controller checks legality and rebuilds
+the history. Gomoku replays into a temporary board before replacing its
+state. For Go, the window starts a separate controller and lets the player
+cancel while GNU Go checks the moves. Each move refreshes the stones to
+reconstruct captures. Only after a successful replay does the window
+switch controllers.
 A pending computer turn starts after replay unless the game has ended.
 After two passes, Go restores the saved score and marks when available.
 Undo clears them so the next pair of passes scores the new position.

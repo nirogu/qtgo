@@ -131,6 +131,19 @@ Use First, Previous, Next or Last to navigate.
 The starting position includes any handicap stones.
 Close the dialog to return to the game.
 .PP
+To continue from an earlier position, select a move or the starting position
+and choose
+.BR "Resume from here" .
+Choose
+.B Yes
+to keep the selected position and discard all later moves and any result.
+Choose
+.B No
+(the default) to stay in move history.
+The rules, players and handicap stay the same.
+If the computer is next, it plays automatically.
+Press Ctrl+S before resuming to keep a copy of the original game.
+.PP
 .B Copy moves
 copies the settings, numbered moves, passes and any result as plain text.
 Press Ctrl+S to save the full game as SGF and keep your place in the list.
@@ -166,7 +179,7 @@ After scoring a Go game, undo and resume play.
 .TP
 .B Ctrl+R
 Ask to resign.
-A confirmed resignation cannot be undone.
+Confirming ends the game and disables Undo.
 .TP
 .B Ctrl+H
 Open move history.
@@ -202,7 +215,8 @@ Cancel a dialog.
 .B PATH
 QtGo searches for
 .B gnugo
-at startup, when you open the new game dialog and when you load a Go game.
+at startup, when you open the new game dialog and when you load,
+restart or resume a Go game from history.
 After installing GNU Go, reopen the dialog to enable Go.
 .SH FILES
 .TP

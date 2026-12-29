@@ -110,7 +110,7 @@ to keep the game.
 
 **Undo** takes back one move in local play or your last move and any
 computer reply. In either game, choose **Resign** on your turn to
-concede. Once you confirm, you can’t undo the resignation.
+concede. Confirmation ends the game and disables **Undo**.
 
 ![New game screen](docs/screenshots/new-game.jpg)
 
@@ -124,13 +124,19 @@ and tells you about skipped information such as comments and side
 variations. Save to a new file to keep the original intact. See [SGF
 support](docs/SUPPORT.md#why-wont-my-game-load) for limitations.
 
-### Review and share a game
+### Review, resume and share a game
 
 Open **History** during play or after the game ends. Select a move to
 see the board just after it, or choose **First** to see the
 starting position, including any handicap stones. Use **Previous** and
 **Next** to step through moves and **Last** to jump to the latest one.
 Close the dialog to return to the game.
+
+To try a different continuation, select an earlier move or **Start** in
+the list, then choose **Resume from here**. **Yes** keeps the selected
+position and discards all later moves and any result. **No** (the default)
+keeps the full game open in History. The rules, players and handicap stay
+the same. If the computer is next, it plays automatically.
 
 **Copy moves** puts the settings, numbered moves, passes and any result
 on the clipboard as plain text. Copying or saving includes the full game,

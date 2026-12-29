@@ -7,6 +7,7 @@
 #include <QDialog>
 #include <QLabel>
 #include <QListWidget>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QVBoxLayout>
 
@@ -17,9 +18,11 @@ class HistoryDialog : public QDialog {
   QListWidget moves;
   QLabel progress, result, notice;
   QPushButton first{"First"}, previous{"Previous"}, next{"Next"}, last{"Last"};
-  QPushButton copy{"Copy moves"}, closeButton{"Close"};
+  QPushButton copy{"Copy moves"}, resume{"Resume from here"},
+      closeButton{"Close"};
 
   void selectMove(int row) {
+    resume.setEnabled(row >= 0 && row < moves.count() - 1);
     if (row < 0)
       return;
     board.setPosition(history.positions.at(row));
@@ -28,6 +31,19 @@ class HistoryDialog : public QDialog {
     previous.setEnabled(row > 0);
     next.setEnabled(row < moves.count() - 1);
     last.setEnabled(next.isEnabled());
+  }
+
+  void confirmResume() {
+    const auto question =
+        selectedMove() == 0
+            ? QString("Resume from the starting position?")
+            : QString("Resume from move %1?").arg(selectedMove());
+    if (QMessageBox::question(
+            this, "Resume from here",
+            question + " All later moves and any result will be discarded.",
+            QMessageBox::Yes | QMessageBox::No,
+            QMessageBox::No) == QMessageBox::Yes)
+      accept();
   }
 
   void copyMoves() {
@@ -79,7 +95,9 @@ public:
     layout->addLayout(navigation);
     auto actions = new QHBoxLayout;
     actions->addWidget(&notice, 1);
-    for (auto button : {&copy, &closeButton})
+    resume.setAccessibleDescription(
+        "Resume play at the selected position and discard all later moves.");
+    for (auto button : {&copy, &resume, &closeButton})
       actions->addWidget(button);
     layout->addLayout(actions);
     connect(&moves, &QListWidget::currentRowChanged, this,
@@ -93,11 +111,15 @@ public:
     connect(&last, &QPushButton::clicked, this,
             [this] { moves.setCurrentRow(moves.count() - 1); });
     connect(&copy, &QPushButton::clicked, this, &HistoryDialog::copyMoves);
-    connect(&closeButton, &QPushButton::clicked, this, &QDialog::accept);
+    connect(&resume, &QPushButton::clicked, this,
+            &HistoryDialog::confirmResume);
+    connect(&closeButton, &QPushButton::clicked, this, &QDialog::reject);
     bindShortcut(copy, QKeySequence::Copy, "Copy the full game and settings");
     refresh();
     moves.setFocus();
   }
+
+  int selectedMove() const { return moves.currentRow(); }
 
   void gameSaved() { notice.setText("Game saved"); }
 

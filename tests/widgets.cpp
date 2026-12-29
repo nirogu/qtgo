@@ -523,12 +523,84 @@ struct WindowTest {
       dialog->activateWindow();
       QApplication::processEvents();
       check(*dialog, *list);
-      dialog->reject();
+      if (dialog->isVisible())
+        dialog->reject();
     });
     press(Qt::CTRL | Qt::Key_H);
     window.activateWindow();
     QApplication::processEvents();
     assert(opened && window.focusWidget() == board);
+  }
+
+  void resumeFrom(int move,
+                  QMessageBox::StandardButton answer = QMessageBox::Yes) {
+    reviewGame([=](QDialog &dialog, QListWidget &list) {
+      list.setCurrentRow(move);
+      // Reach the action from the list using only the keyboard.
+      QPushButton *button = nullptr;
+      do {
+        QKeyEvent tab(QEvent::KeyPress, Qt::Key_Tab, Qt::NoModifier);
+        QApplication::sendEvent(dialog.focusWidget(), &tab);
+        assert(dialog.focusWidget() != &list);
+        button = qobject_cast<QPushButton *>(dialog.focusWidget());
+      } while (!button || button->text() != "Resume from here");
+
+      QTimer::singleShot(0, [=] {
+        auto box =
+            qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+        assert(box && box->defaultButton() == box->button(QMessageBox::No));
+        assert(box->text().contains(move ? QString("move %1?").arg(move)
+                                         : QString("starting position?")));
+        box->button(answer)->click();
+      });
+      for (auto type : {QEvent::KeyPress, QEvent::KeyRelease}) {
+        QKeyEvent space(type, Qt::Key_Space, Qt::NoModifier);
+        QApplication::sendEvent(button, &space);
+      }
+      assert(dialog.isVisible() == (answer == QMessageBox::No));
+      assert(list.currentRow() == move);
+    });
+  }
+
+  void checkResumeFromHistory() {
+    newGame({"Gomoku", "Two players", "19", "Freestyle"});
+    play();
+    boardKey(Qt::Key_Right);
+    play();
+    confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Yes);
+    resumeFrom(1, QMessageBox::No);
+    assert(status->text() == "Black resigned");
+    resumeFrom(1);
+    assert(status->text() == "White to play");
+    play();
+    assert(status->text().contains("Occupied"));
+    boardKey(Qt::Key_Left);
+    play();
+    reviewGame([&](QDialog &, QListWidget &list) {
+      assert(list.count() == 3);
+      press(QKeySequence::Copy);
+      assert(QApplication::clipboard()->text() ==
+             "Gomoku · 19×19 · Freestyle\nTwo players\n"
+             "1. Black K10\n2. White J10\n");
+    });
+    press(QKeySequence::Undo);
+    assert(status->text() == "White to play");
+    resumeFrom(0);
+    assert(status->text() == "Black to play");
+    reviewGame([](QDialog &, QListWidget &list) { assert(list.count() == 1); });
+
+    newGame({"One player, Black", "15"});
+    play();
+    waitForStatus("Black to play");
+    resumeFrom(1);
+    waitForStatus("Black to play");
+    reviewGame([](QDialog &, QListWidget &list) { assert(list.count() == 3); });
+    press(QKeySequence::Undo);
+    play();
+    assert(status->text().contains("Thinking"));
+    resumeFrom(0);
+    waitPastReplyDelay();
+    reviewGame([](QDialog &, QListWidget &list) { assert(list.count() == 1); });
   }
 
   void checkHistory() {
@@ -560,7 +632,9 @@ struct WindowTest {
       assert(view && !view->isEnabled());
       const auto final = view->grab().toImage();
       assert(!button("Next")->isEnabled() && !button("Last")->isEnabled());
+      assert(!button("Resume from here")->isEnabled());
       key(Qt::Key_Up);
+      assert(button("Resume from here")->isEnabled());
       assert(list.currentRow() == 1 && view->grab().toImage() != final);
       key(Qt::Key_Home);
       assert(list.currentRow() == 0 && !button("First")->isEnabled());
@@ -568,6 +642,7 @@ struct WindowTest {
       key(Qt::Key_Down);
       assert(list.currentRow() == 1);
       key(Qt::Key_End);
+      assert(!button("Resume from here")->isEnabled());
       assert(list.currentRow() == 2 && view->grab().toImage() == final);
       button("Previous")->click();
       assert(list.currentRow() == 1);
@@ -582,6 +657,7 @@ struct WindowTest {
       assert(
           QApplication::clipboard()->text() ==
           "Gomoku · 15×15 · Standard\nTwo players\n1. Black H8\n2. White J8\n");
+      button("Close")->click();
     });
     assert(status->text() == "Black to play");
     press(QKeySequence::Undo);
@@ -821,6 +897,17 @@ struct WindowTest {
     confirm(restart, QMessageBox::No);
     assert(status->text() == "Black wins by 3.5 points");
     assert(marks->isChecked() && board->grab().toImage() == marked);
+    resumeFrom(19);
+    assert(status->text() == "White to play - Opponent passed");
+    assert(marks->isHidden() && !marks->isChecked() &&
+           button->text() == "Undo");
+    reviewGame([](QDialog &, QListWidget &list) {
+      assert(list.count() == 20 &&
+             list.currentItem()->text() == "19. Black Pass");
+    });
+    press(Qt::Key_P);
+    waitForStatus("Black wins by 2.5 points");
+    assert(marks->isChecked());
     confirm(restart, QMessageBox::Yes);
     waitForStatus("Black to play");
     assert(marks->isHidden() && !marks->isChecked());
@@ -836,6 +923,21 @@ struct WindowTest {
       ScopedPath missing("/nonexistent");
       coordinates->setFocus();
       confirm(restart, QMessageBox::Ok);
+      // Starting a replacement engine can fail while the original still works.
+      QTimer warning;
+      QObject::connect(&warning, &QTimer::timeout, [&] {
+        auto box =
+            qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+        if (box && box->icon() == QMessageBox::Warning) {
+          assert(box->windowTitle() == "Resume from here");
+          assert(box->text().contains("could not restore"));
+          warning.stop();
+          box->accept();
+        }
+      });
+      warning.start(5);
+      resumeFrom(0);
+      assert(!warning.isActive());
     }
     assert(window.focusWidget() == board && status->text() == "White to play");
     press(QKeySequence::Undo);
@@ -928,6 +1030,7 @@ struct WindowTest {
     }
     checkGomokuActions();
     checkHistory();
+    checkResumeFromHistory();
   }
 };
 

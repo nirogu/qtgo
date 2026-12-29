@@ -490,6 +490,13 @@ static void checkCaptureAndKo() {
   assert(snapshots.size() == 10 && snapshots.first().black.empty());
   assert(snapshots.at(8).white.contains(gtp::point(9, "B8")));
   assert(!snapshots.last().white.contains(gtp::point(9, "B8")));
+  // Resume just after the capture. The later move no longer lifts ko.
+  play("J2");
+  assert(snapshots.size() == 11);
+  go.start(settings.go, settings.computer, go.history().replayThrough(9));
+  waitForReply(loop);
+  play("B8");
+  assert(status.contains("Illegal") && snapshots.size() == 10);
   go.undo();
   waitForReply(loop);
   assert(board.black == before.black && board.white == before.white);
@@ -517,6 +524,11 @@ static void checkRestoredHandicap() {
   go.undo();
   waitForReply(loop);
   assert(history.positions.size() == 2 && !go.canUndo());
+
+  go.start(options, Stone::Empty, history.replayThrough(0));
+  waitForReply(loop);
+  assert(go.turn() == Stone::White && history.positions.size() == 1);
+  assert(history.positions.first().black.size() == 2);
 
   go.status = [&](QString, Go::Phase phase) {
     assert(phase != Go::Phase::Thinking);

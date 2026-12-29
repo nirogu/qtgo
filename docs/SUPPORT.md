@@ -38,6 +38,17 @@ QtGo saves and loads games with up to 1,000 moves, including passes.
 When loading, it also limits files to 1 MiB and 128 levels of variation
 nesting.
 
+## Why can't I resume from History?
+
+**Resume from here** is available only when you select a position before
+the latest move. Choose **Previous** to step back or **First** to select
+the starting position. If the game has no moves, there is no earlier
+position.
+
+For Go, QtGo starts a new GNU Go process to replay the moves. If you
+cancel or the replay fails, QtGo keeps the current game. If the engine
+won't start, [check your GNU Go installation](#why-is-go-disabled).
+
 ## How do I reset all preferences?
 
 Open **New game** (`Ctrl+N`) and choose **Restore defaults**. Review

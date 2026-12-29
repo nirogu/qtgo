@@ -85,6 +85,16 @@ struct GameHistory {
   GameResult result;
   ScoreMarks marks;
 
+  GameReplay replayThrough(int move) const {
+    Q_ASSERT(move >= 0 && move < positions.size());
+    // Only the opening setup and moves belong to the new line of play.
+    GameReplay replay;
+    replay.handicap = positions.first().black;
+    for (int i = 1; i <= move; ++i)
+      replay.moves.append(positions.at(i).lastMove);
+    return replay;
+  }
+
   void update(qsizetype moveCount, const Position &position) {
     // Undo and engine replay replace the tail at the restored move number.
     Q_ASSERT(moveCount <= positions.size());

@@ -326,6 +326,16 @@ static void checkGameRecords() {
                          "QK[positional]QL[5]QN[1]PW[GNU Go]KM[-1.5]"
                          "HA[2]PL[W]AB[gc][cg]RE[B+12.5];W[ia];B[];W[])\n");
 
+  game.marks.blackTerritory.append({0, 0});
+  const auto opening = game.replayThrough(0);
+  assert(opening.moves.empty() &&
+         opening.handicap == game.positions.first().black);
+  const auto replay = game.replayThrough(2);
+  assert(replay.handicap == opening.handicap);
+  assert(replay.moves == QList<QPoint>({{8, 0}, noPoint}));
+  assert(replay.result.code.isEmpty() && replay.marks.empty());
+  assert(record.moveCount() == 3 && !game.marks.empty());
+
   game = {};
   settings.go.handicap = 0;
   settings.computer = Stone::Empty;
