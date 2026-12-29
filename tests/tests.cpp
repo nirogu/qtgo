@@ -79,7 +79,9 @@ static void checkSavedGames() {
          scored.replay.marks.whiteTerritory == game.marks.whiteTerritory &&
          scored.replay.marks.dead == game.marks.dead);
   game.result = parseGoScore("odd ] score \\");
-  assert(read().replay.result.text == game.result.text);
+  const auto imported = read().replay.result;
+  assert(imported.text == game.result.text);
+  assert(imported.displayText() == "Saved " + game.result.text);
 
   settings.game = GameType::Gomoku;
   game = {};
@@ -112,7 +114,7 @@ static void checkSgfImport() {
   auto annotated = SgfReader::read(R"( ( ; FF[4] GM[1] SZ[9] PB[Alice]
       ; B[da]C[ A \] (;W[ee\]) ] TR[aa][bb]
       (;W[ba]XX[unknown](;B[aa])(;B[bb]))
-      (;W[zz]) )
+      (;W[zz](;B[aa])(;B[bb])) )
       (;GM[2]) )");
   assert(annotated.error.isEmpty() && annotated.skipped.size() == 4);
   assert(annotated.replay.moves ==
@@ -122,12 +124,20 @@ static void checkSgfImport() {
       SgfReader::read("(;GM[1]QC[?]QL[20]QN[yes]RE[W+T]GC[notes];B[aa])");
   assert(optional.error.isEmpty() && optional.skipped.size() == 5);
   assert(optional.settings.go.level == 5 && !optional.settings.go.neverResign);
+  for (auto input : {"(;PB[GNU Go]QL[bad])", "(;PW[Alice]QL[-1])"}) {
+    const auto game = SgfReader::read(input);
+    assert(game.error.isEmpty() && game.settings.computer == Stone::Empty &&
+           game.settings.go.level == 5);
+    assert(game.skipped.contains("player names") &&
+           game.skipped.contains("invalid GNU Go level"));
+  }
 
   for (const auto bad : {"",
                          "bad data",
                          "()",
                          "(;B[aa]",
                          "(;B[aa])junk",
+                         "(;C)",
                          "(;C[unclosed)",
                          "(;C[end\\",
                          "(;SZ[9]SZ[13])",
@@ -143,6 +153,8 @@ static void checkSgfImport() {
                          "(;KM[0.25])",
                          "(;KM[bad])",
                          "(;QK[other])",
+                         "(;HA[bad])",
+                         "(;HA[1]AB[aa])",
                          "(;HA[2]AB[aa])",
                          "(;HA[2]AB[aa][aa])",
                          "(;AW[aa])",
@@ -158,6 +170,10 @@ static void checkSgfImport() {
     assert(!SgfReader::read(bad).error.isEmpty());
   const QByteArray tooLarge(SavedGame::maxBytes + 1, ' ');
   assert(!SgfReader::read(tooLarge).error.isEmpty());
+  // The root is at depth zero.
+  const auto nested = QByteArray("(;").repeated(129) + QByteArray(129, ')');
+  assert(SgfReader::read(nested).error.isEmpty());
+  assert(!SgfReader::read("(;" + nested + ")").error.isEmpty());
 
   // With ko disabled, repeat a corner capture up to the move limit.
   QByteArray game = "(;QK[disabled];B[bb];W[ab];B[ca];W[ba]";
@@ -177,6 +193,31 @@ static void checkSgfImport() {
   const auto partial = SgfReader::read("(;SZ[9]RE[Void];B[];W[]TB[zz])");
   assert(partial.error.isEmpty() && partial.skipped.size() == 2);
   assert(partial.replay.result.code.isEmpty() && partial.replay.marks.empty());
+}
+
+static void checkImportedScores() {
+  const auto limit = QByteArray("GNU Go score - ").leftJustified(48, 'x');
+  auto read = [](const QByteArray &text) {
+    return SgfReader::read("(;RE[?];B[];W[]QS[" + text + "])");
+  };
+  assert(read(limit).replay.result.text == limit);
+  for (const auto &text : {limit + 'x', QByteArray("untrusted"),
+                           QByteArray("GNU Go score - one\ntwo"),
+                           QByteArray("GNU Go score - café")}) {
+    const auto game = read(text);
+    assert(game.error.isEmpty() && game.replay.result.code.isEmpty());
+    assert(game.skipped.contains("unsupported game result"));
+  }
+  const auto unscored = SgfReader::read("(;B[];W[]TB[aa])");
+  assert(unscored.error.isEmpty() &&
+         unscored.skipped.contains("score marks without a score"));
+  for (auto input :
+       {"(;RE[0];B[];W[]TB[aa]TW[zz])", "(;RE[0];B[];W[]TB[aa]TW[bb]QD[zz])"}) {
+    const auto game = SgfReader::read(input);
+    assert(game.error.isEmpty() && game.replay.result.code == "0");
+    assert(game.replay.marks.empty() &&
+           game.skipped.contains("unsupported score marks"));
+  }
 }
 
 static void checkSavedPreferences() {
@@ -587,6 +628,7 @@ int main() {
   checkSettings();
   checkSavedGames();
   checkSgfImport();
+  checkImportedScores();
   checkSavedPreferences();
   checkGoPreferenceBounds();
   checkInvalidPreferences();

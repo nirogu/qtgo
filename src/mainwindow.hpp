@@ -151,9 +151,9 @@ class MainWindow : public QWidget {
     if (path.isEmpty())
       return;
     QFile file(path);
-    if (!file.open(QIODevice::ReadOnly)) {
+    if (!openSgf(file)) {
       QMessageBox::warning(this, "Load game",
-                           "Could not open the game.\n" + file.errorString());
+                           "Choose a readable, regular SGF file.");
       return;
     }
     auto saved = SgfReader::read(file.read(SavedGame::maxBytes + 1));

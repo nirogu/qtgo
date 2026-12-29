@@ -44,6 +44,9 @@ struct Position {
 
 struct GameResult {
   QString text, code;
+  bool importedText = false;
+
+  QString displayText() const { return importedText ? "Saved " + text : text; }
 
   static GameResult resignation(Stone winner) {
     return {playerName(winner) + " wins by resignation",

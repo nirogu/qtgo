@@ -13,6 +13,9 @@
 #include <algorithm>
 #include <cassert>
 #include <utility>
+#ifdef Q_OS_UNIX
+#include <sys/stat.h>
+#endif
 
 static void selectOption(QWidget &dialog, const QString &text) {
   for (auto box : dialog.findChildren<QComboBox *>()) {
@@ -197,6 +200,8 @@ static void checkHistoryFollowsLatestMove() {
   assert(std::any_of(labels.begin(), labels.end(), [](const QLabel *label) {
     return label->text() == "Black wins by resignation";
   }));
+  dialog.refresh();
+  assert(list->count() == 3 && list->currentRow() == 2);
 }
 
 static void checkSgfSaveLimit() {
@@ -224,21 +229,29 @@ static void checkSgfSaveLimit() {
   QFile saved(path);
   assert(saved.open(QIODevice::ReadOnly) && saved.readAll() == expected);
 
-  bool warned = false;
-  QTimer::singleShot(0, [&] {
-    auto box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
-    assert(box && box->icon() == QMessageBox::Warning &&
-           box->text().contains("1000 moves"));
-    warned = true;
-    box->accept();
-  });
-  assert(!saveSgf(nullptr, record) && warned);
+  auto checkLimit = [&](const QString &message) {
+    bool warned = false;
+    QTimer::singleShot(0, [&] {
+      auto box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+      assert(box && box->icon() == QMessageBox::Warning &&
+             box->text().contains(message));
+      warned = true;
+      box->accept();
+    });
+    assert(!saveSgf(nullptr, record) && warned);
+  };
+  checkLimit("1000 moves");
+  game = {};
+  game.result = parseGoScore(QString(SavedGame::maxBytes / 2, u'é'));
+  checkLimit("1 MiB");
 }
 
-static void checkSgfWriteFailures() {
+static void checkSgfFileFailures() {
   QTemporaryDir directory;
   assert(directory.isValid());
   const auto path = directory.filePath("game.sgf");
+  QFile missing(path);
+  assert(!openSgf(missing) && !missing.isOpen());
   const QByteArray data = "(;GM[1]SZ[19])";
   struct ShortWrite : QSaveFile {
     using QSaveFile::QSaveFile;
@@ -643,6 +656,8 @@ struct WindowTest {
       key(Qt::Key_Up);
       assert(button("Resume from here")->isEnabled());
       assert(list.currentRow() == 1 && view->grab().toImage() != final);
+      list.setCurrentRow(-1);
+      assert(!button("Resume from here")->isEnabled());
       key(Qt::Key_Home);
       assert(list.currentRow() == 0 && !button("First")->isEnabled());
       assert(!button("Previous")->isEnabled());
@@ -716,11 +731,14 @@ struct WindowTest {
                  file->defaultSuffix() == "sgf");
         if (path.isEmpty())
           return file->reject();
+        if (QFileInfo(path).isSymbolicLink())
+          file->setOption(QFileDialog::DontConfirmOverwrite);
         file->setFocus();
         file->selectFile(path);
         static_cast<QDialog *>(file)->accept();
         // Simulate a destination becoming unavailable after selection.
-        if (shortcut == QKeySequence::Save && !error.isEmpty())
+        if (shortcut == QKeySequence::Save && !error.isEmpty() &&
+            !QFile::exists(path))
           assert(QDir().mkdir(path));
       } else if (auto box = qobject_cast<QMessageBox *>(modal)) {
         if (box->icon() == QMessageBox::Question) {
@@ -778,6 +796,19 @@ struct WindowTest {
     play();
     gameFile(QKeySequence::Save, {});
     gameFile(QKeySequence::Save, path);
+#ifdef Q_OS_UNIX
+    const auto link = directory.filePath("link.sgf");
+    writeBroken("original");
+    assert(QFile::link(broken, link));
+    gameFile(QKeySequence::Save, link, QMessageBox::NoButton, "symbolic link");
+    QFile original(link);
+    assert(original.open(QIODevice::ReadOnly) &&
+           original.readAll() == "original");
+    const auto pipe = directory.filePath("pipe.sgf");
+    assert(mkfifo(QFile::encodeName(pipe), 0600) == 0);
+    gameFile(QKeySequence::Open, pipe, QMessageBox::NoButton,
+             "regular SGF file");
+#endif
     const auto localHistorySave = checkMatchingSave(path);
     boardKey(Qt::Key_Right);
     play();
@@ -834,6 +865,15 @@ struct WindowTest {
     press(QKeySequence::Undo);
     assert(status->text() == "Black to play" && window.focusWidget() == board);
 
+    writeBroken("(;GM[4]RE[W+];B[aa];W[ab];B[ca];W[bb];B[ea];W[cb];B[ga];W[db];"
+                "B[ia];W[eb])");
+    gameFile(QKeySequence::Open, broken);
+    assert(status->text() == "White wins");
+    writeBroken("(;GM[4]RE[0];B[hh])");
+    gameFile(QKeySequence::Open, broken, QMessageBox::Yes,
+             "disagrees with the board");
+    assert(status->text() == "White to play");
+
     const auto goPath = directory.filePath("go.sgf");
     writeBroken("(;FF[4]GM[1]SZ[9]RU[Japanese];B[ai];W[ai])");
     {
@@ -875,6 +915,14 @@ struct WindowTest {
     waitForStatus("White to play - Opponent passed");
     press(Qt::Key_P);
     waitForStatus("Black wins by 3.5 points");
+
+    writeBroken("(;SZ[9]RU[Chinese]RE[?];B[];W[]QS[GNU Go score - unknown])");
+    gameFile(QKeySequence::Open, broken, QMessageBox::Yes);
+    assert(status->text() == "Saved GNU Go score - unknown");
+    reviewGame([&](QDialog &, QListWidget &) {
+      press(QKeySequence::Copy);
+      assert(QApplication::clipboard()->text().endsWith(status->text() + "\n"));
+    });
   }
 
   void checkScoreMarks() {
@@ -1361,7 +1409,7 @@ int main(int argc, char **argv) {
   assert(directory.isValid());
   QSettings store(directory.filePath("qtgo.ini"), QSettings::IniFormat);
   checkSgfSaveLimit();
-  checkSgfWriteFailures();
+  checkSgfFileFailures();
   checkFooterLayout(store);
   checkGomokuFallback(store);
   store.clear();

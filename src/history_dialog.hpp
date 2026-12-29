@@ -128,7 +128,7 @@ public:
     const bool follow = moves.currentRow() == moves.count() - 1;
     while (moves.count() < history.positions.size())
       moves.addItem(record.moveLabel(moves.count()));
-    result.setText(history.result.text);
+    result.setText(history.result.displayText());
     notice.clear();
     if (follow && moves.currentRow() != moves.count() - 1)
       moves.setCurrentRow(moves.count() - 1);

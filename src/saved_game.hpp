@@ -1,6 +1,7 @@
 #pragma once
 #include "preferences.hpp"
 #include <QStringList>
+#include <algorithm>
 
 struct SavedGame {
   static constexpr int maxMoves = 1000;
@@ -276,8 +277,11 @@ class SgfReader {
       auto score = parseGoScore(result);
       if (score.code != "?")
         replay.result = score;
-      else if (result == "?" && scoreText.startsWith("GNU Go score - "))
-        replay.result = {scoreText, "?"};
+      else if (result == "?" && scoreText.startsWith("GNU Go score - ") &&
+               scoreText.size() <= 48 &&
+               std::ranges::all_of(
+                   scoreText, [](QChar c) { return c >= ' ' && c <= '~'; }))
+        replay.result = {scoreText, "?", true};
       else
         skip("unsupported game result");
     } else if (game.settings.game == GameType::Gomoku &&

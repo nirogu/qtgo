@@ -493,6 +493,14 @@ static void checkRejectedReplay() {
   waitForReply(loop);
   assert(status == "Cannot restore Go position - Start a new game");
   assert(!go.canUndo() && !go.inProgress());
+
+  // A replay must stop at two passes, even if the caller supplies more moves.
+  GameReplay replay;
+  replay.moves = {passMove, passMove, resignMove};
+  go.start({}, Stone::Empty, replay);
+  waitForReply(loop);
+  assert(status == "Cannot restore Go position - Start a new game");
+  assert(go.history().positions.size() == 3 && !go.canUndo());
 }
 
 static void checkCaptureAndKo() {
@@ -587,10 +595,13 @@ static void checkRestoredHandicap() {
   assert(history.positions.size() == 3 && history.result.code.isEmpty());
   assert(go.turn() == Stone::White &&
          history.positions.last().black.contains({0, 0}));
-  replay.handicap = {{1, 1}, {2, 2}};
-  go.start(options, Stone::Empty, replay);
-  waitForReply(loop);
-  assert(history.result.code.isEmpty() && history.positions.size() == 1);
+  for (const auto &stones :
+       {QList<QPoint>{{1, 1}, {2, 2}}, QList<QPoint>{{6, 2}}}) {
+    replay.handicap = stones;
+    go.start(options, Stone::Empty, replay);
+    waitForReply(loop);
+    assert(history.result.code.isEmpty() && history.positions.size() == 1);
+  }
 }
 
 static void checkRestoredScore() {

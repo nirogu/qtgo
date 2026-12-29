@@ -144,7 +144,7 @@ private:
 
   void showResult(GameResult result) {
     record.result = std::move(result);
-    setState(record.result.text, Phase::Finished);
+    setState(record.result.displayText(), Phase::Finished);
   }
 
   void showScore(bool haveMarks) {

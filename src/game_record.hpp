@@ -101,7 +101,7 @@ public:
     for (int i = 1; i < history.positions.size(); ++i)
       out += moveLabel(i) + "\n";
     if (!history.result.text.isEmpty())
-      out += history.result.text + "\n";
+      out += history.result.displayText() + "\n";
     return out;
   }
 
