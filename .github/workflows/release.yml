@@ -81,7 +81,9 @@ jobs:
           persist-credentials: false
 
       - name: Build, install and remove the Arch package
-        run: bash .github/scripts/check-arch-package.sh "$RELEASE_TAG"
+        run: |
+          printf '\n[options]\nNoExtract = !usr/share/man/man6/qtgo.6.gz\n' >> /etc/pacman.conf
+          bash .github/scripts/check-arch-package.sh "$RELEASE_TAG"
 
   build:
     needs: [resolve, ci, arch]
