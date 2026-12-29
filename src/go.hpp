@@ -1,6 +1,7 @@
 #pragma once
 #include "gtp.hpp"
 #include "settings.hpp"
+#include <QSet>
 #include <QTimer>
 #include <algorithm>
 
@@ -66,12 +67,13 @@ private:
       if (settings.handicap) {
         if (!readPoints(stones, board.black))
           return;
+        const QSet<QPoint> unique(board.black.cbegin(), board.black.cend());
+        if (board.black.size() != settings.handicap ||
+            unique.size() != settings.handicap)
+          return fail("Invalid GNU Go handicap - Start a new game");
         // SGF setup points must match the engine's fixed handicap.
         if (!pendingReplay.handicap.isEmpty() &&
-            (board.black.size() != pendingReplay.handicap.size() ||
-             !std::all_of(pendingReplay.handicap.cbegin(),
-                          pendingReplay.handicap.cend(),
-                          [&](QPoint p) { return board.black.contains(p); })))
+            !std::ranges::is_permutation(board.black, pendingReplay.handicap))
           return fail("Unsupported handicap placement");
         turns.first = Stone::White;
       }
@@ -199,9 +201,7 @@ private:
     if (move.kind == Move::Resign) {
       // GTP has no resignation move to undo. Replay on Undo instead.
       engine.stop();
-      auto board = record.positions.last();
-      board.lastMove = move;
-      return publishPosition(std::move(board));
+      return publishPosition(record.positions.last());
     }
     refresh();
   }
@@ -214,7 +214,6 @@ private:
       engine.send("list_stones white", [this, board](QString white) mutable {
         if (!readPoints(white, board.white))
           return;
-        board.lastMove = turns.lastMove();
         publishPosition(std::move(board));
       });
     });
@@ -242,6 +241,7 @@ private:
   // Position and status callbacks can synchronously stop or replace the engine.
   void publishPosition(Position board) {
     const auto session = engine.generation();
+    board.lastMove = turns.lastMove();
     record.setPositionAt(turns.moves.size(), board);
     positionChanged(std::move(board));
     if (session == engine.generation())

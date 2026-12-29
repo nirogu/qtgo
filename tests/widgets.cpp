@@ -357,8 +357,10 @@ static void checkSetupSections() {
   assert(dialog.collectSettings().go.komi() == 4.5);
   toggle(about);
   assert(visibleText("Japanese rules"));
+  assert(visibleText("same player to move"));
   selectOption(dialog, "Chinese");
   assert(visibleText("Chinese rules") && visibleText("Positional superko"));
+  assert(visibleText("any earlier board position"));
   selectOption(dialog, "2 black stones");
   assert(visibleText(komi->text()) && visibleText("White plays first"));
   toggle(about);

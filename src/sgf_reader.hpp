@@ -232,10 +232,10 @@ class SgfReader {
     const auto color = next == Stone::Black ? "B" : "W";
     if (field(node, "PL", color) != color)
       return fail("Unsupported starting player or turn change.");
-    if (node.contains("B") || node.contains("W")) {
-      if (scored || !node.contains(color) ||
-          (node.contains("B") && node.contains("W")))
-        return fail("Invalid or unsupported move sequence.");
+    const auto opponent = next == Stone::Black ? "W" : "B";
+    if (node.contains(opponent) || (scored && node.contains(color)))
+      return fail("Invalid or unsupported move sequence.");
+    if (node.contains(color)) {
       const auto move = field(node, color);
       if (game.settings.game == GameType::Go &&
           (move.isEmpty() || move == "tt")) {

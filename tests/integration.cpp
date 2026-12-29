@@ -79,6 +79,9 @@ static void checkEngineResponses() {
   const QString invalid = "Invalid GNU Go response - Start a new game";
   checkEngineError("genmove black", "= Z99", invalid);
   checkEngineError("fixed_handicap 2", "= D4 Z99", invalid, 2);
+  for (auto reply : {"=", "= D4", "= D4 Q16 K10", "= D4 D4"})
+    checkEngineError("fixed_handicap 2", reply,
+                     "Invalid GNU Go handicap - Start a new game", 2);
   checkEngineError("list_stones black", "= D4 Z99", invalid);
   checkEngineError("list_stones white", "= Z99", invalid);
   checkEngineError("clear_board", "? unknown command",
@@ -524,7 +527,9 @@ static void checkRestoredHandicap() {
   waitForReply(loop);
   assert(history.positions.size() == 2 && !go.canUndo());
 
-  go.start(options, Stone::Empty, history.replayThrough(0));
+  auto opening = history.replayThrough(0);
+  opening.handicap.swapItemsAt(0, 1);
+  go.start(options, Stone::Empty, opening);
   waitForReply(loop);
   assert(go.turn() == Stone::White && history.positions.size() == 1);
   assert(history.positions.first().black.size() == 2);

@@ -219,8 +219,7 @@ private:
       explanation.setText(
           QString("<b>%1</b> — %2").arg(option.name, option.description));
     } else {
-      explanation.setText(goExplanation(
-          rules.currentText(), koOptions[ko.currentIndex()].description));
+      explanation.setText(goExplanation());
     }
   }
 
@@ -278,8 +277,7 @@ private:
        "Immediate recaptures are allowed. The same position can repeat."},
   };
 
-  QString goExplanation(const QString &rulesName,
-                        const QString &koDescription) const {
+  QString goExplanation() const {
     QString scoring =
         options.go.rules == Rules::Japanese
             ? "Count empty points you surround and opposing stones you capture."
@@ -294,6 +292,7 @@ private:
                    "<b>Handicap</b> — %4<br>"
                    "<b>Komi</b> — Adjusts White’s score. A half point prevents "
                    "a tie.")
-        .arg(rulesName, scoring, koDescription, opening);
+        .arg(rules.currentText(), scoring,
+             koOptions[ko.currentIndex()].description, opening);
   }
 };
