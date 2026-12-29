@@ -95,9 +95,11 @@ You can also do this during a game.
 ## How do I continue a game later?
 
 Choose **Game → Save** (`Ctrl+S`) during play or **Save** when QtGo asks
-before you leave an unfinished game. QtGo skips the save prompt when
-there are no moves or the moves match the last save or load. Save a
-finished game manually if you want to keep the result.
+before you leave an unfinished game. QtGo skips the save prompt if the
+game is unchanged since the last save or load, the board has no moves
+or only the computer has played its opening move. **Save and resign**
+saves the position before resignation. Save a finished game manually
+if you want to keep the result.
 
 Use **Game → Load** (`Ctrl+O`) to open the `.sgf` file. If you saved
 while the computer was thinking, it takes its turn when you load the game.

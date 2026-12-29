@@ -30,7 +30,8 @@ Navigate with the arrow keys, press `Enter` to choose a command or
    open one. If you have unsaved moves in an unfinished game, QtGo asks
    before you close the window, resign, restart, start a new game or load
    another game. Tab to **Save** or **Discard** and press `Space` to continue.
-   **Cancel** is the default. Press `Esc` to return to the board.
+   When resigning, the choices are **Save and resign** and **Resign without
+   saving**. **Cancel** is the default. Press `Esc` to return to the board.
 6. Press `Ctrl+H` to review either game. Focus starts on the latest
    entry in the move list. Press `Up` or `Down` to step through moves
    and `Home` or `End` to jump to the start or end. Each numbered move

@@ -28,7 +28,11 @@ choose a one-player Go game to see the GNU Go level and resignation options.
 When QtGo asks to save before leaving a game, **Cancel** or `Esc` stops
 the action. If you choose **Save** and cancel the file dialog or the
 write fails, the game also stays open. Try saving again in a writable
-folder. Choose **Discard** only if you want to continue without saving.
+folder. Choose **Discard** or **Resign without saving** only if you want
+to continue without saving.
+
+If you are loading another game, save your current game under a different
+name. QtGo prevents you from overwriting the file you selected to load.
 
 If the computer plays while you choose a file, the saved game includes
 the moves up to when the file dialog opened. QtGo asks again if the new
@@ -49,6 +53,8 @@ QtGo reads SGF FF[4] games with supported rules and board sizes.
 QtGo follows the first branch of the first game. It reports skipped
 details such as other games, variations, annotations and player names.
 Save under a new name to preserve those details in the original file.
+**Saved score** identifies a Go score read from the file. QtGo skips
+territory and dead stone marks that conflict with the final position.
 If QtGo can’t replay the moves or reproduce the setup, it explains the
 problem and keeps the current game open.
 

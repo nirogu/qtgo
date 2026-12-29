@@ -22,8 +22,8 @@ keywords:
 - board games
 - Qt 6
 - C++
-version: "1.2"
-date-released: 2026-12-27
+version: "1.3"
+date-released: 2026-12-29
 license: "ISC"
 url: "https://github.com/nirogu/qtgo"
 repository-code: "https://github.com/nirogu/qtgo"

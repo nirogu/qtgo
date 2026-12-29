@@ -138,12 +138,15 @@ History. A move that was still being processed may be missing.
 .PP
 If an unfinished game has unsaved moves, QtGo asks before you close the
 window, resign, restart, start a new game or load another game.
-Choose
+When resigning, choose
+.B Save and resign
+to keep the position before resignation or
+.B Resign without saving
+to end the game without writing a file.
+For other actions, choose
 .B Save
-to write the file before continuing or
-.B Discard
-to continue without saving.
-Saving before resignation preserves the position before you resign.
+or
+.BR Discard .
 Choose
 .B Cancel
 (the default) or press Esc to keep playing.
@@ -151,6 +154,7 @@ The game also stays open if you cancel the file dialog or the save fails.
 .PP
 QtGo skips the save prompt for games with no moves, unchanged saved or
 loaded games and finished games.
+It also skips the prompt if the only move is the computer's opening move.
 Save a finished game manually to keep the result.
 .PP
 Choose
