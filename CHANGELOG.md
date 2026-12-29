@@ -2,17 +2,39 @@
 
 ## Unreleased
 
+### Added
+
+- Save Go and Gomoku games as SGF files with `Ctrl+S` and load them with
+  `Ctrl+O`. For external files, QtGo follows the first game’s main line
+  and reports skipped comments and variations.
+- Open **History** with `Ctrl+H` during or after a game to step through
+  moves using the controls below the review board. Press `Ctrl+C` there
+  to copy the full game as plain text.
+- Choose **Resume from here** in History to play from an earlier position.
+  Confirming discards later moves and any result.
+- Undo a resignation with `Ctrl+Z` to resume play.
+- QtGo remembers game settings, player choices, coordinate visibility
+  and window size and position between sessions.
+
 ### Changed
 
+- QtGo offers to save unsaved moves in an unfinished game before you
+  replace it, resign or quit.
+- Restarting always asks for confirmation, even after a game ends.
 - Find game commands in **Game** and display options in **View**.
   The controls below the board change when a game ends. Press `Ctrl+Q`
   to quit.
 - Expand **Advanced rules** in Go setup to edit ko and komi, or
   **About these rules** to read how the selected rules work.
-- Move history navigation now sits directly below the review board.
 - Build QtGo with CMake 3.20 or newer. The Ninja presets provide separate
   development, release, sanitizer and coverage builds. See the
   [build instructions](README.md#build-from-source) for the new commands.
+
+### Fixed
+
+- Prevent integer overflow when allocating a Gomoku board.
+- Limit the CMake uninstall target to files installed locally from
+  the same build directory.
 
 ## [1.2] — 2026-12-27
 
