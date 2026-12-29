@@ -6,13 +6,13 @@ QtGo opens Gomoku if you chose it last time or if it cannot find GNU Go.
 The automatic switch keeps your saved Go preference. Even with two human
 players, Go uses the engine to check moves and calculate the final score.
 Follow the [GNU Go setup instructions](SUPPORT.md#why-is-go-disabled),
-then reopen **New game**. Gomoku works on its own.
+then reopen **Game → New game**. Gomoku works on its own.
 
 ## How do I play with a friend?
 
 Open **New game** with `Ctrl+N`, choose two human players and take turns
-on the same device. Use **Restart** (`Ctrl+Shift+N`) for a rematch with
-the same settings.
+on the same device. Use **Game → Restart** (`Ctrl+Shift+N`) for a rematch
+with the same settings.
 
 ## Why did White get the first turn?
 
@@ -22,13 +22,17 @@ board and Black to play.
 
 ## How do I restore the default ko and komi?
 
-In **New game**, select **Japanese** or **Chinese** under **Rules**,
+In **New game**, select **Japanese** or **Chinese** under **Ruleset**,
 even if it is already selected. This restores the default ko and the
 komi for your handicap. Choose **Start** to save the new setup.
 To reset both games and the window, see
 [How do I reset all preferences?](SUPPORT.md#how-do-i-reset-all-preferences).
 
 ## What do the Ko options mean?
+
+In **Game → New game**, select Go and expand **Advanced rules** to
+change **Ko**. Expand **About these rules** to see how the selected
+option affects play.
 
 - **Simple** prevents an immediate recapture that restores the previous board.
 - **Positional superko** prevents playing a stone that recreates any earlier
@@ -90,13 +94,13 @@ You can also do this during a game.
 
 ## How do I continue a game later?
 
-Choose **Save** (`Ctrl+S`) during play or when QtGo asks before you
-leave an unfinished game. QtGo skips the save prompt when there are no
-moves or the moves match the last save or load. Save a finished game
-manually if you want to keep the result.
+Choose **Game → Save** (`Ctrl+S`) during play or **Save** when QtGo asks
+before you leave an unfinished game. QtGo skips the save prompt when
+there are no moves or the moves match the last save or load. Save a
+finished game manually if you want to keep the result.
 
-Use **Load** (`Ctrl+O`) to open the `.sgf` file. If you saved while the
-computer was thinking, it takes its turn when you load the game.
+Use **Game → Load** (`Ctrl+O`) to open the `.sgf` file. If you saved
+while the computer was thinking, it takes its turn when you load the game.
 You can also reopen a finished game to review it.
 
 In **History**, `Ctrl+S` saves the same full game, even when you are

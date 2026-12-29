@@ -13,8 +13,15 @@ to check that it is on your `PATH`.
   `/usr/games` and the shell cannot find it, run
   `export PATH="$PATH:/usr/games"` and launch QtGo from that terminal.
 
-Reopen **New game** after installing GNU Go. If you changed `PATH`,
+Reopen **Game → New game** after installing GNU Go. If you changed `PATH`,
 restart QtGo from the updated environment. Gomoku works without GNU Go.
+
+## Where are the game and display controls?
+
+Open **Game** (`Alt+G`) for New game, Restart, Load, Save, Resign and
+Quit. Open **View** (`Alt+V`) for Coordinates and History. Score marks
+appear there after Go scoring when GNU Go provides marks. In **New game**,
+choose a one-player Go game to see the GNU Go level and resignation options.
 
 ## Why did QtGo keep my game open?
 
@@ -29,7 +36,7 @@ move still needs saving.
 
 ## Why won't my game load?
 
-Use **Load** on the main board to open a saved SGF file.
+Use **Game → Load** or `Ctrl+O` to open a saved SGF file.
 For Go, [check that GNU Go is available](#why-is-go-disabled).
 
 QtGo reads SGF FF[4] games with supported rules and board sizes.
@@ -61,7 +68,7 @@ won't start, [check your GNU Go installation](#why-is-go-disabled).
 
 ## How do I reset all preferences?
 
-Open **New game** (`Ctrl+N`) and choose **Restore defaults**. Review
+Open **Game → New game** (`Ctrl+N`) and choose **Restore defaults**. Review
 the settings and choose **Start** to replace the current game. This
 resets both games and hides coordinates. The window size and position
 reset on the next launch unless you move or resize the window first.

@@ -6,8 +6,14 @@ gets in your way, [report it or ask for help](#reporting-accessibility-issues).
 
 ## Play with the keyboard
 
+From the board, press `Alt+G` for **Game** or `Alt+V` for **View**.
+Navigate with the arrow keys, press `Enter` to choose a command or
+`Esc` to dismiss the menu. Use `Ctrl+Q` to quit.
+
 1. Press `Ctrl+N` to open **New game**. Use `Tab` and `Shift+Tab` to move
-   between settings and the arrow keys to change a selection. To reset
+   between settings and the arrow keys to change a selection. For Go,
+   press `Space` on **Advanced rules** to show or hide Ko and Komi.
+   **About these rules** expands the same way. To reset
    preferences, tab to **Restore defaults** and press `Space`. Focus
    moves to **Start**. Press `Enter` to apply or `Esc` to cancel.
 2. Activate **Start** to focus the board. Press `C` for coordinate labels

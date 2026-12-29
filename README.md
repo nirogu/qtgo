@@ -81,16 +81,22 @@ a 15x15 Standard Gomoku game. In both cases you play Black against
 the computer and move first. QtGo remembers your last settings and
 they are chosen over these starting defaults.
 
-QtGo checks for GNU Go each time you open **New game**. If Go is
-disabled, install GNU Go and reopen the dialog.
+Use **Game → New game** to switch between Go and Gomoku. QtGo checks
+for GNU Go each time you open the dialog. If Go is disabled, install
+GNU Go and reopen the dialog.
 
 Click an intersection to play. The cursor previews your stone on empty
 intersections and outlines occupied ones. The game checks whether the
 move is legal when you play it. A dot marks the last move.
 
-Use the **Coordinates** checkbox below the board to toggle labels in
-either game. Columns skip I and rows count up from the bottom. QtGo
-remembers this choice between sessions.
+The bottom of the window shows whose turn it is. Use **History** to
+review moves, **Undo** to take back a move or **Pass** to skip a turn
+in Go. When the game ends, the result and a **New game** button appear
+below the board.
+
+Choose **View → Coordinates** to toggle labels in either game. Columns
+skip I and rows count up from the bottom. QtGo remembers this choice
+between sessions.
 
 In **New game**, choose your game and settings. Under **Players**, pick
 your color against the computer or choose **Two players** to share the
@@ -103,33 +109,36 @@ hides coordinates. The window keeps its current size and position until
 you quit. QtGo uses the defaults on the next launch unless you move or
 resize the window first. **Cancel** discards the reset.
 
-**Restart** clears the move history and starts a fresh game with the same
-settings, including player colors and any handicap. QtGo asks for
-confirmation even after a game ends.
+**Game → Restart** clears the move history and starts a fresh game
+with the same settings, including player colors and any handicap.
+QtGo asks for confirmation even after a game ends.
 
-Choose **Resign** on your turn and confirm to give your opponent the win.
-**Undo** takes back one move in local play or your last move and any
-computer reply. Passes and resignations count as moves.
+Choose **Game → Resign** on your turn and confirm to give your opponent
+the win. **Undo** takes back one move in local play or your last move
+and any computer reply. Passes and resignations count as moves.
 
 ![New game screen](docs/screenshots/new-game.jpg)
 
 ### Save and load a game
 
-Choose **Save** on the main board to save the game in Smart Game
-Format (`.sgf`). Choose **Load** to reopen the file. If the board
-has moves, QtGo asks before replacing the game. For SGF
-files created outside QtGo, it follows the first game’s main line
-and tells you about skipped information such as comments and side
+Choose **Game → Save** to save the game in Smart Game Format (`.sgf`).
+Choose **Game → Load** to reopen the file. If an unfinished game has
+unsaved moves, QtGo offers to save before you replace it, resign or quit.
+**Cancel** keeps the current game open. Save finished games manually to
+keep the result.
+
+When opening an external SGF file, QtGo follows the first game’s main
+line and tells you about skipped information such as comments and side
 variations. Save to a new file to keep the original intact. See [SGF
 support](docs/SUPPORT.md#why-wont-my-game-load) for limitations.
 
 ### Review, resume and share a game
 
-Open **History** during play or after the game ends. Select a move to
-see the board just after it, or choose **First** to see the
-starting position, including any handicap stones. Use **Previous** and
-**Next** to step through moves and **Last** to jump to the latest one.
-Close the dialog to return to the game.
+Choose **History** below the board or **View → History** during play or
+after the game ends. Select a move to see the board just after it,
+or choose **First** to see the starting position, including any handicap
+stones. Use **Previous** and **Next** to step through moves and **Last**
+to jump to the latest one. Close the dialog to return to the game.
 
 To try a different continuation, select an earlier move or **Start** in
 the list, then choose **Resume from here**. **Yes** keeps the selected
@@ -142,12 +151,16 @@ on the clipboard as plain text. Copying or saving includes the full game,
 even when you select an earlier move. **Undo** removes moves from the
 record.
 
+![Move history with navigation below the board and a move list on the right](docs/screenshots/history.jpg)
+
 ### Keyboard shortcuts
 
-Hover over a button or checkbox to see its shortcut.
+Menus show shortcuts beside their commands. Hover over a control below
+the board to see its shortcut.
 
 | Key | Action |
 | --- | --- |
+| `Alt+G` or `Alt+V` | Open the Game or View menu |
 | Arrow keys | Move the board cursor |
 | `Home` | Center the board cursor |
 | `Space` or `Enter` | Play at the cursor when the board has focus |
@@ -163,16 +176,21 @@ Hover over a button or checkbox to see its shortcut.
 | `Ctrl+C` in History | Copy moves |
 | `Ctrl+N` | Open New game |
 | `Ctrl+Shift+N` | Restart with the same settings |
+| `Ctrl+Q` | Quit QtGo |
 | `C` | Toggle coordinates |
 | `Tab` or `Shift+Tab` | Move between controls |
+| `Space` on a section in Go setup | Expand or collapse the section |
 | `Enter` in New game | Start with the selected settings |
 | `Esc` in a dialog | Cancel and return to the game |
 
 ### Go
 
-Choose a 9x9, 13x13 or 19x19 board in **New game**.
+Choose a 9x9, 13x13 or 19x19 board in **Game → New game**.
+Expand **Advanced rules** to change **Ko** and **Komi**. Their values
+remain visible when you collapse the section. Expand **About these rules**
+for an explanation of your current setup.
 
-- **Rules** determine scoring. Japanese rules (default) count territory
+- **Ruleset** determines scoring. Japanese rules (default) count territory
   and prisoners. Chinese rules count territory and living stones. Select
   either ruleset again to restore its default ko and komi.
 - **Ko** limits repeated positions. Japanese rules default to Simple ko
@@ -184,7 +202,7 @@ Choose a 9x9, 13x13 or 19x19 board in **New game**.
   ko and komi from your last Go setup.
 - **GNU Go level** sets the computer’s strength from 0 to 10 (default 5).
   Check **GNU Go never resigns** to play out a game even when the engine
-  expects to lose. Both options apply only against the computer.
+  expects to lose. Both options appear only against the computer.
 
 Choose **Pass** to skip your turn. Two consecutive passes end the game
 and show the result, rules and komi.
@@ -193,10 +211,12 @@ and show the result, rules and komi.
 
 Black and white squares show each player's territory. A red x marks a
 dead stone. The stones stay on the board so you can compare the score
-with the position. Use **Score marks** to hide or show the marks.
-The control appears only when there are marks to display.
+with the position. Toggle **Score marks** below the board or in the
+**View** menu. Both controls appear only when there are marks to display.
 
 Choose **Undo and resume** to continue playing.
+
+![Go result with territory squares and the Score marks control](docs/screenshots/score.jpg)
 
 ### Gomoku
 

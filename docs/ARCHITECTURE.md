@@ -31,6 +31,19 @@ New game and Restart both reach
 stops the inactive controller and starts the selected game. Restart
 reuses the current settings.
 
+## Menus and board controls
+
+`MainWindow` creates the **Game** and **View** menus. Each menu command
+owns its shortcut through a `QAction`. History, New game and Score marks
+share those actions with controls below the board. Pass and Undo use
+button shortcuts. Quit closes the window through the same save prompt
+as the window manager.
+
+The controllers report game state to `MainWindow::updateFooter`, which
+switches between play, a result and Go score review. The result makes
+New game available below the board. Score review also shows rules,
+komi and, when available, the score legend and marks toggle.
+
 ## Following a move
 
 1. [`Board`](../src/board.hpp) turns a click or keyboard selection into a
@@ -119,7 +132,7 @@ the same controller replay as loading an SGF file, without writing a file.
 ## Saving and loading
 
 The `Ctrl+S` shortcut in History activates the main window’s **Save**
-button. [`saveSgf`](../src/sgf_dialog.hpp) captures the full `GameRecord`
+action. [`saveSgf`](../src/sgf_dialog.hpp) captures the full `GameRecord`
 before opening the file dialog and writes it with `QSaveFile`.
 
 `MainWindow` remembers the move sequence from the last successful save or

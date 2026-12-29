@@ -11,6 +11,7 @@
 #include <QSignalBlocker>
 #include <QSpinBox>
 #include <QStandardItemModel>
+#include <QToolButton>
 
 class NewGameDialog : public QDialog {
   Settings options;
@@ -18,7 +19,9 @@ class NewGameDialog : public QDialog {
   QComboBox gameType, players, goSize, gomokuSize, overlines, rules, ko,
       handicap;
   QDoubleSpinBox komi;
-  QLabel explanation;
+  QLabel rulesHeading{"<b>Rules</b>"}, computerHeading{"<b>Computer</b>"};
+  QToolButton advanced, about;
+  QLabel summary, explanation;
   QLabel resetNotice{"Start will also hide coordinates. The window size and "
                      "position will reset next time you open QtGo."};
   QSpinBox level;
@@ -82,6 +85,15 @@ private:
     komi.setDecimals(1);
     komi.setSingleStep(.5);
 
+    advanced.setText("Advanced rules");
+    about.setText("About these rules");
+    for (auto button : {&advanced, &about}) {
+      button->setCheckable(true);
+      button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+      button->setFocusPolicy(Qt::StrongFocus);
+      button->setAutoRaise(true);
+    }
+    summary.setWordWrap(true);
     explanation.setWordWrap(true);
     explanation.setMargin(4);
     resetNotice.setWordWrap(true);
@@ -125,13 +137,18 @@ private:
     form.addRow("Board size", &goSize);
     form.addRow("Board size", &gomokuSize);
     form.addRow("Variant", &overlines);
-    form.addRow("Rules", &rules);
-    form.addRow("Ko", &ko);
+    form.addRow(&rulesHeading);
+    form.addRow("Ruleset", &rules);
     form.addRow("Handicap", &handicap);
+    form.addRow(&advanced);
+    form.addRow(&summary);
+    form.addRow("Ko", &ko);
     form.addRow("Komi", &komi);
+    form.addRow(&about);
+    form.addRow(&explanation);
+    form.addRow(&computerHeading);
     form.addRow("GNU Go level", &level);
     form.addRow(&noResign);
-    form.addRow(&explanation);
     form.addRow(&resetNotice);
     form.addRow(&buttons);
 
@@ -154,6 +171,11 @@ private:
       connect(box, &QComboBox::currentIndexChanged, this,
               &NewGameDialog::updateHelp);
     connect(&ko, &QComboBox::activated, this, &NewGameDialog::updateHelp);
+    connect(&komi, &QDoubleSpinBox::valueChanged, this,
+            &NewGameDialog::updateSummary);
+    for (auto button : {&advanced, &about})
+      connect(button, &QToolButton::toggled, this,
+              &NewGameDialog::updateVisibility);
     for (auto box : {&gameType, &players})
       connect(box, &QComboBox::currentIndexChanged, this,
               &NewGameDialog::updateVisibility);
@@ -184,7 +206,14 @@ private:
     updateHelp();
   }
 
+  void updateSummary() {
+    summary.setText(
+        QString("Ko: %1  ·  Komi: %2").arg(ko.currentText(), komi.text()));
+    advanced.setAccessibleDescription(summary.text());
+  }
+
   void updateHelp() {
+    updateSummary();
     if (gameType.currentData().value<GameType>() == GameType::Gomoku) {
       const auto &option = variants[overlines.currentIndex()];
       explanation.setText(
@@ -197,14 +226,24 @@ private:
 
   void updateVisibility() {
     bool isGo = gameType.currentData().value<GameType>() == GameType::Go;
-    QWidget *goRows[] = {&goSize, &rules, &ko,      &handicap,
-                         &komi,   &level, &noResign};
+    QWidget *goRows[] = {&goSize,   &rulesHeading, &rules,
+                         &handicap, &advanced,     &about};
     for (auto row : goRows)
       form.setRowVisible(row, isGo);
+    for (auto button : {&advanced, &about})
+      button->setArrowType(button->isChecked() ? Qt::DownArrow
+                                               : Qt::RightArrow);
+    form.setRowVisible(&summary, isGo && !advanced.isChecked());
+    form.setRowVisible(&ko, isGo && advanced.isChecked());
+    form.setRowVisible(&komi, isGo && advanced.isChecked());
+    form.setRowVisible(&explanation, !isGo || about.isChecked());
     form.setRowVisible(&gomokuSize, !isGo);
     form.setRowVisible(&overlines, !isGo);
-    level.setEnabled(players.currentData().value<Stone>() != Stone::Empty);
-    noResign.setEnabled(level.isEnabled());
+    const bool computer =
+        isGo && players.currentData().value<Stone>() != Stone::Empty;
+    form.setRowVisible(&computerHeading, computer);
+    form.setRowVisible(&level, computer);
+    form.setRowVisible(&noResign, computer);
   }
 
   struct Variant {

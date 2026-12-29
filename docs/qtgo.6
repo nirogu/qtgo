@@ -1,4 +1,4 @@
-.TH QTGO 6 "2026-12-28" "QtGo" "Games"
+.TH QTGO 6 "2026-12-29" "QtGo" "Games"
 .SH NAME
 qtgo \- play Go or Gomoku against the computer or a local opponent
 .SH SYNOPSIS
@@ -14,9 +14,18 @@ Later launches start a fresh game with the last saved settings.
 QtGo restores the window size, position and coordinate labels.
 If GNU Go is missing, QtGo starts Gomoku and keeps your saved game choice.
 .PP
+The
+.B Game
+menu contains New game, Restart, Load, Save, Resign and Quit.
+The
+.B View
+menu contains Coordinates and History, plus Score marks when available.
+Below the board, QtGo shows the turn, History, Undo and, in Go, Pass.
+When a game ends, QtGo shows the result and a New game button.
+.PP
 Choose
 .B New game
-to change games, board size, rules or players.
+from the Game menu to change games, board size, rules or players.
 Select
 .B Two players
 to take turns on the same device.
@@ -47,7 +56,16 @@ to discard the reset.
 Click an intersection to play.
 A dot marks the last move.
 .SS Go
-Choose a 9, 13 or 19 point square board and Japanese or Chinese rules.
+Choose a 9, 13 or 19 point square board and a Japanese or Chinese ruleset.
+Expand
+.B Advanced rules
+to change Ko and Komi.
+The collapsed section shows both values.
+Expand
+.B About these rules
+to read how the selected rules work.
+Use Space to expand or collapse either section.
+.PP
 Komi adjusts White's score.
 The default is 6.5 under Japanese rules and 7.5 under Chinese rules,
 or 0.5 with a handicap.
@@ -62,6 +80,7 @@ Against the computer, choose a GNU Go level from 0 to 10 (default 5).
 Select
 .B GNU Go never resigns
 to keep the engine playing even when it expects to lose.
+These options are hidden in two-player games.
 .PP
 Choose
 .B Pass
@@ -73,7 +92,8 @@ Black and white squares show each player's territory.
 A red cross marks a dead stone.
 Use
 .B Score marks
-to hide or show these marks when available.
+below the board or in the View menu to hide or show these marks
+when available.
 Choose
 .B Undo and resume
 to resume play.
@@ -95,7 +115,7 @@ A move that makes a longer line is illegal.
 If the next player has no legal move, the game is a draw.
 Gomoku includes a computer opponent and works without GNU Go.
 .SS Saving and loading
-On the main board, choose
+From the Game menu, choose
 .B Save
 to write the settings, moves and any result to a Smart Game Format
 .RI ( .sgf )
@@ -120,7 +140,7 @@ Save a finished game manually to keep the result.
 .PP
 Choose
 .B Load
-to reopen a saved game.
+from the Game menu to reopen a saved game.
 Loading leaves startup preferences unchanged.
 If the computer was thinking when you saved, it takes its turn after loading.
 Go games require GNU Go.
@@ -134,6 +154,7 @@ QtGo keeps the current game open.
 .SS Move history
 Choose
 .B History
+below the board or in the View menu
 during play or after a game to review positions without changing the game.
 Select a move to see the board just after it.
 Use First, Previous, Next or Last to navigate.
@@ -159,6 +180,10 @@ Press Ctrl+S to save the full game as SGF and keep your place in the list.
 Both actions include the whole game regardless of the selected move.
 Undo removes moves from the record.
 .SH KEYBOARD CONTROLS
+.TP
+.B Alt+G, Alt+V
+Open the Game or View menu.
+Use the arrow keys to navigate and Enter to select a command.
 .TP
 .B Arrow keys
 Move the board cursor.
@@ -214,11 +239,15 @@ Open the new game dialog.
 .B Ctrl+Shift+N
 Ask to restart with the same settings.
 .TP
+.B Ctrl+Q
+Quit QtGo.
+QtGo offers to save unsaved moves in an unfinished game.
+.TP
 .B Tab, Shift+Tab
 Move to the next or previous control.
 .TP
 .B Esc
-Cancel a dialog.
+Dismiss a menu or cancel a dialog.
 .SH ENVIRONMENT
 .TP
 .B PATH

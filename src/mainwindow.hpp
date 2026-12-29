@@ -12,6 +12,8 @@
 #include <QFileDialog>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QMenu>
+#include <QMenuBar>
 #include <QMessageBox>
 #include <QProgressDialog>
 #include <QPushButton>
@@ -24,15 +26,11 @@ class MainWindow : public QWidget {
   QLabel status, rules;
   QLabel legend{"Squares mark territory. x marks a dead stone."};
   QBoxLayout *footer = new QHBoxLayout;
-  QBoxLayout *controls = new QHBoxLayout;
-  QHBoxLayout *toggles = new QHBoxLayout;
-  QHBoxLayout *actions = new QHBoxLayout;
-  QCheckBox coordinates{"Coordinates"};
+  QHBoxLayout *controls = new QHBoxLayout;
   QCheckBox scoreMarks{"Score marks"};
-  bool reviewing = false;
-  QPushButton pass{"Pass"}, resign{"Resign"}, undo{"Undo"}, restart{"Restart"},
-      setup{"New game…"};
-  QPushButton history{"History…"}, save{"Save…"}, load{"Load…"};
+  QPushButton historyButton{"History"}, undo{"Undo"}, pass{"Pass"},
+      setup{"New game"};
+  QAction *coordinates, *marks, *history, *save, *resign;
   HistoryDialog *historyDialog = nullptr;
   QSettings &store;
   QByteArray geometryAtReset;
@@ -45,43 +43,37 @@ class MainWindow : public QWidget {
     return !QStandardPaths::findExecutable("gnugo").isEmpty();
   }
 
-  void setReview(bool scored) {
-    if (reviewing == scored)
-      return;
-    reviewing = scored;
-    const bool annotated = scored && !go->scoreMarks().empty();
-    if (scored) {
+  void updateFooter(bool finished, bool scored = false) {
+    // Hide the outgoing button first so a narrow window doesn't grow.
+    if (finished)
       pass.hide();
-      resign.hide();
+    setup.setVisible(finished);
+    if (!finished)
+      pass.setVisible(settings.game == GameType::Go);
+    if (scored) {
       rules.setText(QString("%1 rules  ·  %2 komi")
                         .arg(settings.go.rules == Rules::Japanese ? "Japanese"
                                                                   : "Chinese")
                         .arg(settings.go.komi()));
     }
     rules.setVisible(scored);
+    const bool annotated = scored && !go->scoreMarks().empty();
     legend.setVisible(annotated);
     scoreMarks.setVisible(annotated);
-    scoreMarks.setChecked(annotated);
+    marks->setVisible(annotated);
+    marks->setChecked(annotated);
     undo.setText(scored ? "Undo and resume" : "Undo");
-    if (!scored) {
-      pass.setVisible(settings.game == GameType::Go);
-      resign.show();
-    }
     auto font = status.font();
-    font.setBold(scored);
+    font.setBold(finished);
     status.setFont(font);
     layoutFooter();
   }
 
   void prepareBoard() {
     bool isGo = settings.game == GameType::Go;
-    setReview(false);
     setWindowTitle(isGo ? "QtGo — Go" : "QtGo — Gomoku");
-    // Make room before showing Pass, which can immediately widen the window.
-    if (isGo && pass.isHidden())
-      layoutFooter(pass.sizeHint().width() + actions->spacing());
-    pass.setVisible(isGo);
-    layoutFooter();
+    // A newly loaded score needs its own marks even after another scored game.
+    marks->setChecked(false);
     board.reset(isGo ? settings.go.size : settings.gomoku.size);
     board.setFocus();
   }
@@ -149,8 +141,8 @@ class MainWindow : public QWidget {
 
   int reviewHistory() {
     HistoryDialog dialog(this, currentHistory(), settings);
-    QShortcut saveShortcut(QKeySequence::Save, &dialog, &save,
-                           &QAbstractButton::click);
+    QShortcut saveShortcut(QKeySequence::Save, &dialog, save,
+                           &QAction::trigger);
     saveShortcut.setAutoRepeat(false);
     historyDialog = &dialog;
     const auto result = dialog.exec();
@@ -169,15 +161,15 @@ class MainWindow : public QWidget {
   void connectGo() {
     go->status = [this](QString message, Go::Phase phase) {
       bool ready = phase == Go::Phase::Ready;
-      setReview(go->scored());
+      updateFooter(phase == Go::Phase::Finished, go->scored());
       status.setText(message);
-      history.setEnabled(phase != Go::Phase::Busy);
-      save.setEnabled(phase != Go::Phase::Busy && phase != Go::Phase::Stopped);
+      history->setEnabled(phase != Go::Phase::Busy);
+      save->setEnabled(phase != Go::Phase::Busy && phase != Go::Phase::Stopped);
       if (historyDialog)
         historyDialog->refresh();
       undo.setEnabled(go->canUndo());
       pass.setEnabled(ready);
-      resign.setEnabled(ready);
+      resign->setEnabled(ready);
       board.setPreviewColor(ready ? go->turn() : Stone::Empty);
     };
     go->positionChanged = [this](Position position) {
@@ -290,7 +282,7 @@ class MainWindow : public QWidget {
       settings = dialog.collectSettings();
       if (dialog.restoreRequested()) {
         store.clear();
-        coordinates.setChecked(false);
+        coordinates->setChecked(false);
         geometryAtReset = saveGeometry();
       }
       preferences::save(store, settings);
@@ -351,19 +343,81 @@ class MainWindow : public QWidget {
     layoutFooter();
   }
 
-  void layoutFooter(int extraWidth = 0) {
-    const int available = width() - layout()->contentsMargins().left() -
-                          layout()->contentsMargins().right();
-    const int rowWidth = toggles->sizeHint().width() + controls->spacing() +
-                         actions->sizeHint().width() + extraWidth;
-    controls->setDirection(available < rowWidth ? QBoxLayout::TopToBottom
-                                                : QBoxLayout::LeftToRight);
+  void layoutFooter() {
+    const auto margins = layout()->contentsMargins();
     const int needed =
-        rowWidth + footer->spacing() +
+        controls->sizeHint().width() + footer->spacing() +
         status.fontMetrics().horizontalAdvance("White wins by 12.5 points");
-    footer->setDirection(reviewing || available < needed
-                             ? QBoxLayout::TopToBottom
-                             : QBoxLayout::LeftToRight);
+    footer->setDirection(
+        !rules.isHidden() || width() - margins.left() - margins.right() < needed
+            ? QBoxLayout::TopToBottom
+            : QBoxLayout::LeftToRight);
+  }
+
+  QAction *command(QMenu *menu, const QString &label, QKeySequence key,
+                   auto slot) {
+    auto action = menu->addAction(label);
+    action->setShortcut(key);
+    action->setAutoRepeat(false);
+    connect(action, &QAction::triggered, this, slot);
+    return action;
+  }
+
+  static void shareAction(QAction *action, QAbstractButton &button) {
+    button.setToolTip(button.text() + " (" +
+                      action->shortcut().toString(QKeySequence::NativeText) +
+                      ")");
+    button.setEnabled(action->isEnabled());
+    connect(&button, &QAbstractButton::clicked, action, &QAction::trigger);
+    connect(action, &QAction::enabledChanged, &button, &QWidget::setEnabled);
+  }
+
+  void buildMenus() {
+    auto bar = new QMenuBar(this);
+    layout()->setMenuBar(bar);
+    auto game = bar->addMenu("&Game");
+    auto start =
+        command(game, "&New game…", QKeySequence::New, &MainWindow::newGame);
+    shareAction(start, setup);
+    command(game, "&Restart", Qt::CTRL | Qt::SHIFT | Qt::Key_N,
+            &MainWindow::restartGame);
+    game->addSeparator();
+    command(game, "&Load…", QKeySequence::Open, [this] {
+      loadGame();
+      board.setFocus();
+    });
+    save = command(game, "&Save…", QKeySequence::Save, [this] {
+      saveGame();
+      if (!historyDialog)
+        board.setFocus();
+    });
+    game->addSeparator();
+    resign =
+        command(game, "Resi&gn", Qt::CTRL | Qt::Key_R, &MainWindow::resignGame);
+    game->addSeparator();
+    command(game, "&Quit", Qt::CTRL | Qt::Key_Q, &QWidget::close);
+
+    auto view = bar->addMenu("&View");
+    coordinates =
+        command(view, "&Coordinates", Qt::Key_C, [this](bool checked) {
+          store.setValue("coordinates", checked);
+          board.setFocus();
+        });
+    coordinates->setCheckable(true);
+    connect(coordinates, &QAction::toggled, &board,
+            &Board::setCoordinatesVisible);
+    coordinates->setChecked(preferences::readBool(store, "coordinates"));
+    history = command(view, "&History", Qt::CTRL | Qt::Key_H,
+                      &MainWindow::showHistory);
+    shareAction(history, historyButton);
+    marks =
+        command(view, "&Score marks", Qt::Key_S, [this] { board.setFocus(); });
+    marks->setCheckable(true);
+    connect(marks, &QAction::toggled, this, [this](bool checked) {
+      scoreMarks.setChecked(checked);
+      board.setScoreMarks(checked ? go->scoreMarks() : ScoreMarks{});
+    });
+    shareAction(marks, scoreMarks);
   }
 
 public:
@@ -381,76 +435,44 @@ public:
     result->addWidget(&status, 1);
     result->addWidget(&rules);
     details->addLayout(result);
-    details->addWidget(&legend);
-    rules.hide();
+    auto annotation = new QHBoxLayout;
+    annotation->addWidget(&legend, 1);
+    annotation->addWidget(&scoreMarks);
+    details->addLayout(annotation);
     legend.setWordWrap(true);
-    legend.hide();
-    footer->addLayout(details);
-    footer->addLayout(controls);
-    controls->addLayout(toggles);
-    controls->addLayout(actions);
-    toggles->addWidget(&coordinates);
-    toggles->addWidget(&scoreMarks);
-    toggles->addWidget(&history);
-    toggles->addWidget(&save);
-    toggles->addWidget(&load);
-    bindShortcut(save, QKeySequence::Save, "Save game as SGF");
-    bindShortcut(load, QKeySequence::Open, "Load saved game");
-    connect(&save, &QPushButton::clicked, this, [this] {
-      saveGame();
-      if (!historyDialog)
-        board.setFocus();
-    });
-    connect(&load, &QPushButton::clicked, this, [this] {
-      loadGame();
-      board.setFocus();
-    });
-    bindShortcut(history, Qt::CTRL | Qt::Key_H, "Review moves");
-    connect(&history, &QPushButton::clicked, this, &MainWindow::showHistory);
-    scoreMarks.hide();
     scoreMarks.setAccessibleDescription(
         "Show territory squares and crosses on dead stones.");
-    bindShortcut(scoreMarks, Qt::Key_S, "Show score marks");
-    connect(&scoreMarks, &QCheckBox::toggled, this, [this](bool checked) {
-      board.setScoreMarks(checked ? go->scoreMarks() : ScoreMarks{});
-    });
-    bindShortcut(coordinates, Qt::Key_C, "Show board coordinates");
-    connect(&coordinates, &QCheckBox::toggled, &board,
-            &Board::setCoordinatesVisible);
-    coordinates.setChecked(preferences::readBool(store, "coordinates"));
-    connect(&coordinates, &QCheckBox::clicked, this,
-            [this](bool checked) { store.setValue("coordinates", checked); });
-    for (auto b : {&pass, &resign, &undo, &restart, &setup})
-      actions->addWidget(b);
+    footer->addLayout(details, 1);
+    footer->addLayout(controls);
+    controls->addStretch();
+    for (auto button : {&historyButton, &undo, &pass, &setup}) {
+      button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+      controls->addWidget(button);
+    }
+    buildMenus();
     bindShortcut(pass, Qt::Key_P, "Pass");
-    bindShortcut(resign, Qt::CTRL | Qt::Key_R, "Resign");
     bindShortcut(undo, QKeySequence::Undo, "Undo");
-    bindShortcut(restart, Qt::CTRL | Qt::SHIFT | Qt::Key_N,
-                 "Restart with the same settings");
-    bindShortcut(setup, QKeySequence::New, "New game");
     board.play = [this](QPoint p) {
       if (settings.game == GameType::Go)
         go->play(p);
       else
         gomoku.play(p);
     };
-    connect(&setup, &QPushButton::clicked, this, &MainWindow::newGame);
-    connect(&restart, &QPushButton::clicked, this, &MainWindow::restartGame);
     connect(&pass, &QPushButton::clicked, this, [this] {
       board.setFocus();
       go->pass();
     });
-    connect(&resign, &QPushButton::clicked, this, &MainWindow::resignGame);
     connect(&undo, &QPushButton::clicked, this, &MainWindow::undoMove);
     gomoku.status = [this](QString message) {
       status.setText(message);
-      history.setEnabled(true);
-      save.setEnabled(true);
+      updateFooter(!gomoku.history().result.code.isEmpty());
+      history->setEnabled(true);
+      save->setEnabled(true);
       if (historyDialog)
         historyDialog->refresh();
       undo.setEnabled(gomoku.canUndo());
       bool ready = gomoku.canPlay();
-      resign.setEnabled(ready);
+      resign->setEnabled(ready);
       board.setPreviewColor(ready ? gomoku.turn() : Stone::Empty);
     };
     connectGo();

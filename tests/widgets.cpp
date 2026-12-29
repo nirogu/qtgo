@@ -294,6 +294,7 @@ static void checkRuleChanges() {
   selectOption(dialog, "Japanese");
   assert(komi->value() == 6.5 &&
          dialog.collectSettings().go.ko() == "--simple-ko");
+  dialog.findChild<QToolButton *>()->click();
   selectOption(dialog, "Situational superko");
   komi->setValue(5.5);
   selectOption(dialog, "2 black stones");
@@ -319,6 +320,65 @@ static void checkRuleChanges() {
   auto settings = dialog.collectSettings();
   assert(settings.go.komi() == 0.5);
   assert(settings.go.ko() == "--simple-ko");
+}
+
+static void checkSetupSections() {
+  NewGameDialog dialog(nullptr, {}, true);
+  dialog.show();
+  QApplication::processEvents();
+  auto sections = dialog.findChildren<QToolButton *>();
+  assert(sections.size() == 2);
+  auto advanced = sections.first();
+  auto about = sections.last();
+  auto komi = dialog.findChild<QDoubleSpinBox *>();
+  auto level = dialog.findChild<QSpinBox *>();
+  auto neverResign = dialog.findChild<QCheckBox *>();
+  auto visibleText = [&](const QString &text) {
+    for (auto label : dialog.findChildren<QLabel *>())
+      if (label->isVisible() && label->text().contains(text))
+        return true;
+    return false;
+  };
+  auto toggle = [](QToolButton *button) {
+    button->setFocus();
+    for (auto type : {QEvent::KeyPress, QEvent::KeyRelease}) {
+      QKeyEvent key(type, Qt::Key_Space, Qt::NoModifier);
+      QApplication::sendEvent(button, &key);
+    }
+    assert(button->hasFocus());
+  };
+  assert(advanced->text() == "Advanced rules" &&
+         about->text() == "About these rules");
+  assert(!komi->isVisible() && visibleText("Ko: Simple"));
+  assert(!visibleText("Japanese rules"));
+  toggle(advanced);
+  assert(komi->isVisible() && !visibleText("Ko: Simple"));
+  selectOption(dialog, "Situational superko");
+  komi->setValue(4.5);
+  toggle(advanced);
+  assert(visibleText("Situational superko") && visibleText(komi->text()));
+  assert(dialog.collectSettings().go.komi() == 4.5);
+  toggle(about);
+  assert(visibleText("Japanese rules"));
+  selectOption(dialog, "Chinese");
+  assert(visibleText("Chinese rules") && visibleText("Positional superko"));
+  selectOption(dialog, "2 black stones");
+  assert(visibleText(komi->text()) && visibleText("White plays first"));
+  toggle(about);
+  assert(!visibleText("Chinese rules"));
+  level->setValue(8);
+  neverResign->click();
+  selectOption(dialog, "Two players");
+  assert(level->isHidden() && neverResign->isHidden() &&
+         !visibleText("Computer"));
+  selectOption(dialog, "Gomoku");
+  assert(advanced->isHidden() && about->isHidden() &&
+         visibleText("exactly five"));
+  selectOption(dialog, "One player, White");
+  assert(level->isHidden());
+  selectOption(dialog, "Go");
+  assert(level->isVisible() && level->value() == 8);
+  assert(neverResign->isVisible() && neverResign->isChecked());
 }
 
 static void checkNewGameButtonOrder() {
@@ -390,20 +450,34 @@ static void waitPastReplyDelay() {
   loop.exec();
 }
 
+static QAction *menuCommand(QWidget &window, QKeySequence key) {
+  for (auto action : window.findChildren<QAction *>())
+    if (action->shortcut() == key)
+      return action;
+  qFatal("Missing menu command: %s", qPrintable(key.toString()));
+}
+
+static QPushButton *mainButton(QWidget &window, const QString &name) {
+  for (auto button : window.findChildren<QPushButton *>())
+    if (button->text() == name)
+      return button;
+  qFatal("Missing button: %s", qPrintable(name));
+}
+
 static void checkFooterLayout(QSettings &store) {
   MainWindow window(store);
   window.show();
   auto status = window.findChild<QLabel *>();
-  auto coordinates = window.findChild<QCheckBox *>();
+  auto history = mainButton(window, "History");
   window.resize(window.minimumSizeHint().width(), 730);
   QApplication::processEvents();
-  assert(status->geometry().bottom() < coordinates->geometry().top());
+  assert(status->geometry().bottom() < history->geometry().top());
   window.resize(window.width() + 1000, 730);
   QApplication::processEvents();
   if (window.isRightToLeft())
-    assert(coordinates->geometry().right() < status->geometry().left());
+    assert(history->geometry().right() < status->geometry().left());
   else
-    assert(status->geometry().right() < coordinates->geometry().left());
+    assert(status->geometry().right() < history->geometry().left());
 }
 
 static void answerPrompt(QMessageBox::StandardButton answer) {
@@ -452,12 +526,7 @@ static void checkGomokuFallback(QSettings &store) {
       }
       assert(false && "Missing game selector");
     });
-    for (auto button : window.findChildren<QPushButton *>())
-      if (button->text() == "New game…") {
-        button->click();
-        return;
-      }
-    assert(false && "Missing New game button");
+    menuCommand(window, QKeySequence::New)->trigger();
   };
   checkDialog(false);
   missing.restore();
@@ -474,7 +543,8 @@ struct WindowTest {
   MainWindow window;
   QLabel *status = window.findChild<QLabel *>();
   QWidget *board = window.layout()->itemAt(0)->widget();
-  QCheckBox *coordinates = window.findChild<QCheckBox *>();
+  QAction *coordinates = menuCommand(window, Qt::Key_C);
+  QPushButton *history = mainButton(window, "History");
   const QKeySequence restart = Qt::CTRL | Qt::SHIFT | Qt::Key_N;
 
   void press(QKeySequence shortcut, bool repeat = false) {
@@ -833,7 +903,7 @@ struct WindowTest {
     QApplication::processEvents();
     newGame({"Gomoku", "Two players", "15"});
     play();
-    coordinates->setFocus();
+    history->setFocus();
     QTimer::singleShot(0, [] {
       auto box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
       assert(box && box->defaultButton() == box->button(QMessageBox::Cancel));
@@ -1016,6 +1086,8 @@ struct WindowTest {
     const auto scored = board->grab().toImage();
     gameFile(QKeySequence::Save, goPath);
     const auto goHistorySave = checkMatchingSave(goPath);
+    gameFile(QKeySequence::Open, goPath);
+    assert(board->grab().toImage() == scored);
     gameFile(QKeySequence::Open, path);
     assert(window.windowTitle() == "QtGo — Gomoku");
     gameFile(QKeySequence::Open, broken, QMessageBox::NoButton,
@@ -1061,9 +1133,18 @@ struct WindowTest {
     for (auto box : window.findChildren<QCheckBox *>())
       if (box->text() == "Score marks")
         marks = box;
-    assert(marks && marks->isHidden());
+    auto toggle = menuCommand(window, Qt::Key_S);
+    auto pass = mainButton(window, "Pass");
+    auto setup = mainButton(window, "New game");
+    assert(marks && marks->isHidden() && !toggle->isVisible());
     scoreGoGame();
     assert(marks->isVisible() && marks->isChecked());
+    assert(pass->isHidden() && setup->isVisible());
+    assert(toggle->isVisible() && toggle->isChecked());
+    marks->click();
+    assert(!toggle->isChecked() && !marks->isChecked());
+    toggle->trigger();
+    assert(marks->isChecked());
     QPushButton *button = nullptr;
     for (auto action : window.findChildren<QPushButton *>())
       if (action->text() == "Undo and resume")
@@ -1093,6 +1174,7 @@ struct WindowTest {
     waitForStatus("White to play - Opponent passed");
     assert(window.focusWidget() == board && button->text() == "Undo");
     assert(marks->isHidden() && !marks->isChecked());
+    assert(!toggle->isVisible() && pass->isVisible() && setup->isHidden());
     press(Qt::Key_S);
     assert(!marks->isChecked());
     press(Qt::Key_P);
@@ -1125,7 +1207,7 @@ struct WindowTest {
     waitForStatus("White to play");
     {
       ScopedPath missing("/nonexistent");
-      coordinates->setFocus();
+      history->setFocus();
       confirm(restart, QMessageBox::Ok);
       // Starting a replacement engine can fail while the original still works.
       QTimer warning;
@@ -1146,7 +1228,7 @@ struct WindowTest {
     assert(window.focusWidget() == board && status->text() == "White to play");
     press(QKeySequence::Undo);
     waitForStatus("Black to play");
-    coordinates->setFocus();
+    history->setFocus();
     press(Qt::Key_P);
     assert(window.focusWidget() == board);
     waitForStatus("White to play - Opponent passed");
@@ -1190,16 +1272,13 @@ struct WindowTest {
     assert(coordinates->isChecked());
     newGame({"Gomoku", "One player, Black"});
     assert(coordinates->isChecked());
-    coordinates->click();
+    coordinates->trigger();
     assert(!coordinates->isChecked());
     press(Qt::Key_P);
     assert(status->text() == "Black to play");
-    QPushButton *resign = nullptr;
-    for (auto button : window.findChildren<QPushButton *>())
-      if (button->text() == "Resign")
-        resign = button;
-    assert(resign && !resign->isHidden() && resign->isEnabled());
-    resign->setFocus();
+    auto resign = menuCommand(window, Qt::CTRL | Qt::Key_R);
+    assert(resign->isVisible() && resign->isEnabled());
+    history->setFocus();
     confirm(Qt::CTRL | Qt::Key_R, QMessageBox::No);
     assert(status->text() == "Black to play");
     assert(window.focusWidget() == board);
@@ -1229,16 +1308,74 @@ struct WindowTest {
     assert(window.focusWidget() == board && status->text() == "Black to play");
   }
 
+  void checkMenus() {
+    window.show();
+    QApplication::processEvents();
+    auto bar = window.findChild<QMenuBar *>();
+    assert(bar && bar->actions().size() == 2);
+    auto game = bar->actions().first()->menu();
+    auto view = bar->actions().last()->menu();
+    assert(game->title() == "&Game" && view->title() == "&View");
+    const QKeySequence quit = Qt::CTRL | Qt::Key_Q;
+    auto checkCommand = [&](QMenu *menu, QKeySequence key,
+                            const QString &label) {
+      auto action = menuCommand(window, key);
+      assert(menu->actions().contains(action));
+      assert(action->text().remove('&') == label);
+    };
+    checkCommand(game, QKeySequence::New, "New game…");
+    checkCommand(game, restart, "Restart");
+    checkCommand(game, QKeySequence::Open, "Load…");
+    checkCommand(game, QKeySequence::Save, "Save…");
+    checkCommand(game, Qt::CTRL | Qt::Key_R, "Resign");
+    checkCommand(game, quit, "Quit");
+    checkCommand(view, Qt::Key_C, "Coordinates");
+    checkCommand(view, Qt::Key_S, "Score marks");
+    checkCommand(view, Qt::CTRL | Qt::Key_H, "History");
+
+    newGame({"Gomoku", "Two players"});
+    auto setup = mainButton(window, "New game");
+    auto pass = mainButton(window, "Pass");
+    assert(setup->isHidden() && pass->isHidden() && history->isVisible());
+    assert(
+        history->toolTip().contains(menuCommand(window, Qt::CTRL | Qt::Key_H)
+                                        ->shortcut()
+                                        .toString(QKeySequence::NativeText)));
+    play();
+    confirm(quit, QMessageBox::Cancel);
+    assert(window.isVisible() && window.focusWidget() == board);
+    confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Discard);
+    assert(setup->isVisible() && pass->isHidden());
+    QTimer::singleShot(0, [] {
+      auto dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+      assert(dialog && dialog->windowTitle() == "New game");
+      dialog->reject();
+    });
+    setup->click();
+    window.activateWindow();
+    QApplication::processEvents();
+    assert(window.focusWidget() == board);
+    press(QKeySequence::Undo);
+    assert(setup->isHidden() && pass->isHidden());
+    answerPrompt(QMessageBox::Discard);
+    press(quit);
+    assert(!window.isVisible());
+  }
+
   void checkGameSwitchAndUndo() {
     window.show();
     QApplication::processEvents();
     assert(coordinates && coordinates->isVisible() &&
            !coordinates->isChecked());
+    for (auto action : window.findChildren<QAction *>())
+      if (!action->shortcut().isEmpty())
+        assert(!action->autoRepeat());
     for (auto button : window.findChildren<QAbstractButton *>()) {
-      auto shortcut = button->findChild<QShortcut *>();
-      assert(shortcut && !shortcut->autoRepeat());
-      assert(button->toolTip().contains(
-          shortcut->key().toString(QKeySequence::NativeText)));
+      if (auto shortcut = button->findChild<QShortcut *>()) {
+        assert(!shortcut->autoRepeat());
+        assert(button->toolTip().contains(
+            shortcut->key().toString(QKeySequence::NativeText)));
+      }
     }
     if (!QStandardPaths::findExecutable("gnugo").isEmpty()) {
       checkGoActions();
@@ -1533,6 +1670,7 @@ int main(int argc, char **argv) {
   checkBoardIndicators();
   checkHistoryFollowsLatestMove();
   checkRuleChanges();
+  checkSetupSections();
   checkNewGameButtonOrder();
   checkRestoreDefaults();
   checkLocalResignation();
@@ -1559,6 +1697,8 @@ int main(int argc, char **argv) {
   checkSgfFileFailures();
   checkFooterLayout(store);
   checkGomokuFallback(store);
+  store.clear();
+  WindowTest(store).checkMenus();
   store.clear();
   WindowTest(store).checkGameSwitchAndUndo();
   WindowTest(store).checkGameFiles(store);

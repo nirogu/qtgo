@@ -72,7 +72,10 @@ public:
     board.setEnabled(false);
     board.setObjectName("reviewBoard");
     board.setAccessibleName("Position under review");
-    content->addWidget(&board, 1);
+    auto review = new QVBoxLayout;
+    review->addWidget(&board, 1);
+    content->addLayout(review, 1);
+
     auto sidebar = new QVBoxLayout;
     moves.setAccessibleName("Move history");
     moves.setToolTip("Up and Down step through moves. Home and End jump to the "
@@ -90,9 +93,14 @@ public:
     layout->addLayout(content, 1);
 
     auto navigation = new QHBoxLayout;
-    for (auto button : {&first, &previous, &next, &last})
+    navigation->addStretch();
+    for (auto button : {&first, &previous, &next, &last}) {
+      button->setFixedWidth(previous.sizeHint().width());
       navigation->addWidget(button);
-    layout->addLayout(navigation);
+    }
+    navigation->addStretch();
+    review->addLayout(navigation);
+
     auto actions = new QHBoxLayout;
     actions->addWidget(&notice, 1);
     resume.setAccessibleDescription(

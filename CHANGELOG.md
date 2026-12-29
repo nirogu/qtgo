@@ -4,6 +4,12 @@
 
 ### Changed
 
+- Find game commands in **Game** and display options in **View**.
+  The controls below the board change when a game ends. Press `Ctrl+Q`
+  to quit.
+- Expand **Advanced rules** in Go setup to edit ko and komi, or
+  **About these rules** to read how the selected rules work.
+- Move history navigation now sits directly below the review board.
 - Build QtGo with CMake 3.20 or newer. The Ninja presets provide separate
   development, release, sanitizer and coverage builds. See the
   [build instructions](README.md#build-from-source) for the new commands.
