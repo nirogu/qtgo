@@ -16,15 +16,13 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 add_library(qtgo_options INTERFACE)
 target_compile_definitions(qtgo_options INTERFACE QTGO_VERSION="${PROJECT_VERSION}")
-if(MSVC)
-  target_compile_options(qtgo_options INTERFACE /W4 $<$<BOOL:${QTGO_WARNINGS_AS_ERRORS}>:/WX>)
-elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(qtgo_options INTERFACE -Wall -Wextra -Wpedantic
     $<$<BOOL:${QTGO_WARNINGS_AS_ERRORS}>:-Werror>)
 endif()
 
 if(QTGO_ENABLE_SANITIZERS)
-  if(MSVC OR NOT CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  if(NOT CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     message(FATAL_ERROR "Sanitizers require GCC or Clang")
   endif()
   target_compile_options(qtgo_options INTERFACE -O1 -fsanitize=address,undefined
@@ -45,33 +43,29 @@ add_executable(qtgo
   src/gtp.hpp
   src/history_dialog.hpp
   src/mainwindow.hpp
-  src/newgame.hpp
+  src/new_game_dialog.hpp
   src/preferences.hpp
-  src/saved_game.hpp
   src/settings.hpp
   src/sgf_dialog.hpp
+  src/sgf_reader.hpp
   src/shortcuts.hpp
 )
 target_link_libraries(qtgo PRIVATE Qt6::Widgets qtgo_options)
 qt_add_resources(qtgo app_icon PREFIX "/" FILES desktop/qtgo.png)
 
 if(BUILD_TESTING)
-  function(qtgo_test name source module)
-    add_executable(qtgo_${name} tests/${source}.cpp tests/helpers.hpp)
+  function(qtgo_test name module)
+    add_executable(qtgo_${name} tests/${name}.cpp tests/helpers.hpp)
     target_include_directories(qtgo_${name} PRIVATE src)
     target_link_libraries(qtgo_${name} PRIVATE Qt6::${module} qtgo_options)
     # The suites rely on assert even in optimized builds.
-    if(MSVC)
-      target_compile_options(qtgo_${name} PRIVATE /UNDEBUG)
-    else()
-      target_compile_options(qtgo_${name} PRIVATE -UNDEBUG)
-    endif()
+    target_compile_options(qtgo_${name} PRIVATE -UNDEBUG)
     add_test(NAME ${name} COMMAND qtgo_${name})
   endfunction()
 
-  qtgo_test(unit tests Core)
-  qtgo_test(integration integration Core)
-  qtgo_test(widgets widgets Widgets)
+  qtgo_test(unit Core)
+  qtgo_test(integration Core)
+  qtgo_test(widgets Widgets)
   qt_add_resources(qtgo_widgets widget_icon PREFIX "/" FILES desktop/qtgo.png)
   set_tests_properties(widgets PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 

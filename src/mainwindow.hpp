@@ -4,14 +4,13 @@
 #include "go.hpp"
 #include "gomoku_game.hpp"
 #include "history_dialog.hpp"
-#include "newgame.hpp"
+#include "new_game_dialog.hpp"
 #include "preferences.hpp"
 #include "sgf_dialog.hpp"
 #include "shortcuts.hpp"
 #include <QCheckBox>
 #include <QCloseEvent>
 #include <QDialog>
-#include <QFileDialog>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMenu>
@@ -22,6 +21,7 @@
 #include <QStandardPaths>
 #include <QTimer>
 #include <QVBoxLayout>
+#include <functional>
 #include <memory>
 
 class MainWindow : public QWidget {
@@ -60,7 +60,7 @@ class MainWindow : public QWidget {
                         .arg(settings.go.komi()));
     }
     rules.setVisible(scored);
-    const bool annotated = scored && !go->scoreMarks().empty();
+    const bool annotated = scored && !go->history().marks.empty();
     legend.setVisible(annotated);
     scoreMarks.setVisible(annotated);
     marks->setVisible(annotated);
@@ -97,13 +97,9 @@ class MainWindow : public QWidget {
     return settings.game == GameType::Go ? go->history() : gomoku.history();
   }
 
-  QList<Move> currentMoves() const {
-    const auto &game = currentHistory();
-    return game.replayThrough(game.positions.size() - 1).moves;
-  }
-
   bool hasUnsavedMoves() const {
-    return currentHistory().inProgress() && currentMoves() != savedMoves;
+    return currentHistory().inProgress() &&
+           currentHistory().moves() != savedMoves;
   }
 
   bool saveGame() {
@@ -112,7 +108,7 @@ class MainWindow : public QWidget {
       parent = historyDialog;
     // Match the snapshot written by saveSgf, even if a reply arrives while
     // the file dialog is open.
-    const auto moves = currentMoves();
+    const auto moves = currentHistory().moves();
     if (!saveSgf(parent, GameRecord(currentHistory(), settings)))
       return false;
     savedMoves = moves;
@@ -161,22 +157,38 @@ class MainWindow : public QWidget {
     board.setFocus();
   }
 
+  void updateStatus(const QString &message, Stone preview, bool canUndo) {
+    status.setText(message);
+    if (historyDialog)
+      historyDialog->refresh();
+    undo.setEnabled(canUndo);
+    resign->setEnabled(preview != Stone::Empty);
+    board.setPreviewColor(preview);
+  }
+
   void connectGo() {
-    go->status = [this](QString message, Go::Phase phase) {
-      bool ready = phase == Go::Phase::Ready;
+    go->positionChanged = std::bind_front(&Board::setPosition, &board);
+    go->status = [this](const QString &message, Go::Phase phase) {
+      const bool ready = phase == Go::Phase::Ready;
       updateFooter(phase == Go::Phase::Finished, go->scored());
-      status.setText(message);
       history->setEnabled(phase != Go::Phase::Busy);
-      save->setEnabled(phase != Go::Phase::Busy && phase != Go::Phase::Stopped);
-      if (historyDialog)
-        historyDialog->refresh();
-      undo.setEnabled(go->canUndo());
+      // If the engine failed, the last published moves are still safe to save.
+      save->setEnabled(
+          phase != Go::Phase::Busy &&
+          (phase != Go::Phase::Stopped || go->history().moveCount() > 0));
       pass.setEnabled(ready);
-      resign->setEnabled(ready);
-      board.setPreviewColor(ready ? go->turn() : Stone::Empty);
+      updateStatus(message, ready ? go->turn() : Stone::Empty, go->canUndo());
     };
-    go->positionChanged = [this](Position position) {
-      board.setPosition(std::move(position));
+  }
+
+  void connectGomoku() {
+    gomoku.positionChanged = std::bind_front(&Board::setPosition, &board);
+    gomoku.status = [this](const QString &message) {
+      updateFooter(!gomoku.history().result.code.isEmpty());
+      history->setEnabled(true);
+      save->setEnabled(true);
+      updateStatus(message, gomoku.canPlay() ? gomoku.turn() : Stone::Empty,
+                   gomoku.canUndo());
     };
   }
 
@@ -189,37 +201,23 @@ class MainWindow : public QWidget {
   }
 
   void loadGame() {
-    const auto path =
-        QFileDialog::getOpenFileName(this, "Load game", {}, sgfFilter);
-    if (path.isEmpty())
+    auto saved = loadSgf(this);
+    if (!saved)
       return;
-    QFile file(path);
-    if (!openSgf(file)) {
-      QMessageBox::warning(this, "Load game",
-                           "Choose a readable, regular SGF file.");
-      return;
-    }
-    auto saved = SgfReader::read(file.read(SavedGame::maxBytes + 1));
-    if (!saved.error.isEmpty() || file.error() != QFile::NoError) {
-      QMessageBox::warning(this, "Load game",
-                           saved.error.isEmpty() ? file.errorString()
-                                                 : saved.error);
-      return;
-    }
-    const bool isGo = saved.settings.game == GameType::Go;
+    const bool isGo = saved->settings.game == GameType::Go;
     if (isGo && !hasGnuGo()) {
       QMessageBox::warning(this, "Load game",
                            "GNU Go is required to load Go games.");
       return;
     }
     if (!confirmLeave("Save the current game before loading another game?") ||
-        !restoreGame(saved.settings, saved.replay, "Load game"))
+        !restoreGame(saved->settings, saved->replay, "Load game"))
       return;
-    savedMoves = saved.replay.moves;
-    if (!isGo && !saved.replay.result.code.isEmpty() &&
-        saved.replay.result.code != gomoku.history().result.code)
-      saved.skipped.append("a result that disagrees with the board");
-    showSkipped(saved.skipped);
+    savedMoves = saved->replay.moves;
+    if (!isGo && !saved->replay.result.code.isEmpty() &&
+        saved->replay.result.code != gomoku.history().result.code)
+      saved->skipped.append("a result that disagrees with the board");
+    showSkipped(saved->skipped);
   }
 
   bool restoreGame(const Settings &options, const GameReplay &replay,
@@ -235,7 +233,7 @@ class MainWindow : public QWidget {
     settings.computer = options.computer;
     settings.gomoku = options.gomoku;
     prepareBoard();
-    gomoku.resume();
+    gomoku.publishState();
     return true;
   }
 
@@ -418,7 +416,7 @@ class MainWindow : public QWidget {
     marks->setCheckable(true);
     connect(marks, &QAction::toggled, this, [this](bool checked) {
       scoreMarks.setChecked(checked);
-      board.setScoreMarks(checked ? go->scoreMarks() : ScoreMarks{});
+      board.setScoreMarks(checked ? go->history().marks : ScoreMarks{});
     });
     shareAction(marks, scoreMarks);
 
@@ -429,9 +427,7 @@ class MainWindow : public QWidget {
     });
   }
 
-public:
-  explicit MainWindow(QSettings &preferencesStore)
-      : store(preferencesStore), settings(preferences::load(store)) {
+  void buildLayout() {
     board.setMinimumSize(320, 320);
     board.setFocusPolicy(Qt::StrongFocus);
     auto layout = new QVBoxLayout(this);
@@ -458,7 +454,9 @@ public:
       button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
       controls->addWidget(button);
     }
-    buildMenus();
+  }
+
+  void connectControls() {
     bindShortcut(pass, Qt::Key_P, "Pass");
     bindShortcut(undo, QKeySequence::Undo, "Undo");
     board.play = [this](QPoint p) {
@@ -472,20 +470,16 @@ public:
       go->pass();
     });
     connect(&undo, &QPushButton::clicked, this, &MainWindow::undoMove);
-    gomoku.status = [this](QString message) {
-      status.setText(message);
-      updateFooter(!gomoku.history().result.code.isEmpty());
-      history->setEnabled(true);
-      save->setEnabled(true);
-      if (historyDialog)
-        historyDialog->refresh();
-      undo.setEnabled(gomoku.canUndo());
-      bool ready = gomoku.canPlay();
-      resign->setEnabled(ready);
-      board.setPreviewColor(ready ? gomoku.turn() : Stone::Empty);
-    };
+  }
+
+public:
+  explicit MainWindow(QSettings &preferencesStore)
+      : store(preferencesStore), settings(preferences::load(store)) {
+    buildLayout();
+    buildMenus();
+    connectControls();
     connectGo();
-    gomoku.positionChanged = go->positionChanged;
+    connectGomoku();
     if (!hasGnuGo())
       settings.game = GameType::Gomoku;
     if (!restoreGeometry(store.value("geometry").toByteArray()))

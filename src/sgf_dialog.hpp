@@ -1,27 +1,23 @@
 #pragma once
 #include "game_record.hpp"
-#include "saved_game.hpp"
+#include "sgf_reader.hpp"
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QMessageBox>
 #include <QSaveFile>
-#ifdef Q_OS_UNIX
 #include <fcntl.h>
+#include <optional>
 #include <sys/stat.h>
 #include <unistd.h>
-#endif
 
 inline const QString sgfFilter = "Smart Game Format (*.sgf)";
 
-#ifdef Q_OS_UNIX
 inline bool isRegularFile(int fd) {
   struct stat info{};
   return fstat(fd, &info) == 0 && S_ISREG(info.st_mode);
 }
-#endif
 
 inline bool openSgf(QFile &file) {
-#ifdef Q_OS_UNIX
   // A FIFO can block on open, even before we can check the file type.
   const int fd = ::open(QFile::encodeName(file.fileName()),
                         O_RDONLY | O_NONBLOCK | O_CLOEXEC | O_NOCTTY);
@@ -32,9 +28,26 @@ inline bool openSgf(QFile &file) {
     return true;
   ::close(fd);
   return false;
-#else
-  return QFileInfo(file).isFile() && file.open(QIODevice::ReadOnly);
-#endif
+}
+
+inline std::optional<SavedGame> loadSgf(QWidget *parent) {
+  const QString title = "Load game";
+  const auto path = QFileDialog::getOpenFileName(parent, title, {}, sgfFilter);
+  if (path.isEmpty())
+    return std::nullopt;
+  QFile file(path);
+  if (!openSgf(file)) {
+    QMessageBox::warning(parent, title, "Choose a readable, regular SGF file.");
+    return std::nullopt;
+  }
+  auto saved = SgfReader::read(file.read(SavedGame::maxBytes + 1));
+  if (!saved.error.isEmpty() || file.error() != QFile::NoError) {
+    QMessageBox::warning(parent, title,
+                         saved.error.isEmpty() ? file.errorString()
+                                               : saved.error);
+    return std::nullopt;
+  }
+  return saved;
 }
 
 inline bool writeSgf(QSaveFile &file, const QByteArray &data) {
@@ -44,7 +57,7 @@ inline bool writeSgf(QSaveFile &file, const QByteArray &data) {
 
 inline bool saveSgf(QWidget *parent, const GameRecord &record) {
   const QString title = "Save game";
-  if (record.moveCount() > SavedGame::maxMoves) {
+  if (record.history.moveCount() > SavedGame::maxMoves) {
     QMessageBox::warning(parent, title, SavedGame::moveLimitError());
     return false;
   }

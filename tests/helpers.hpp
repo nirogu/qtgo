@@ -33,6 +33,12 @@ inline void waitForReply(QEventLoop &loop) {
   assert(timeout.isActive());
 }
 
+inline void waitPastReplyDelay() {
+  QEventLoop loop;
+  QTimer::singleShot(500, &loop, &QEventLoop::quit);
+  loop.exec();
+}
+
 inline QList<QPoint> drawMoves(int size) {
   // Alternate pairs of stones, reversing the colors every row.
   QList<QPoint> groups[2];

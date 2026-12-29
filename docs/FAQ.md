@@ -101,7 +101,8 @@ finished game manually if you want to keep the result.
 
 Use **Game → Load** (`Ctrl+O`) to open the `.sgf` file. If you saved
 while the computer was thinking, it takes its turn when you load the game.
-You can also reopen a finished game to review it.
+You can also reopen a finished game to review it. If GNU Go stops
+unexpectedly, you can still save the moves shown in **History**.
 
 In **History**, `Ctrl+S` saves the same full game, even when you are
 reviewing an earlier move. QtGo stores computer settings and dead stone

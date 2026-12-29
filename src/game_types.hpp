@@ -98,24 +98,30 @@ struct GameHistory {
   GameResult result;
   ScoreMarks marks;
 
-  bool inProgress() const {
-    return result.code.isEmpty() && positions.size() > 1;
+  qsizetype moveCount() const { return positions.size() - 1; }
+
+  bool inProgress() const { return result.code.isEmpty() && moveCount() > 0; }
+
+  QList<Move> movesThrough(qsizetype move) const {
+    Q_ASSERT(move >= 0 && move <= moveCount());
+    QList<Move> moves;
+    moves.reserve(move);
+    for (qsizetype i = 1; i <= move; ++i)
+      moves.append(positions.at(i).lastMove);
+    return moves;
   }
 
-  GameReplay replayThrough(int move) const {
-    Q_ASSERT(move >= 0 && move < positions.size());
+  QList<Move> moves() const { return movesThrough(moveCount()); }
+
+  GameReplay replayThrough(qsizetype move) const {
     // Only the opening setup and moves belong to the new line of play.
-    GameReplay replay;
-    replay.handicap = positions.first().black;
-    for (int i = 1; i <= move; ++i)
-      replay.moves.append(positions.at(i).lastMove);
-    return replay;
+    return {movesThrough(move), positions.first().black, {}, {}};
   }
 
-  void update(qsizetype moveCount, const Position &position) {
+  void setPositionAt(qsizetype index, const Position &position) {
     // Undo and engine replay replace the tail at the restored move number.
-    Q_ASSERT(moveCount <= positions.size());
-    positions.resize(moveCount);
+    Q_ASSERT(index >= 0 && index <= positions.size());
+    positions.resize(index);
     positions.append(position);
     result = {};
     marks = {};

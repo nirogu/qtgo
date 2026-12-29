@@ -12,8 +12,8 @@ class GomokuGame : public QObject {
   QTimer reply;
 
   void updateGame() {
-    record.update(game.moveCount(), game.position());
-    resume();
+    record.setPositionAt(game.moveCount(), game.position());
+    publishState();
   }
 
 public:
@@ -32,7 +32,7 @@ public:
 
   void start(const GomokuSettings &settings, Stone opponent) {
     restore(settings, opponent, {});
-    resume();
+    publishState();
   }
 
   // Validate the complete game before replacing the live board or its timer.
@@ -54,7 +54,7 @@ public:
   }
 
   // Restore already recorded every position, including the last one.
-  void resume() {
+  void publishState() {
     positionChanged(record.positions.last());
     if (game.finished()) {
       const auto winner = game.winner();

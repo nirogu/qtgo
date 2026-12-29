@@ -43,8 +43,8 @@ public:
 
   Settings collectSettings() {
     options.go.size = goSize.currentText().toInt();
-    options.go.komi() = komi.value();
-    options.go.ko() = ko.currentData().toString();
+    options.go.setKomi(komi.value());
+    options.go.ko = ko.currentData().toString();
     options.go.level = level.value();
     options.go.neverResign = noResign.isChecked();
     options.gomoku.size = gomokuSize.currentText().toInt();
@@ -99,7 +99,7 @@ private:
     resetNotice.setWordWrap(true);
     resetNotice.hide();
 
-    level.setRange(0, 10);
+    level.setRange(minLevel, maxLevel);
     buttons.button(QDialogButtonBox::Ok)->setText("Start");
     auto restore = buttons.button(QDialogButtonBox::RestoreDefaults);
     restore->setText("Restore defaults");
@@ -117,7 +117,7 @@ private:
     gomokuSize.setCurrentText(QString::number(options.gomoku.size));
     select(overlines, options.gomoku.overlines);
     select(rules, options.go.rules);
-    select(ko, options.go.ko());
+    select(ko, options.go.ko);
     // Don't copy the previous komi into the new settings.
     const QSignalBlocker blocker(handicap);
     select(handicap, options.go.handicap);
@@ -191,16 +191,16 @@ private:
   }
 
   void selectRules() {
-    GoSettings defaults{.rules = rules.currentData().value<Rules>()};
-    options.go.rules = defaults.rules;
-    options.go.current() = defaults.current();
-    select(ko, options.go.ko());
+    // The remaining controls are read when the dialog is accepted.
+    options.go = GoSettings{.handicap = options.go.handicap,
+                            .rules = rules.currentData().value<Rules>()};
+    select(ko, options.go.ko);
     komi.setValue(options.go.komi());
     updateHelp();
   }
 
   void changeHandicap() {
-    options.go.komi() = komi.value();
+    options.go.setKomi(komi.value());
     options.go.handicap = handicap.currentData().toInt();
     komi.setValue(options.go.komi());
     updateHelp();

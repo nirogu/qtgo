@@ -1,78 +1,12 @@
+#include "fake_gnugo.hpp"
 #include "game_record.hpp"
 #include "go.hpp"
 #include "helpers.hpp"
-#include "saved_game.hpp"
+#include "sgf_reader.hpp"
 #include <QCoreApplication>
 #include <QEventLoop>
-#include <QFile>
-#include <QTemporaryDir>
 #include <cassert>
 #include <utility>
-
-class FakeGnuGo {
-  QTemporaryDir directory;
-  ScopedPath path;
-
-  void writeFile(const QString &name, const QByteArray &data,
-                 QFile::Permissions permissions) {
-    QFile file(directory.filePath(name));
-    if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size() ||
-        !file.flush() || !file.setPermissions(permissions))
-      qFatal("Cannot create %s: %s", qPrintable(file.fileName()),
-             qPrintable(file.errorString()));
-  }
-
-  QByteArray prepare(const QByteArray &command, const QByteArray &response) {
-    if (!directory.isValid())
-      qFatal("Cannot create fake engine directory: %s",
-             qPrintable(directory.errorString()));
-
-    // Override one GTP command. An empty reply simulates an unexpected exit.
-    writeFile("override", command + '\n' + response + '\n', QFile::ReadOwner);
-    static const QByteArray script = R"(#!/bin/sh
-printf '%s\n' "$@" > "${0%/*}/args" || exit 1
-{
-  IFS= read -r target && IFS= read -r reply
-} < "${0%/*}/override" || exit 1
-black='='
-while IFS= read -r command; do
-  case "$command" in
-    "$target")
-      [ -n "$reply" ] || exit 0
-      if [ "$reply" = '= pass' ]; then
-        printf '= pa'; sleep 0.05; printf 'ss\n\n'
-      else
-        printf '%s\n\n' "$reply"
-      fi ;;
-    clear_board|'play black PASS'|'play white PASS') printf '=\n\n' ;;
-    'gg-undo 1'|'gg-undo 2') printf '=\n\n' ;;
-    'fixed_handicap 2') black='= G7 C3'; printf '%s\n\n' "$black" ;;
-    final_score) printf '= B+12.5\n\n' ;;
-    'final_status_list black_territory') printf '= A1\n\n' ;;
-    'final_status_list white_territory') printf '= J9\n\n' ;;
-    'final_status_list dead') printf '=\n\n' ;;
-    'genmove black') black='= D4'; printf '%s\n\n' "$black" ;;
-    'list_stones black') printf '%s\n\n' "$black" ;;
-    'list_stones white') printf '=\n\n' ;;
-    *) exit 1 ;;
-  esac
-done
-)";
-    writeFile("gnugo", script, QFile::ReadOwner | QFile::ExeOwner);
-    return QFile::encodeName(directory.path()) + ':' + qgetenv("PATH");
-  }
-
-public:
-  FakeGnuGo(const QByteArray &command, const QByteArray &response)
-      : path(prepare(command, response)) {}
-
-  QList<QByteArray> arguments() const {
-    QFile file(directory.filePath("args"));
-    if (!file.open(QIODevice::ReadOnly))
-      qFatal("Cannot read engine arguments");
-    return file.readAll().trimmed().split('\n');
-  }
-};
 
 static void checkEngineError(const QByteArray &command,
                              const QByteArray &response,
@@ -119,7 +53,7 @@ static void checkComputerResignation(Stone computer) {
   const auto &history = go.history();
   assert(phase == Go::Phase::Finished && !history.inProgress());
   assert(history.result.code == (computer == Stone::Black ? "W+R" : "B+R"));
-  assert(board.lastMove == resignMove && go.scoreMarks().empty());
+  assert(board.lastMove == resignMove && history.marks.empty());
   if (computer == Stone::Black) {
     assert(!go.canUndo() && history.positions.size() == 2);
     return;
@@ -188,7 +122,7 @@ static void checkOpeningPasses(const GoSettings &settings,
   assert(history.positions.first().black.size() == settings.handicap);
   assert(history.positions.at(1).lastMove == passMove);
   assert(history.positions.last().lastMove == passMove);
-  assert(go.scoreMarks().empty());
+  assert(history.marks.empty());
   go.play({4, 4});
   go.pass();
   go.resign();
@@ -218,11 +152,11 @@ static void checkOpeningScores() {
     FakeGnuGo engine("genmove " + gtp::color(computer).toLatin1(), "= pass");
     checkOpeningPasses(settings, "White wins by 6.5 points", computer);
   }
-  settings.rules = Rules::Chinese;
+  settings = {.size = 9, .rules = Rules::Chinese};
   checkOpeningPasses(settings, "White wins by 7.5 points");
-  settings.komi() = 0;
+  settings.setKomi(0);
   checkOpeningPasses(settings, "Draw");
-  settings.komi() = -1;
+  settings.setKomi(-1);
   checkOpeningPasses(settings, "Black wins by 1 point");
 
   // Handicap stones are on the board even when both players pass immediately.
@@ -235,15 +169,38 @@ static void checkOpeningScores() {
   }
 }
 
-static void checkGoLifecycle() {
+static void checkRestartWhileThinking() {
   QEventLoop loop;
   Go go;
-  GoSettings settings;
-  settings.size = 9;
-  settings.level = 0;
+  const GoSettings settings{.size = 9, .level = 0};
+  Go::Phase currentPhase{};
+  go.positionChanged = [](Position) {};
+  go.status = [&](QString, Go::Phase phase) {
+    currentPhase = phase;
+    if (phase != Go::Phase::Busy &&
+        (phase != Go::Phase::Thinking || go.canUndo()))
+      loop.quit();
+  };
+  go.start(settings, Stone::Black);
+  waitForReply(loop);
+  assert(currentPhase == Go::Phase::Ready && go.turn() == Stone::White &&
+         go.history().moveCount() == 1 && !go.canUndo());
+
+  go.pass();
+  waitForReply(loop);
+  assert(currentPhase == Go::Phase::Thinking && go.canUndo());
+  go.start(settings, Stone::Empty);
+  waitForReply(loop);
+  assert(currentPhase == Go::Phase::Ready && go.turn() == Stone::Black &&
+         !go.canUndo());
+}
+
+static void checkScoringAndUndo() {
+  QEventLoop loop;
+  Go go;
+  const GoSettings settings{.size = 9, .level = 0};
   Go::Phase currentPhase{};
   QString status;
-  bool waitForThinking = false;
   int stones = 0;
   go.positionChanged = [&](Position p) {
     stones = p.black.size() + p.white.size();
@@ -252,26 +209,12 @@ static void checkGoLifecycle() {
     currentPhase = phase;
     status = message;
     if (phase == Go::Phase::Ready || phase == Go::Phase::Finished ||
-        phase == Go::Phase::Stopped ||
-        (waitForThinking && phase == Go::Phase::Thinking))
+        phase == Go::Phase::Stopped)
       loop.quit();
   };
 
-  go.start(settings, Stone::Black);
-  waitForReply(loop);
-  assert(currentPhase == Go::Phase::Ready && go.turn() == Stone::White &&
-         stones == 1 && !go.canUndo());
-
-  waitForThinking = true;
-  go.pass();
-  waitForReply(loop);
-  assert(currentPhase == Go::Phase::Thinking && go.canUndo());
-  waitForThinking = false;
   go.start(settings, Stone::Empty);
   waitForReply(loop);
-  assert(currentPhase == Go::Phase::Ready && go.turn() == Stone::Black &&
-         !go.canUndo());
-
   assert(!go.history().inProgress());
   go.undo();
   go.play({settings.size, 0});
@@ -302,7 +245,7 @@ static void checkGoLifecycle() {
          !go.history().inProgress());
   assert(status == "Black wins by 2.5 points");
   assert(go.history().result.code == "B+2.5");
-  const auto &marks = go.scoreMarks();
+  const auto &marks = go.history().marks;
   assert(marks.blackTerritory.size() == 36 &&
          marks.whiteTerritory.size() == 27);
   assert(marks.blackTerritory.contains({0, 0}) &&
@@ -624,13 +567,13 @@ static void checkRestoredScore() {
   };
   go.start(saved.settings.go, saved.settings.computer, saved.replay);
   waitForReply(loop);
-  assert(go.history().result.code == "B+2.5" && !go.scoreMarks().empty());
+  assert(go.history().result.code == "B+2.5" && !go.history().marks.empty());
   go.undo();
   waitForReply(loop);
-  assert(go.history().result.code.isEmpty() && go.scoreMarks().empty());
+  assert(go.history().result.code.isEmpty() && go.history().marks.empty());
   go.pass();
   waitForReply(loop);
-  assert(go.history().result.code == "W+6.5" && go.scoreMarks().empty());
+  assert(go.history().result.code == "W+6.5" && go.history().marks.empty());
 }
 
 static void checkResponseTimeout() {
@@ -677,10 +620,7 @@ static void checkMissingEngine() {
 static void checkOpening(Go &go, int handicap, Stone computer, Stone expected) {
   QEventLoop loop;
   int updates = 0;
-  GoSettings settings;
-  settings.size = 9;
-  settings.level = 0;
-  settings.handicap = handicap;
+  const GoSettings settings{.size = 9, .level = 0, .handicap = handicap};
   go.status = quitWhenReady(loop);
   go.positionChanged = [&](Position p) {
     auto &[black, white, last, line] = p;
@@ -701,12 +641,11 @@ static void checkOpening(Go &go, int handicap, Stone computer, Stone expected) {
 
 static void checkUndo(Stone computer) {
   Go go;
-  GoSettings settings;
-  settings.size = 9;
-  settings.level = 0;
-  settings.handicap = 2;
-  if (computer == Stone::White)
-    settings.rules = Rules::Chinese;
+  GoSettings settings{.size = 9,
+                      .level = 0,
+                      .handicap = 2,
+                      .rules = computer == Stone::White ? Rules::Chinese
+                                                        : Rules::Japanese};
   QEventLoop loop;
   QString status;
   Position board;
@@ -766,7 +705,8 @@ int main(int argc, char **argv) {
   checkRejectedReplay();
   checkResponseTimeout();
   checkOpeningScores();
-  checkGoLifecycle();
+  checkRestartWhileThinking();
+  checkScoringAndUndo();
   checkCaptureAndKo();
   checkRestoredHandicap();
   checkRestoredScore();

@@ -1,5 +1,5 @@
 #pragma once
-#include "preferences.hpp"
+#include "settings.hpp"
 #include <QStringList>
 #include <algorithm>
 
@@ -126,7 +126,7 @@ class SgfReader {
 
   void readPlayers(Node &node, bool go) {
     const auto name = field(node, "QC", "none");
-    const auto computer = preferences::computers.key(name, Stone::Empty);
+    const auto computer = settingNames::computers.key(name, Stone::Empty);
     game.settings.computer = computer;
     if (computer == Stone::Empty && name != "none")
       skip("unknown computer setting");
@@ -141,11 +141,10 @@ class SgfReader {
 
   bool goOptions(Node &node) {
     auto &go = game.settings.go;
-    go.size = size;
     const auto rules = field(node, "RU", "Japanese").toLower();
-    if (!preferences::rules.values().contains(rules))
+    if (!settingNames::rules.values().contains(rules))
       return fail("Unsupported Go rules. Choose Japanese or Chinese rules.");
-    go.rules = preferences::rules.key(rules);
+    go = GoSettings{.size = size, .rules = settingNames::rules.key(rules)};
     bool ok;
     go.handicap = field(node, "HA", "0").toInt(&ok);
     if (!ok || !validHandicap(go.handicap) ||
@@ -156,19 +155,19 @@ class SgfReader {
     if (go.handicap)
       next = Stone::White;
     if (node.contains("KM")) {
-      go.komi() = field(node, "KM").toDouble(&ok);
+      go.setKomi(field(node, "KM").toDouble(&ok));
       if (!ok || !validKomi(go.komi()))
         return fail("Invalid or unsupported komi.");
     }
 
     if (node.contains("QK")) {
-      const auto ko = preferences::koNames.key(field(node, "QK"));
+      const auto ko = settingNames::koNames.key(field(node, "QK"));
       if (ko.isEmpty())
         return fail("Unsupported Go ko rule.");
-      go.ko() = ko;
+      go.ko = ko;
     }
     const int level = field(node, "QL", "5").toInt(&ok);
-    if (!ok || level < 0 || level > 10)
+    if (!ok || !validLevel(level))
       skip("invalid GNU Go level");
     else
       go.level = level;

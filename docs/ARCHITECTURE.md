@@ -15,12 +15,14 @@ without writing that fallback to the store.
 
 [`preferences.hpp`](../src/preferences.hpp) validates saved game options
 and uses the defaults in [`settings.hpp`](../src/settings.hpp) for missing
-or invalid values. It stores one Go setup, including the active ko and
-komi. Selecting a ruleset in the dialog restores its built-in defaults.
-Only accepting the dialog saves game options. The window saves the
-coordinates toggle when it changes and the geometry on close.
+or invalid values. That header also defines the stable names shared by
+preferences and SGF files. `GoSettings` holds one ruleset with separate
+komi values for even and handicap games. Selecting a ruleset resets both
+values and ko. Accepting the dialog saves the game options, including
+the active komi and ko. The window saves the coordinates toggle when
+it changes and the geometry on close.
 
-[`NewGameDialog`](../src/newgame.hpp) edits a copy of the options.
+[`NewGameDialog`](../src/new_game_dialog.hpp) edits a copy of the options.
 Restore defaults replaces that copy with a fresh `Settings` and
 previews the reset. On acceptance the window clears the store, hides
 coordinates and saves the selected game options. It records the current
@@ -65,7 +67,9 @@ komi and, when available, the score legend and marks toggle.
 
 ### Go
 
-[`Go`](../src/go.hpp) tracks turn history and coordinates engine requests.
+[`Go`](../src/go.hpp) coordinates engine requests. Its private
+`GoTurns` tracks moves accepted by the engine. These can be one move
+ahead of the published history until both stone lists arrive.
 [`Gtp`](../src/gtp.hpp) runs GNU Go through `QProcess`, converts coordinates
 for the Go Text Protocol and handles replies, timeouts and process errors.
 
@@ -95,6 +99,8 @@ GNU Go is running. Resignation copies the current stones and stops the
 engine because there is no corresponding GTP move to undo. Whenever
 the engine has stopped after a result, Undo restarts it and replays
 the retained moves. Engine errors before a result enter `Stopped`.
+Save remains available if the published history contains moves. A move
+whose board refresh failed is excluded from the saved file.
 
 ### Gomoku
 
@@ -139,9 +145,12 @@ the same controller replay as loading an SGF file, without writing a file.
 The `Ctrl+S` shortcut in History activates the main window’s **Save**
 action. [`saveSgf`](../src/sgf_dialog.hpp) captures the full `GameRecord`
 before opening the file dialog and writes it with `QSaveFile`.
+`loadSgf` handles file selection, regular-file checks, bounded reading
+and error messages. The window decides whether to replace the current game.
 
 `MainWindow` remembers the move sequence from the last successful save or
-load. A fresh game clears it. Comparing moves also handles Undo, Resume
+load. A fresh game clears it. `GameHistory::moves()` supplies the full
+sequence for comparison. Comparing moves also handles Undo, Resume
 and a different continuation of the same length. Before closing, resigning,
 restarting or replacing a game, `confirmLeave` offers to save an unfinished
 game with changed moves. It checks again after saving in case the computer
@@ -161,7 +170,7 @@ QtGo adds the following private properties.
 | `QD` | Dead stones on the final node, alongside `TB` and `TW` territory |
 | `QS` | GNU Go score text when the result code is `?` |
 
-[`SgfReader`](../src/saved_game.hpp) follows the first branch of the
+[`SgfReader`](../src/sgf_reader.hpp) follows the first branch of the
 first game. It reports skipped information and rejects unsupported setups.
 Only `QC` selects the computer player. Without it, both players are human.
 Player names and comments never change the game settings. Loading leaves
@@ -169,7 +178,10 @@ startup preferences alone.
 
 For both Load and Resume, the controller checks legality and rebuilds
 the history. Gomoku replays into a temporary board before replacing its
-state. For Go, the window starts a separate controller and lets the player
+state. After the window switches boards, `GomokuGame::publishState`
+displays the position and schedules any computer reply.
+
+For Go, the window starts a separate controller and lets the player
 cancel while GNU Go checks the moves. Each move refreshes the stones to
 reconstruct captures. Only after a successful replay does the window
 switch controllers.

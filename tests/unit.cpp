@@ -1,31 +1,28 @@
 #include "game_record.hpp"
-#include "go.hpp"
-#include "gomoku_ai.hpp"
+#include "gomoku_game.hpp"
 #include "helpers.hpp"
 #include "preferences.hpp"
-#include "saved_game.hpp"
+#include "sgf_reader.hpp"
+#include <QCoreApplication>
 #include <QTemporaryDir>
 #include <cassert>
+#include <utility>
 
-static void checkSettings() {
-  GoSettings settings;
-  assert(settings.ko() == "--simple-ko");
-  settings.ko() = "--situational-superko";
-  assert(settings.komi() == 6.5);
-  settings.komi() = 5.5;
-  settings.rules = Rules::Chinese;
-  assert(settings.ko() == "--positional-superko");
-  assert(settings.komi() == 7.5);
-  settings.handicap = 2;
-  assert(settings.komi() == 0.5);
-  settings.komi() = 1.5;
-  settings.handicap = 9;
-  assert(settings.komi() == 1.5);
-  settings.rules = Rules::Japanese;
-  assert(settings.komi() == 0.5);
-  settings.handicap = 0;
-  assert(settings.ko() == "--situational-superko");
-  assert(settings.komi() == 5.5);
+static void checkRuleDefaults() {
+  GoSettings japanese;
+  assert(japanese.ko == "--simple-ko" && japanese.komi() == 6.5);
+  GoSettings chinese{.rules = Rules::Chinese};
+  assert(chinese.ko == "--positional-superko" && chinese.komi() == 7.5);
+  for (auto settings : {japanese, chinese}) {
+    settings.setKomi(5.5);
+    settings.handicap = 2;
+    assert(settings.komi() == 0.5);
+    settings.setKomi(1.5);
+    settings.handicap = 9;
+    assert(settings.komi() == 1.5);
+    settings.handicap = 0;
+    assert(settings.komi() == 5.5);
+  }
 }
 
 static void checkSavedGames() {
@@ -36,19 +33,19 @@ static void checkSavedGames() {
                  .handicap = 3,
                  .neverResign = true,
                  .rules = Rules::Chinese};
-  settings.go.ko() = "--situational-superko";
-  settings.go.komi() = -1.5;
+  settings.go.ko = "--situational-superko";
+  settings.go.setKomi(-1.5);
   GameHistory game;
   game.positions.first().black = {{9, 3}, {3, 9}, {9, 9}};
   Position board;
   board.lastMove = Move::place({12, 0});
-  game.update(1, board);
+  game.setPositionAt(1, board);
   Position pass;
   pass.lastMove = passMove;
-  game.update(2, pass);
+  game.setPositionAt(2, pass);
   Position resignation;
   resignation.lastMove = resignMove;
-  game.update(3, resignation);
+  game.setPositionAt(3, resignation);
   game.result = GameResult::resignation(Stone::Black);
   auto read = [&] {
     auto saved = SgfReader::read(GameRecord(game, settings).sgf().toUtf8());
@@ -60,14 +57,14 @@ static void checkSavedGames() {
   assert(saved.settings.computer == Stone::Black);
   auto &go = saved.settings.go;
   assert(go.size == 13 && go.level == 0 && go.handicap == 3 && go.neverResign);
-  assert(go.rules == Rules::Chinese && go.ko() == settings.go.ko() &&
+  assert(go.rules == Rules::Chinese && go.ko == settings.go.ko &&
          go.komi() == -1.5);
   assert(saved.replay.moves ==
          QList<Move>({board.lastMove, passMove, resignMove}));
   assert(GameRecord(game, settings).sgf().endsWith("RE[B+R];W[ma];B[])\n"));
   assert(saved.replay.handicap == game.positions.first().black);
 
-  game.update(3, pass);
+  game.setPositionAt(3, pass);
   game.result = parseGoScore("B+11.5");
   game.marks = {{{1, 2}, {2, 3}}, {{3, 4}}, {{4, 5}}};
   settings.computer = Stone::Empty;
@@ -85,7 +82,7 @@ static void checkSavedGames() {
 
   settings.game = GameType::Gomoku;
   game = {};
-  game.update(1, board);
+  game.setPositionAt(1, board);
   for (auto rule :
        {Overlines::Forbidden, Overlines::Freestyle, Overlines::ExactFive}) {
     for (auto computer : {Stone::Black, Stone::White, Stone::Empty}) {
@@ -233,17 +230,13 @@ static void checkSavedPreferences() {
     settings.game = GameType::Gomoku;
     settings.computer = Stone::Black;
     settings.gomoku = {19, Overlines::Forbidden};
-    auto &go = settings.go;
-    go.size = 13;
-    go.level = 0;
-    go.neverResign = true;
-    go.ko() = "--no-ko";
-    go.komi() = 3.5;
-    go.rules = Rules::Chinese;
-    go.komi() = 2.5;
-    go.handicap = 4;
-    go.ko() = "--situational-superko";
-    go.komi() = -1.5;
+    settings.go = {.size = 13,
+                   .level = 0,
+                   .handicap = 4,
+                   .neverResign = true,
+                   .rules = Rules::Chinese,
+                   .ko = "--situational-superko"};
+    settings.go.setKomi(-1.5);
     preferences::save(store, settings);
   }
   QSettings store(path, QSettings::IniFormat);
@@ -254,13 +247,9 @@ static void checkSavedPreferences() {
   auto &go = saved.go;
   assert(go.size == 13 && go.level == 0 && go.neverResign);
   assert(go.rules == Rules::Chinese && go.handicap == 4);
-  assert(go.ko() == "--situational-superko" && go.komi() == -1.5);
+  assert(go.ko == "--situational-superko" && go.komi() == -1.5);
   go.handicap = 0;
   assert(go.komi() == 7.5);
-  go.rules = Rules::Japanese;
-  assert(go.ko() == "--simple-ko" && go.komi() == 6.5);
-  assert(!store.childGroups().contains("Japanese"));
-  assert(!store.childGroups().contains("Chinese"));
 }
 
 static void checkGoPreferenceBounds() {
@@ -314,7 +303,7 @@ static void checkInvalidPreferences() {
   auto &go = saved.go;
   assert(go.size == 19 && go.level == 5 && !go.neverResign);
   assert(go.handicap == 0 && go.rules == Rules::Chinese);
-  assert(go.ko() == "--positional-superko" && go.komi() == 7.5);
+  assert(go.ko == "--positional-superko" && go.komi() == 7.5);
 }
 
 static void checkCoordinates() {
@@ -365,19 +354,17 @@ static void checkGoScore() {
 static void checkGameRecords() {
   GameHistory game;
   Settings settings;
-  settings.go.size = 9;
-  settings.go.handicap = 2;
-  settings.go.rules = Rules::Chinese;
-  settings.go.komi() = -1.5;
+  settings.go = {.size = 9, .handicap = 2, .rules = Rules::Chinese};
+  settings.go.setKomi(-1.5);
   settings.go.neverResign = true;
   game.positions.first().black = {{6, 2}, {2, 6}};
   auto board = game.positions.first();
   board.lastMove = Move::place({8, 0});
   board.white.append(board.lastMove.point);
-  game.update(1, board);
+  game.setPositionAt(1, board);
   board.lastMove = passMove;
-  game.update(2, board);
-  game.update(3, board);
+  game.setPositionAt(2, board);
+  game.setPositionAt(3, board);
   game.result = parseGoScore("B+12.5");
   GameRecord record(game, settings);
   assert(record.text() ==
@@ -397,7 +384,7 @@ static void checkGameRecords() {
   assert(replay.handicap == opening.handicap);
   assert(replay.moves == QList<Move>({Move::place({8, 0}), passMove}));
   assert(replay.result.code.isEmpty() && replay.marks.empty());
-  assert(record.moveCount() == 3 && !game.marks.empty());
+  assert(game.moveCount() == 3 && !game.marks.empty());
 
   game = {};
   settings.go.handicap = 0;
@@ -408,9 +395,9 @@ static void checkGameRecords() {
   assert(!empty.text().contains("handicap"));
   board = {};
   board.lastMove = resignMove;
-  game.update(1, board);
+  game.setPositionAt(1, board);
   game.result = GameResult::resignation(Stone::White);
-  assert(empty.moveCount() == 1);
+  assert(game.moveCount() == 1);
   assert(empty.text().endsWith("1. Black Resign\nWhite wins by resignation\n"));
   assert(empty.sgf().endsWith("RE[W+R])\n"));
   settings.game = GameType::Gomoku;
@@ -421,29 +408,6 @@ static void checkGameRecords() {
          "overlines]QC[black]PB[QtGo]RE[W+R])\n");
   settings.gomoku.overlines = Overlines::Freestyle;
   assert(GameRecord(game, settings).text().contains("Freestyle"));
-}
-
-static void checkMoveHistory() {
-  MoveHistory turns;
-  assert(turns.turn() == Stone::Black && !turns.finished());
-  assert(turns.lastMove().kind == Move::Start);
-  turns.moves.append(passMove);
-  assert(turns.turn() == Stone::White && !turns.finished());
-  turns.moves.append(Move::place({3, 5}));
-  assert(turns.lastMove().point == QPoint(3, 5));
-  assert(turns.turn() == Stone::Black && !turns.passed());
-  turns.moves.append(passMove);
-  assert(!turns.finished());
-  turns.moves.append(passMove);
-  assert(turns.finished());
-  turns.undo(1);
-  assert(turns.passed() && !turns.finished());
-  turns.undo(2);
-  assert(turns.turn() == Stone::White && turns.passed());
-  turns.moves.append(resignMove);
-  assert(turns.finished() && !turns.passed() && turns.turn() == Stone::Black);
-  turns.undo(1);
-  assert(turns.passed() && !turns.finished());
 }
 
 static void checkGomokuResignation() {
@@ -621,11 +585,164 @@ static void checkForbiddenDraw() {
   assert(!game.finished());
 }
 
-int main() {
-  checkGomokuResignation();
-  checkForbiddenDraw();
-  checkCrossingLines();
-  checkSettings();
+static void checkLocalResignation() {
+  GomokuGame game;
+  QString status;
+  game.positionChanged = [](Position) {};
+  game.status = [&](QString message) { status = message; };
+  game.start({}, Stone::Empty);
+  game.undo();
+  const auto &history = game.history();
+  assert(!history.inProgress() && status == "Black to play");
+  game.play({7, 7});
+  assert(history.inProgress());
+  game.resign();
+  assert(game.canUndo() && !game.canPlay());
+  assert(!history.inProgress());
+  game.resign();
+  game.play({8, 7});
+  assert(status == "Black wins by resignation");
+  assert(history.result.code == "B+R" && history.positions.size() == 3);
+  assert(history.positions.last().lastMove == resignMove);
+  game.undo();
+  assert(history.inProgress() && game.canPlay() && status == "White to play");
+  assert(history.result.code.isEmpty() && history.positions.size() == 2);
+  game.play({8, 7});
+  assert(status == "Black to play");
+  game.start({}, Stone::Empty);
+  assert(game.canPlay() && status == "Black to play");
+  assert(!game.restore({}, Stone::Black, {resignMove}));
+  assert(!game.restore({}, Stone::Empty, {resignMove, Move::place({1, 1})}));
+  assert(game.canPlay() && game.history().positions.size() == 1);
+}
+
+static void checkRejectedMoves() {
+  GomokuGame game;
+  QString status;
+  int updates = 0;
+  game.positionChanged = [&](Position) { ++updates; };
+  game.status = [&](QString message) { status = message; };
+  game.start({15, Overlines::Forbidden}, Stone::Empty);
+  for (int x : {0, 1, 2, 4, 5}) {
+    game.play({x, 0});
+    game.play({x, 1});
+  }
+  const int before = updates;
+  game.play({0, 15});
+  assert(status == "Black to play");
+  game.play({0, 0});
+  assert(status == "Occupied - Try another point");
+  game.play({3, 0});
+  assert(status == "More than five - Try another point");
+  assert(updates == before && game.turn() == Stone::Black);
+  game.play({3, 2});
+  assert(updates == before + 1 && status == "White to play");
+}
+
+static void checkLocalDraw() {
+  GomokuGame game;
+  QString status;
+  game.positionChanged = [](Position) {};
+  game.status = [&](QString message) { status = message; };
+  GomokuSettings settings;
+  game.start(settings, Stone::Empty);
+  for (auto move : drawMoves(settings.size))
+    game.play(move);
+  assert(status == "Draw" && !game.history().inProgress() && !game.canPlay());
+  assert(game.history().result.code == "0");
+  game.undo();
+  assert(status == "Black to play" && game.history().inProgress());
+}
+
+static void checkRestartDuringReply() {
+  GomokuGame game;
+  Position board;
+  game.positionChanged = [&](Position p) { board = std::move(p); };
+  game.status = [](QString) {};
+  game.start({}, Stone::White);
+  game.play({7, 7});
+  assert(board.black.size() == 1);
+  game.play({8, 7});
+  game.resign();
+  assert(board.white.empty() && game.history().inProgress() && !game.canPlay());
+  game.start({}, Stone::Empty);
+  waitPastReplyDelay();
+  assert(board.black.empty() && board.white.empty() && !game.canUndo());
+}
+
+static void checkUndoAfterWin() {
+  GomokuGame game;
+  Position board;
+  QString status;
+  game.positionChanged = [&](Position p) { board = std::move(p); };
+  game.status = [&](QString message) { status = message; };
+  game.start({}, Stone::Empty);
+  for (int x = 0; x < 4; ++x) {
+    game.play({x, 0});
+    game.play({x, 1});
+  }
+  game.play({4, 0});
+  assert(!board.winningLine.isNull() && game.canUndo());
+  Settings settings;
+  settings.game = GameType::Gomoku;
+  settings.computer = Stone::Empty;
+  const auto saved =
+      SgfReader::read(GameRecord(game.history(), settings).sgf().toUtf8());
+  assert(saved.error.isEmpty());
+  assert(!game.restore({}, Stone::Empty,
+                       saved.replay.moves + QList<Move>{resignMove}));
+  assert(!game.restore({}, Stone::Empty,
+                       saved.replay.moves + QList<Move>{Move::place({4, 1})}));
+  game.start({}, Stone::White);
+  assert(game.restore(saved.settings.gomoku, saved.settings.computer,
+                      saved.replay.moves));
+  game.publishState();
+  assert(!board.winningLine.isNull() && game.canUndo());
+  const auto &history = game.history();
+  assert(history.result.code == "B+" && history.positions.size() == 10);
+  assert(history.positions.at(8).winningLine.isNull());
+  assert(history.positions.at(9).winningLine == board.winningLine);
+  assert(!game.canPlay());
+  game.play({4, 1});
+  assert(status == "Black wins");
+  game.undo();
+  assert(board.winningLine.isNull() && board.lastMove.point == QPoint(3, 1));
+  assert(history.result.code.isEmpty() && history.positions.size() == 9);
+  game.play({5, 0});
+  assert(board.black.contains(QPoint(5, 0)) &&
+         !board.black.contains(QPoint(4, 0)));
+}
+
+static void checkComputerOpeningAndUndo() {
+  GomokuGame game;
+  Position board;
+  QEventLoop loop;
+  game.positionChanged = [&](Position position) {
+    board = position;
+    loop.quit();
+  };
+  game.status = [](QString) {};
+  game.start({}, Stone::Black);
+  waitForReply(loop);
+  assert(board.black.size() == 1 && !game.canUndo());
+  const auto opening = board.lastMove;
+  game.resign();
+  assert(game.canUndo() && board.lastMove == resignMove);
+  game.undo();
+  assert(!game.canUndo() && board.lastMove == opening &&
+         game.turn() == Stone::White);
+  game.play({0, 0});
+  waitForReply(loop);
+  assert(board.black.size() == 2 && board.white.size() == 1 && game.canUndo());
+  game.undo();
+  assert(board.black.size() == 1 && board.white.empty() &&
+         board.lastMove == opening);
+  assert(!game.canUndo());
+}
+
+int main(int argc, char **argv) {
+  QCoreApplication app(argc, argv);
+  checkRuleDefaults();
   checkSavedGames();
   checkSgfImport();
   checkImportedScores();
@@ -635,12 +752,20 @@ int main() {
   checkCoordinates();
   checkScoreMarks();
   checkGoScore();
-  checkMoveHistory();
   checkGameRecords();
   checkResponses();
+  checkGomokuResignation();
+  checkForbiddenDraw();
+  checkCrossingLines();
   checkOverlines();
   checkLargeBoard();
   checkWins();
   checkComputerChoice();
   checkDraw();
+  checkLocalResignation();
+  checkRejectedMoves();
+  checkLocalDraw();
+  checkRestartDuringReply();
+  checkUndoAfterWin();
+  checkComputerOpeningAndUndo();
 }

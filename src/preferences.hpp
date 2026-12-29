@@ -1,26 +1,8 @@
 #pragma once
 #include "settings.hpp"
-#include <QMap>
 #include <QSettings>
 
 namespace preferences {
-
-// Keep stored names independent of the dialog labels and enum ordering.
-inline const QMap<GameType, QString> games{{GameType::Go, "go"},
-                                           {GameType::Gomoku, "gomoku"}};
-inline const QMap<Stone, QString> computers{
-    {Stone::Black, "black"}, {Stone::White, "white"}, {Stone::Empty, "none"}};
-inline const QMap<Rules, QString> rules{{Rules::Japanese, "japanese"},
-                                        {Rules::Chinese, "chinese"}};
-inline const QMap<QString, QString> koNames{
-    {"--simple-ko", "simple"},
-    {"--positional-superko", "positional"},
-    {"--situational-superko", "situational"},
-    {"--no-ko", "disabled"}};
-inline const QMap<Overlines, QString> variants{
-    {Overlines::Freestyle, "freestyle"},
-    {Overlines::ExactFive, "standard"},
-    {Overlines::Forbidden, "forbidden"}};
 
 inline bool readBool(const QSettings &store, const QString &key) {
   const auto value = store.value(key).toString();
@@ -29,51 +11,54 @@ inline bool readBool(const QSettings &store, const QString &key) {
 
 inline Settings load(const QSettings &store) {
   Settings settings;
-  settings.game = games.key(store.value("game").toString(), settings.game);
-  settings.computer =
-      computers.key(store.value("computer").toString(), settings.computer);
+  settings.game =
+      settingNames::games.key(store.value("game").toString(), settings.game);
+  settings.computer = settingNames::computers.key(
+      store.value("computer").toString(), settings.computer);
 
   auto &go = settings.go;
+  go = GoSettings{.rules = settingNames::rules.key(
+                      store.value("Go/rules").toString(), go.rules)};
   const int size = store.value("Go/size").toString().toInt();
   if (validGoSize(size))
     go.size = size;
   bool valid;
   const int level = store.value("Go/level").toString().toInt(&valid);
-  if (valid && level >= 0 && level <= 10)
+  if (valid && validLevel(level))
     go.level = level;
   const int handicap = store.value("Go/handicap").toString().toInt();
   if (validHandicap(handicap))
     go.handicap = handicap;
   go.neverResign = readBool(store, "Go/neverResign");
-  go.rules = rules.key(store.value("Go/rules").toString(), go.rules);
   // Apply just the last setup, after selecting its rules and handicap.
-  go.ko() = koNames.key(store.value("Go/ko").toString(), go.ko());
+  go.ko = settingNames::koNames.key(store.value("Go/ko").toString(), go.ko);
   const double komi = store.value("Go/komi").toString().toDouble(&valid);
   if (valid && validKomi(komi))
-    go.komi() = komi;
+    go.setKomi(komi);
 
   auto &gomoku = settings.gomoku;
   const int gomokuSize = store.value("Gomoku/size").toString().toInt();
   if (validGomokuSize(gomokuSize))
     gomoku.size = gomokuSize;
-  gomoku.overlines = variants.key(store.value("Gomoku/overlines").toString(),
-                                  gomoku.overlines);
+  gomoku.overlines = settingNames::variants.key(
+      store.value("Gomoku/overlines").toString(), gomoku.overlines);
   return settings;
 }
 
-inline void save(QSettings &store, Settings settings) {
-  store.setValue("game", games.value(settings.game));
-  store.setValue("computer", computers.value(settings.computer));
+inline void save(QSettings &store, const Settings &settings) {
+  store.setValue("game", settingNames::games.value(settings.game));
+  store.setValue("computer", settingNames::computers.value(settings.computer));
   auto &go = settings.go;
   store.setValue("Go/size", go.size);
   store.setValue("Go/level", go.level);
   store.setValue("Go/handicap", go.handicap);
   store.setValue("Go/neverResign", go.neverResign);
-  store.setValue("Go/rules", rules.value(go.rules));
-  store.setValue("Go/ko", koNames.value(go.ko()));
+  store.setValue("Go/rules", settingNames::rules.value(go.rules));
+  store.setValue("Go/ko", settingNames::koNames.value(go.ko));
   store.setValue("Go/komi", go.komi());
   store.setValue("Gomoku/size", settings.gomoku.size);
-  store.setValue("Gomoku/overlines", variants.value(settings.gomoku.overlines));
+  store.setValue("Gomoku/overlines",
+                 settingNames::variants.value(settings.gomoku.overlines));
 }
 
 } // namespace preferences

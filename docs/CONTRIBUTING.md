@@ -34,7 +34,7 @@ when configuring.
 
 | Command | What it checks |
 | --- | --- |
-| `ctest --preset dev -R '^unit$'` | [Game logic and settings](../tests/tests.cpp) |
+| `ctest --preset dev -R '^unit$'` | [Gomoku rules and controller, SGF, GTP parsing and settings](../tests/unit.cpp) |
 | `ctest --preset dev -R '^integration$'` | [Go gameplay with GNU Go](../tests/integration.cpp) |
 | `ctest --preset dev -R '^widgets$'` | [Qt widgets](../tests/widgets.cpp) using the offscreen platform |
 

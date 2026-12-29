@@ -12,7 +12,6 @@
 #include <QVBoxLayout>
 
 class HistoryDialog : public QDialog {
-  const GameHistory &history;
   GameRecord record;
   Board board;
   QListWidget moves;
@@ -25,7 +24,7 @@ class HistoryDialog : public QDialog {
     resume.setEnabled(row >= 0 && row < moves.count() - 1);
     if (row < 0)
       return;
-    board.setPosition(history.positions.at(row));
+    board.setPosition(record.history.positions.at(row));
     progress.setText(QString("Move %1 of %2").arg(row).arg(moves.count() - 1));
     first.setEnabled(row > 0);
     previous.setEnabled(row > 0);
@@ -54,7 +53,7 @@ class HistoryDialog : public QDialog {
 public:
   HistoryDialog(QWidget *parent, const GameHistory &game,
                 const Settings &settings)
-      : QDialog(parent), history(game), record(game, settings) {
+      : QDialog(parent), record(game, settings) {
     setWindowTitle("Move history");
     resize(760, 620);
     auto layout = new QVBoxLayout(this);
@@ -134,9 +133,9 @@ public:
   // A pending computer reply can arrive while the dialog is open.
   void refresh() {
     const bool follow = moves.currentRow() == moves.count() - 1;
-    while (moves.count() < history.positions.size())
+    while (moves.count() < record.history.positions.size())
       moves.addItem(record.moveLabel(moves.count()));
-    result.setText(history.result.displayText());
+    result.setText(record.history.result.displayText());
     notice.clear();
     if (follow && moves.currentRow() != moves.count() - 1)
       moves.setCurrentRow(moves.count() - 1);
