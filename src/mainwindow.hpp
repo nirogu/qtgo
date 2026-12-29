@@ -4,6 +4,7 @@
 #include "go.hpp"
 #include "gomoku_game.hpp"
 #include "history_dialog.hpp"
+#include "manual_dialog.hpp"
 #include "new_game_dialog.hpp"
 #include "preferences.hpp"
 #include "sgf_dialog.hpp"
@@ -35,6 +36,7 @@ class MainWindow : public QWidget {
       setup{"New game"};
   QAction *coordinates, *marks, *history, *save, *resign;
   HistoryDialog *historyDialog = nullptr;
+  ManualDialog *manual = nullptr;
   QSettings &store;
   QByteArray geometryAtReset;
   Settings settings;
@@ -480,6 +482,14 @@ class MainWindow : public QWidget {
     shareAction(marks, scoreMarks);
 
     auto help = bar->addMenu("&Help");
+    command(help, "&User Manual", Qt::Key_F1, [this] {
+      if (!manual)
+        manual = new ManualDialog(this);
+      manual->showNormal();
+      manual->raise();
+      manual->activateWindow();
+    });
+    help->addSeparator();
     command(help, "&About", {}, [this] {
       AboutDialog dialog(this);
       dialog.exec();

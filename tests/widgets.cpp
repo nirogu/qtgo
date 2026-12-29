@@ -1587,6 +1587,53 @@ struct WindowTest {
     assert(window.focusWidget() == board && status->text() == "Black to play");
   }
 
+  void checkUserManual() {
+    press(Qt::Key_F1);
+    QApplication::processEvents();
+    auto reader = window.findChild<QTextBrowser *>();
+    assert(reader && reader->isVisible() && reader->isReadOnly());
+    auto dialog = reader->window();
+    assert(dialog->windowTitle() == "QtGo User Manual" && !dialog->isModal());
+    auto document = reader->document();
+    for (auto name : {"new-game", "score", "gomoku", "history"}) {
+      QUrl url(QString("screenshots/%1.jpg").arg(name));
+      auto image = document->resource(QTextDocument::ImageResource, url);
+      assert(!image.value<QImage>().isNull());
+    }
+
+    selectOption(*dialog, "Keyboard shortcuts");
+    assert(reader->textCursor().block().text() == "Keyboard shortcuts");
+    assert(reader->verticalScrollBar()->value() > 0);
+    QKeyEvent find(QEvent::KeyPress, Qt::Key_F, Qt::ControlModifier);
+    QApplication::sendEvent(reader, &find);
+    auto search = dialog->findChild<QLineEdit *>();
+    assert(search && search->hasFocus());
+    auto topic = reader->textCursor().position();
+    search->returnPressed();
+    assert(reader->textCursor().position() == topic);
+    assert(dialog->findChild<QLabel *>()->text().isEmpty());
+
+    search->setText("Ctrl+F");
+    search->returnPressed();
+    assert(reader->textCursor().selectedText() == search->text());
+    assert(reader->textCursor().selectionStart() > topic);
+
+    search->setText("Positional superko");
+    search->returnPressed();
+    assert(reader->textCursor().selectedText() == search->text());
+    assert(reader->textCursor().selectionStart() < topic);
+    search->setText("no such topic");
+    search->returnPressed();
+    assert(dialog->findChild<QLabel *>()->text() == "No matches");
+
+    QKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+    QApplication::sendEvent(search, &escape);
+    assert(!dialog->isVisible());
+    menuCommand(window, Qt::Key_F1)->trigger();
+    assert(dialog->isVisible());
+    dialog->close();
+  }
+
   void checkMenus() {
     assert(coordinates && coordinates->isVisible() &&
            !coordinates->isChecked());
@@ -1605,8 +1652,10 @@ struct WindowTest {
     auto game = bar->actions().first()->menu();
     auto view = bar->actions().at(1)->menu();
     auto help = bar->actions().last()->menu();
-    assert(help->title() == "&Help" && help->actions().size() == 1);
-    auto about = help->actions().first();
+    assert(help->title() == "&Help" && help->actions().size() == 3);
+    assert(help->actions().first() == menuCommand(window, Qt::Key_F1));
+    assert(help->actions().first()->text() == "&User Manual");
+    auto about = help->actions().last();
     assert(about->text() == "&About");
     bool shown = false;
     QTimer::singleShot(0, &window, [&shown] {
@@ -1910,6 +1959,8 @@ int main(int argc, char **argv) {
   checkGnuGoVersionProbe();
   checkFooterLayout(store);
   checkGomokuFallback(store);
+  store.clear();
+  WindowTest(store).checkUserManual();
   store.clear();
   WindowTest(store).checkMenus();
   store.clear();

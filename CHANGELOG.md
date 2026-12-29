@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Added
+
+- Open **Help → User Manual** or press `F1` from the board to read the
+  offline guide while playing. Choose a topic or press `Ctrl+F` to search.
+
+### Changed
+
+- The README now focuses on features, installation and getting started.
+  Find detailed gameplay instructions, screenshots and keyboard shortcuts
+  in the [User Manual](docs/MANUAL.md).
+
 ## [1.3] — 2026-12-29
 
 ### Added

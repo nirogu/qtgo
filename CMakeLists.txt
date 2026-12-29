@@ -43,6 +43,7 @@ add_executable(qtgo
   src/gtp.hpp
   src/history_dialog.hpp
   src/mainwindow.hpp
+  src/manual_dialog.hpp
   src/new_game_dialog.hpp
   src/preferences.hpp
   src/settings.hpp
@@ -51,7 +52,11 @@ add_executable(qtgo
   src/shortcuts.hpp
 )
 target_link_libraries(qtgo PRIVATE Qt6::Widgets qtgo_options)
-qt_add_resources(qtgo app_icon PREFIX "/" FILES desktop/qtgo.png)
+set(qtgo_resources
+  desktop/qtgo.png docs/MANUAL.md
+  docs/screenshots/new-game.jpg docs/screenshots/score.jpg
+  docs/screenshots/gomoku.jpg docs/screenshots/history.jpg)
+qt_add_resources(qtgo app_resources PREFIX "/" FILES ${qtgo_resources})
 
 if(BUILD_TESTING)
   function(qtgo_test name module)
@@ -66,7 +71,7 @@ if(BUILD_TESTING)
   qtgo_test(unit Core)
   qtgo_test(integration Core)
   qtgo_test(widgets Widgets)
-  qt_add_resources(qtgo_widgets widget_icon PREFIX "/" FILES desktop/qtgo.png)
+  qt_add_resources(qtgo_widgets widget_resources PREFIX "/" FILES ${qtgo_resources})
   set_tests_properties(widgets PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
   # Gtp launches gnugo by name. Search the same PATH on each configuration.

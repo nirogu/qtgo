@@ -43,6 +43,10 @@ share those actions with controls below the board. Pass and Undo use
 button shortcuts. Quit closes the window through the same save prompt
 as the window manager.
 
+**Help → User Manual** opens a modeless [manual viewer](../src/manual_dialog.hpp).
+Qt resources embed the [Markdown manual](MANUAL.md) and its screenshots.
+The viewer uses the document headings for topic navigation.
+
 **Help → About** opens [`AboutDialog`](../src/about_dialog.hpp). It owns
 the project and email links and copies system information on request.
 It runs `gnugo --version` in a separate process with a two-second timeout

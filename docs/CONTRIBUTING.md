@@ -38,6 +38,19 @@ when configuring.
 | `ctest --preset dev -R '^integration$'` | [Go gameplay with GNU Go](../tests/integration.cpp) |
 | `ctest --preset dev -R '^widgets$'` | [Qt widgets](../tests/widgets.cpp) using the offscreen platform |
 
+## Install or remove a local build
+
+After [building from source](../README.md#build-from-source), run
+`cmake --install build/release --prefix "$HOME/.local"` to install
+the executable, desktop entry, icon, AppStream metadata, license and man page
+for your account. Launch `~/.local/bin/qtgo` and read the man page with
+`man -l ~/.local/share/man/man6/qtgo.6`.
+
+Run `cmake --build --preset release --target uninstall` to remove the
+most recent local installation. Keep the build directory until you
+uninstall. Staging a package with `DESTDIR` clears that build's local
+uninstall record. Use your package manager to remove packaged installations.
+
 ## Reproduce CI locally
 
 CI runs all three test suites with GCC, Clang and a GCC build with
@@ -92,10 +105,11 @@ until you change it back to 80 or remove the coverage build directory.
 
 If you edit a file included by [the archive script](../scripts/create-source-archive.sh),
 regenerate the archive and refresh the checksum before running the
-packaging check. This includes edits to `docs/qtgo.6`, `CMakeLists.txt`,
+packaging check. This includes edits to `docs/qtgo.6`, `docs/MANUAL.md`,
+the embedded screenshots, `CMakeLists.txt`,
 `cmake/CheckInstallPaths.cmake` and `cmake/Uninstall.cmake`.
-Changes to presets, developer tools, coverage scripts, Markdown or
-screenshots do not affect the archive.
+Changes to presets, developer tools, coverage scripts and other Markdown
+files do not affect the archive.
 
 On Arch Linux, use GNU tar and `updpkgsums` from `pacman-contrib`.
 
@@ -132,6 +146,6 @@ outputs. To start over, delete the corresponding preset directory under
   issue. For visible interface changes, a screenshot helps reviewers.
 
 For changes to controls, follow the [accessibility checklist](ACCESSIBILITY.md#contributor-expectations)
-and update the [manual](qtgo.6) alongside the README.
+and update the [User Manual](MANUAL.md), [man page](qtgo.6) and README.
 
 See the [release guide](RELEASING.md) for packaging and publication.

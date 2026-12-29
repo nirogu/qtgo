@@ -43,7 +43,11 @@ Navigate with the arrow keys, press `Enter` to choose a command or
    keeps History open. Choose **Yes** to discard later moves and any
    result. Focus returns to the board.
 
-See the [shortcut list](../README.md#keyboard-shortcuts) and
+Press `F1` from the board to open the **User Manual**. Use `Tab` to reach
+the topic list or press `Ctrl+F` to find text. Press `Enter` for the next
+match. Press `Esc` to close the manual.
+
+See the [shortcut list](MANUAL.md#keyboard-shortcuts) and
 [screen reader limitations](#known-limitations).
 
 ## Priorities
@@ -62,7 +66,7 @@ See the [shortcut list](../README.md#keyboard-shortcuts) and
 For interface changes, try the affected task using only the keyboard.
 Check that you can see where focus moves, reach each action and return
 to play after closing a dialog. Provide a cue besides color for new
-game information. Update the [usage instructions](../README.md#usage)
+game information. Update the [usage instructions](MANUAL.md)
 when controls or shortcuts change.
 
 Follow the [contributing guide](CONTRIBUTING.md#build-and-test). Add or
@@ -115,7 +119,7 @@ maintainer takes over this statement and any open reports.
 QtGo is a desktop application built with Qt 6.4 or newer. The project
 packages it for Arch Linux on x86-64 and runs automated tests on
 Ubuntu. Players can use a mouse or the
-[keyboard shortcuts](../README.md#keyboard-shortcuts). The project has
+[keyboard shortcuts](MANUAL.md#keyboard-shortcuts). The project has
 no documented test results for specific screen readers or other
 assistive technologies.
 

@@ -1,7 +1,7 @@
 # Getting help with QtGo
 
-See the [README](../README.md) for installation, game settings and keyboard
-shortcuts. The [accessibility guide](ACCESSIBILITY.md) covers keyboard play.
+See the [README](../README.md) for installation and the [User Manual](MANUAL.md)
+for game settings and shortcuts. Press `F1` from the board for the offline manual. The [accessibility guide](ACCESSIBILITY.md) covers keyboard play.
 
 ## Why is Go disabled?
 
