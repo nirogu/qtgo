@@ -112,15 +112,13 @@ class MainWindow : public QWidget {
   }
 
   void restartGame() {
-    const bool isGo = settings.game == GameType::Go;
-    if (isGo && !hasGnuGo()) {
+    if (settings.game == GameType::Go && !hasGnuGo()) {
       QMessageBox::warning(this, "QtGo", "GNU Go is required to restart Go.");
       board.setFocus();
       return;
     }
-    if ((isGo ? go.inProgress() : gomoku.inProgress()) &&
-        QMessageBox::question(this, "QtGo",
-                              "Restart and discard the current game?",
+    if (QMessageBox::question(this, "QtGo",
+                              "Restart the game and clear its move history?",
                               QMessageBox::Yes | QMessageBox::No,
                               QMessageBox::No) != QMessageBox::Yes) {
       board.setFocus();

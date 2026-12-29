@@ -381,9 +381,11 @@ struct WindowTest {
   void play() { boardKey(Qt::Key_Space); }
 
   void confirm(QKeySequence shortcut, QMessageBox::StandardButton answer) {
-    QTimer::singleShot(0, [answer] {
+    QTimer::singleShot(0, [answer, restarting = shortcut == restart] {
       auto box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
       assert(box && box->button(answer));
+      if (restarting && answer != QMessageBox::Ok)
+        assert(box->defaultButton() == box->button(QMessageBox::No));
       box->button(answer)->click();
     });
     press(shortcut);
@@ -561,6 +563,8 @@ struct WindowTest {
     press(QKeySequence::Undo);
     assert(status->text() == "White to play");
     confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Yes);
+    confirm(restart, QMessageBox::No);
+    assert(status->text() == "White resigned" && window.focusWidget() == board);
     reviewGame([](QDialog &, QListWidget &list) {
       assert(list.count() == 2);
       QKeyEvent copy(QEvent::KeyPress, Qt::Key_C, Qt::ControlModifier);
@@ -568,7 +572,7 @@ struct WindowTest {
       assert(QApplication::clipboard()->text().endsWith(
           "1. Black H8\nWhite resigned\n"));
     });
-    press(restart);
+    confirm(restart, QMessageBox::Yes);
     reviewGame([](QDialog &, QListWidget &list) {
       assert(list.count() == 1 && list.currentRow() == 0);
     });
@@ -625,7 +629,10 @@ struct WindowTest {
     press(Qt::Key_P);
     waitForStatus("Black wins by 3.5 points");
     assert(marks->isChecked());
-    press(restart);
+    confirm(restart, QMessageBox::No);
+    assert(status->text() == "Black wins by 3.5 points");
+    assert(marks->isChecked() && board->grab().toImage() == marked);
+    confirm(restart, QMessageBox::Yes);
     waitForStatus("Black to play");
     assert(marks->isHidden() && !marks->isChecked());
   }
@@ -666,7 +673,7 @@ struct WindowTest {
     assert(status->text() == "Black resigned");
     play();
     assert(status->text() == "Black resigned");
-    press(restart);
+    confirm(restart, QMessageBox::Yes);
     waitForStatus("Black to play");
     press(Qt::Key_P);
     waitForStatus("White to play - Opponent passed");
@@ -709,8 +716,10 @@ struct WindowTest {
     press(QKeySequence::Undo);
     confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Yes);
     assert(status->text() == "Black resigned" && !resign->isEnabled());
-    press(restart);
+    confirm(restart, QMessageBox::Yes);
     assert(status->text() == "Black to play" && resign->isEnabled());
+    confirm(restart, QMessageBox::No);
+    assert(window.focusWidget() == board && status->text() == "Black to play");
   }
 
   void checkGameSwitchAndUndo() {

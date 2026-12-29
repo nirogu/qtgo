@@ -104,9 +104,10 @@ hides coordinates. The window keeps its current size and position until
 you quit. QtGo uses the defaults on the next launch unless you move or
 resize the window first. **Cancel** discards the reset.
 
-**Restart** starts a fresh game with the same settings, including player
-colors and any handicap. If a game is in progress, QtGo asks before
-discarding your moves. After a game ends, Restart starts play immediately.
+**Restart** asks for confirmation even after a game ends. Choose **Yes**
+to clear the move history and start a fresh game with the same settings,
+including player colors and any handicap. Choose **No** (the default)
+or press `Esc` to keep the game.
 
 **Undo** takes back one move in local play or your last move and any
 computer reply. In either game, choose **Resign** on your turn to
