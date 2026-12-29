@@ -48,7 +48,10 @@ overlines**. Choose the variant in **New game**.
 Against the computer, Undo takes back your last move and the computer's
 reply, if it has played one. With two human players, Undo takes back
 one move. The computer’s opening move stays on the board.
-Resignation disables Undo in both games.
+
+Passes and resignations count as moves. If you resign, **Undo** gives
+you the same turn back. If GNU Go resigns in reply to your move,
+**Undo** takes back both moves.
 
 ## How do I finish a Go game and see the score?
 
@@ -64,13 +67,13 @@ Unmarked empty points are neutral when the marks are visible. Press
 is empty or the engine cannot provide marks, you can still see the
 result and resume play.
 
-Choose **Undo and resume** or press `Ctrl+Z`. In a two-player
-game this takes back the second pass. Against the computer it takes back
-your pass and the computer’s reply if it passed second.
+Choose **Undo and resume** or press `Ctrl+Z` to take back the last
+pass and continue playing. If the computer passed second, this also
+takes back your pass.
 
 ## Can I review a game without undoing moves?
 
-Open **History** (`Ctrl+H`) and select any move, including a pass.
+Open **History** (`Ctrl+H`) and select any move.
 **First** shows the opening setup. **Last** shows the latest position.
 Close the dialog to return to the latest position.
 
@@ -82,8 +85,8 @@ want to change. For example, to replace move 12, select move 11. Choose
 game, press `Ctrl+S` before continuing.
 
 Choose **Resume from here** and confirm. QtGo discards the later moves
-and the result, including a resignation. If it's the computer's turn,
-it plays automatically. You can also do this during a game.
+and the result. If it's the computer's turn, it plays automatically.
+You can also do this during a game.
 
 ## How do I continue a game later?
 

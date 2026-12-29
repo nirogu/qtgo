@@ -34,9 +34,8 @@ Save under a new name to preserve those details in the original file.
 If QtGo can’t replay the moves or reproduce the setup, it explains the
 problem and keeps the current game open.
 
-QtGo saves and loads games with up to 1,000 moves, including passes.
-When loading, it also limits files to 1 MiB and 128 levels of variation
-nesting.
+QtGo saves and loads up to 1,000 moves per game, including passes and
+resignations. Files are limited to 1 MiB and 128 levels of variation nesting.
 
 ## Why can't I resume from History?
 

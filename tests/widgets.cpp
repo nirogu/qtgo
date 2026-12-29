@@ -153,7 +153,7 @@ static void checkBoardIndicators() {
   assert(cross.red() > cross.green() && cross.red() > cross.blue());
   board.setScoreMarks({});
   assert(board.grab().toImage() == plain);
-  position.lastMove = {4, 4};
+  position.lastMove = Move::place({4, 4});
   board.setPosition(position);
   const auto marked = board.grab().toImage();
   assert(qGray(marked.pixel(center)) < qGray(plain.pixel(center)));
@@ -177,23 +177,25 @@ static void checkHistoryFollowsLatestMove() {
   assert(list && list->currentRow() == 0);
 
   Position board;
-  board.lastMove = {3, 15};
-  board.black.append(board.lastMove);
+  board.lastMove = Move::place({3, 15});
+  board.black.append(board.lastMove.point);
   game.update(1, board);
   dialog.refresh();
   assert(list->currentRow() == 1 &&
          list->currentItem()->text() == "1. Black D4");
   const auto labels = dialog.findChildren<QLabel *>();
   assert(std::none_of(labels.begin(), labels.end(), [](const QLabel *label) {
-    return label->text().startsWith("Final score");
+    return label->text().contains("wins");
   }));
 
-  // A computer resignation changes the result without adding a move.
-  game.result = GameResult::resignation(Stone::White);
+  board.lastMove = resignMove;
+  game.update(2, board);
+  game.result = GameResult::resignation(Stone::Black);
   dialog.refresh();
-  assert(list->count() == 2 && list->currentRow() == 1);
+  assert(list->count() == 3 && list->currentRow() == 2);
+  assert(list->currentItem()->text() == "2. White Resign");
   assert(std::any_of(labels.begin(), labels.end(), [](const QLabel *label) {
-    return label->text() == "Final score: White resigned";
+    return label->text() == "Black wins by resignation";
   }));
 }
 
@@ -210,7 +212,10 @@ static void checkSgfSaveLimit() {
         qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
     assert(dialog);
     // A reply while the picker is open must not change the saved snapshot.
-    game.positions.append(Position{});
+    Position resignation;
+    resignation.lastMove = resignMove;
+    game.update(SavedGame::maxMoves + 1, resignation);
+    game.result = GameResult::resignation(Stone::White);
     dialog->setFocus();
     dialog->selectFile(path);
     static_cast<QDialog *>(dialog)->accept();
@@ -568,8 +573,10 @@ struct WindowTest {
     boardKey(Qt::Key_Right);
     play();
     confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Yes);
-    resumeFrom(1, QMessageBox::No);
-    assert(status->text() == "Black resigned");
+    resumeFrom(2, QMessageBox::No);
+    assert(status->text() == "White wins by resignation");
+    resumeFrom(2);
+    assert(status->text() == "Black to play");
     resumeFrom(1);
     assert(status->text() == "White to play");
     play();
@@ -664,13 +671,14 @@ struct WindowTest {
     assert(status->text() == "White to play");
     confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Yes);
     confirm(restart, QMessageBox::No);
-    assert(status->text() == "White resigned" && window.focusWidget() == board);
+    assert(status->text() == "Black wins by resignation" &&
+           window.focusWidget() == board);
     reviewGame([](QDialog &, QListWidget &list) {
-      assert(list.count() == 2);
+      assert(list.count() == 3 && list.item(2)->text() == "2. White Resign");
       QKeyEvent copy(QEvent::KeyPress, Qt::Key_C, Qt::ControlModifier);
       QApplication::sendEvent(&list, &copy);
       assert(QApplication::clipboard()->text().endsWith(
-          "1. Black H8\nWhite resigned\n"));
+          "1. Black H8\n2. White Resign\nBlack wins by resignation\n"));
     });
     confirm(restart, QMessageBox::Yes);
     reviewGame([](QDialog &, QListWidget &list) {
@@ -818,7 +826,13 @@ struct WindowTest {
     confirm(restart, QMessageBox::Yes);
     gameFile(QKeySequence::Open, resigned);
     play();
-    assert(status->text() == "Black resigned");
+    assert(status->text() == "White wins by resignation");
+    reviewGame([](QDialog &, QListWidget &list) {
+      assert(list.count() == 2 &&
+             list.currentItem()->text() == "1. Black Resign");
+    });
+    press(QKeySequence::Undo);
+    assert(status->text() == "Black to play" && window.focusWidget() == board);
 
     const auto goPath = directory.filePath("go.sgf");
     writeBroken("(;FF[4]GM[1]SZ[9]RU[Japanese];B[ai];W[ai])");
@@ -848,6 +862,17 @@ struct WindowTest {
     press(QKeySequence::Undo);
     waitForStatus("White to play - Opponent passed");
     gameFile(QKeySequence::Open, broken, QMessageBox::Yes, "could not restore");
+    confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Yes);
+    const auto goResigned = directory.filePath("go-resigned.sgf");
+    gameFile(QKeySequence::Save, goResigned);
+    gameFile(QKeySequence::Open, goResigned, QMessageBox::Yes);
+    assert(status->text() == "Black wins by resignation");
+    reviewGame([](QDialog &, QListWidget &list) {
+      assert(list.count() == 23 && list.item(21)->text() == "21. Black Pass");
+      assert(list.currentItem()->text() == "22. White Resign");
+    });
+    press(QKeySequence::Undo);
+    waitForStatus("White to play - Opponent passed");
     press(Qt::Key_P);
     waitForStatus("Black wins by 3.5 points");
   }
@@ -874,7 +899,7 @@ struct WindowTest {
       const auto labels = dialog.findChildren<QLabel *>();
       assert(std::any_of(labels.begin(), labels.end(), [](const QLabel *label) {
         return label->isVisible() &&
-               label->text() == "Final score: Black wins by 3.5 points";
+               label->text() == "Black wins by 3.5 points";
       }));
     });
     assert(marks->isChecked() && board->grab().toImage() == marked);
@@ -961,11 +986,12 @@ struct WindowTest {
     confirm(restart, QMessageBox::Yes);
     waitForStatus("Black to play");
     confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Yes);
-    assert(status->text() == "Black resigned");
+    assert(status->text() == "White wins by resignation");
     play();
-    assert(status->text() == "Black resigned");
-    confirm(restart, QMessageBox::Yes);
+    assert(status->text() == "White wins by resignation");
+    press(QKeySequence::Undo);
     waitForStatus("Black to play");
+    assert(window.focusWidget() == board);
     press(Qt::Key_P);
     waitForStatus("White to play - Opponent passed");
   }
@@ -1006,7 +1032,8 @@ struct WindowTest {
     assert(status->text().contains("Thinking"));
     press(QKeySequence::Undo);
     confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Yes);
-    assert(status->text() == "Black resigned" && !resign->isEnabled());
+    assert(status->text() == "White wins by resignation" &&
+           !resign->isEnabled());
     confirm(restart, QMessageBox::Yes);
     assert(status->text() == "Black to play" && resign->isEnabled());
     confirm(restart, QMessageBox::No);
@@ -1159,14 +1186,24 @@ static void checkLocalResignation() {
   game.play({7, 7});
   assert(game.inProgress());
   game.resign();
-  assert(!game.canUndo() && !game.canResign());
+  assert(game.canUndo() && !game.canPlay());
   assert(!game.inProgress());
   game.resign();
-  game.undo();
   game.play({8, 7});
-  assert(status == "White resigned");
+  assert(status == "Black wins by resignation");
+  const auto &history = game.history();
+  assert(history.result.code == "B+R" && history.positions.size() == 3);
+  assert(history.positions.last().lastMove == resignMove);
+  game.undo();
+  assert(game.inProgress() && game.canPlay() && status == "White to play");
+  assert(history.result.code.isEmpty() && history.positions.size() == 2);
+  game.play({8, 7});
+  assert(status == "Black to play");
   game.start({}, Stone::Empty);
-  assert(game.canResign() && status == "Black to play");
+  assert(game.canPlay() && status == "Black to play");
+  assert(!game.restore({}, Stone::Black, {resignMove}));
+  assert(!game.restore({}, Stone::Empty, {resignMove, Move::place({1, 1})}));
+  assert(game.canPlay() && game.history().positions.size() == 1);
 }
 
 static void checkRejectedMoves() {
@@ -1201,7 +1238,7 @@ static void checkLocalDraw() {
   game.start(settings, Stone::Empty);
   for (auto move : drawMoves(settings.size))
     game.play(move);
-  assert(status == "Draw" && !game.inProgress() && !game.canResign());
+  assert(status == "Draw" && !game.inProgress() && !game.canPlay());
   assert(game.history().result.code == "0");
   game.undo();
   assert(status == "Black to play" && game.inProgress());
@@ -1217,7 +1254,7 @@ static void checkRestartDuringReply() {
   assert(board.black.size() == 1);
   game.play({8, 7});
   game.resign();
-  assert(board.white.empty() && game.inProgress() && !game.canResign());
+  assert(board.white.empty() && game.inProgress() && !game.canPlay());
   game.start({}, Stone::Empty);
   waitPastReplyDelay();
   assert(board.black.empty() && board.white.empty() && !game.canUndo());
@@ -1242,23 +1279,24 @@ static void checkUndoAfterWin() {
   const auto saved =
       SgfReader::read(GameRecord(game.history(), settings).sgf().toUtf8());
   assert(saved.error.isEmpty());
-  assert(!game.restore({}, Stone::Empty, saved.replay.moves, true));
   assert(!game.restore({}, Stone::Empty,
-                       saved.replay.moves + QList<QPoint>{{4, 1}}, false));
+                       saved.replay.moves + QList<Move>{resignMove}));
+  assert(!game.restore({}, Stone::Empty,
+                       saved.replay.moves + QList<Move>{Move::place({4, 1})}));
   game.start({}, Stone::White);
   assert(game.restore(saved.settings.gomoku, saved.settings.computer,
-                      saved.replay.moves, saved.replay.resigned()));
+                      saved.replay.moves));
   game.resume();
   assert(!board.winningLine.isNull() && game.canUndo());
   const auto &history = game.history();
   assert(history.result.code == "B+" && history.positions.size() == 10);
   assert(history.positions.at(8).winningLine.isNull());
   assert(history.positions.at(9).winningLine == board.winningLine);
-  assert(!game.canResign());
+  assert(!game.canPlay());
   game.play({4, 1});
   assert(status == "Black wins");
   game.undo();
-  assert(board.winningLine.isNull() && board.lastMove == QPoint(3, 1));
+  assert(board.winningLine.isNull() && board.lastMove.point == QPoint(3, 1));
   assert(history.result.code.isEmpty() && history.positions.size() == 9);
   game.play({5, 0});
   assert(board.black.contains(QPoint(5, 0)) &&
@@ -1278,6 +1316,11 @@ static void checkComputerOpeningAndUndo() {
   waitForReply(loop);
   assert(board.black.size() == 1 && !game.canUndo());
   const auto opening = board.lastMove;
+  game.resign();
+  assert(game.canUndo() && board.lastMove == resignMove);
+  game.undo();
+  assert(!game.canUndo() && board.lastMove == opening &&
+         game.turn() == Stone::White);
   game.play({0, 0});
   waitForReply(loop);
   assert(board.black.size() == 2 && board.white.size() == 1 && game.canUndo());

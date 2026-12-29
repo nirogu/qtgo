@@ -110,7 +110,7 @@ Save before quitting or starting another game.
 Choose
 .B Load
 to reopen a saved game.
-If the current game has moves or a result, QtGo asks before replacing it.
+If the current game has moves, QtGo asks before replacing it.
 Choose No or press Esc to keep the current game.
 Loading leaves startup preferences unchanged.
 If the computer was thinking when you saved, it takes its turn after loading.
@@ -145,7 +145,7 @@ If the computer is next, it plays automatically.
 Press Ctrl+S before resuming to keep a copy of the original game.
 .PP
 .B Copy moves
-copies the settings, numbered moves, passes and any result as plain text.
+copies the settings, numbered moves and any result as plain text.
 Press Ctrl+S to save the full game as SGF and keep your place in the list.
 Both actions include the whole game regardless of the selected move.
 Undo removes moves from the record.
@@ -174,12 +174,12 @@ Toggle territory and dead stone marks after scoring a Go game.
 Undo one move in a two-player game.
 Against the computer, undo your last move and any computer reply.
 If the computer is still thinking, cancel its reply and undo your move.
-Passes count as moves.
-After scoring a Go game, undo and resume play.
+Passes and resignations count as moves.
+Undoing the last move of a finished game resumes play.
 .TP
 .B Ctrl+R
-Ask to resign.
-Confirming ends the game and disables Undo.
+Resign on your turn.
+Confirm to end the game and give your opponent the win.
 .TP
 .B Ctrl+H
 Open move history.

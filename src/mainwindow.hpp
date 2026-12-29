@@ -121,12 +121,10 @@ class MainWindow : public QWidget {
   void connectGo() {
     go->status = [this](QString message, Go::Phase phase) {
       bool ready = phase == Go::Phase::Ready;
-      setReview(phase == Go::Phase::Scored);
+      setReview(go->scored());
       status.setText(message);
       history.setEnabled(phase != Go::Phase::Busy);
-      save.setEnabled(phase != Go::Phase::Busy &&
-                      (phase != Go::Phase::Finished ||
-                       !go->history().result.code.isEmpty()));
+      save.setEnabled(phase != Go::Phase::Busy && phase != Go::Phase::Stopped);
       if (historyDialog)
         historyDialog->refresh();
       undo.setEnabled(go->canUndo());
@@ -184,7 +182,7 @@ class MainWindow : public QWidget {
     const bool playing =
         settings.game == GameType::Go ? go->inProgress() : gomoku.inProgress();
     const auto &game = currentHistory();
-    if (!playing && game.positions.size() == 1 && game.result.code.isEmpty())
+    if (!playing && game.positions.size() == 1)
       return true;
     const auto message =
         playing ? "Replace the current game? Unsaved moves will be lost."
@@ -198,9 +196,8 @@ class MainWindow : public QWidget {
                    const QString &title) {
     if (options.game == GameType::Go)
       return restoreGo(options, replay, title);
-    if (!gomoku.restore(options.gomoku, options.computer, replay.moves,
-                        replay.resigned())) {
-      QMessageBox::warning(this, title, "Invalid Gomoku move or resignation.");
+    if (!gomoku.restore(options.gomoku, options.computer, replay.moves)) {
+      QMessageBox::warning(this, title, "Invalid Gomoku move.");
       return false;
     }
     go->stop();
@@ -233,8 +230,7 @@ class MainWindow : public QWidget {
     });
     if (progress.exec() != QDialog::Accepted)
       return false;
-    if (phase == Go::Phase::Finished &&
-        restored->history().result.code.isEmpty()) {
+    if (phase == Go::Phase::Stopped) {
       QMessageBox::warning(this, title,
                            "GNU Go could not restore this game.\n" +
                                statusText.section(" - ", 0, 0));
@@ -419,7 +415,7 @@ public:
       if (historyDialog)
         historyDialog->refresh();
       undo.setEnabled(gomoku.canUndo());
-      bool ready = gomoku.canResign();
+      bool ready = gomoku.canPlay();
       resign.setEnabled(ready);
       board.setPreviewColor(ready ? gomoku.turn() : Stone::Empty);
     };

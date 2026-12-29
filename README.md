@@ -108,9 +108,9 @@ to clear the move history and start a fresh game with the same settings,
 including player colors and any handicap. Choose **No** (the default)
 to keep the game.
 
+Choose **Resign** on your turn and confirm to give your opponent the win.
 **Undo** takes back one move in local play or your last move and any
-computer reply. In either game, choose **Resign** on your turn to
-concede. Confirmation ends the game and disables **Undo**.
+computer reply. Passes and resignations count as moves.
 
 ![New game screen](docs/screenshots/new-game.jpg)
 
@@ -118,7 +118,7 @@ concede. Confirmation ends the game and disables **Undo**.
 
 Choose **Save** on the main board to save the game in Smart Game
 Format (`.sgf`). Choose **Load** to reopen the file. If the board
-has moves or a result, QtGo asks before replacing the game. For SGF
+has moves, QtGo asks before replacing the game. For SGF
 files created outside QtGo, it follows the first game’s main line
 and tells you about skipped information such as comments and side
 variations. Save to a new file to keep the original intact. See [SGF
@@ -138,7 +138,7 @@ position and discards all later moves and any result. **No** (the default)
 keeps the full game open in History. The rules, players and handicap stay
 the same. If the computer is next, it plays automatically.
 
-**Copy moves** puts the settings, numbered moves, passes and any result
+**Copy moves** puts the settings, numbered moves and any result
 on the clipboard as plain text. Copying or saving includes the full game,
 even when you select an earlier move. **Undo** removes moves from the
 record.
@@ -155,7 +155,7 @@ Hover over a button or checkbox to see its shortcut.
 | `P` | Pass in Go |
 | `S` | Toggle score marks after a Go game |
 | `Ctrl+R` | Open the resignation confirmation |
-| `Ctrl+Z` | Undo, or resume a scored Go game |
+| `Ctrl+Z` | Undo and resume play |
 | `Ctrl+S` on the board or in History | Save the full game as SGF |
 | `Ctrl+O` | Load an SGF game |
 | `Ctrl+H` | Open move history |
@@ -197,8 +197,7 @@ dead stone. The stones stay on the board so you can compare the score
 with the position. Use **Score marks** to hide or show the marks.
 The control appears only when there are marks to display.
 
-Choose **Undo and resume** to continue playing. Passes count as moves
-for **Undo**.
+Choose **Undo and resume** to continue playing.
 
 ### Gomoku
 

@@ -6,16 +6,17 @@
 
 struct MoveHistory {
   Stone first = Stone::Black;
-  QList<QPoint> moves;
+  QList<Move> moves;
 
   Stone turn() const { return moves.size() % 2 ? opposite(first) : first; }
   void undo(int count) { moves.resize(moves.size() - count); }
 
-  QPoint lastMove() const { return moves.empty() ? noPoint : moves.last(); }
-  bool passed() const { return moves.endsWith(noPoint); }
+  Move lastMove() const { return moves.empty() ? Move{} : moves.last(); }
+  bool passed() const { return moves.endsWith(passMove); }
   bool finished() const {
-    return passed() && moves.size() >= 2 &&
-           moves.at(moves.size() - 2) == noPoint;
+    return moves.endsWith(resignMove) ||
+           (passed() && moves.size() >= 2 &&
+            moves.at(moves.size() - 2) == passMove);
   }
 };
 
@@ -29,11 +30,11 @@ class Go : public QObject {
   GameResult pendingScore;
 
 public:
-  enum class Phase { Busy, Ready, Thinking, Scored, Finished };
+  enum class Phase { Busy, Ready, Thinking, Finished, Stopped };
 
 private:
   GoSettings settings;
-  Phase phase = Phase::Finished;
+  Phase phase = Phase::Stopped;
   Stone computer = Stone::White;
 
   int undoCount() const {
@@ -69,7 +70,7 @@ private:
             (board.black.size() != saved.handicap.size() ||
              !std::all_of(saved.handicap.cbegin(), saved.handicap.cend(),
                           [&](QPoint p) { return board.black.contains(p); })))
-          return finish("Unsupported handicap placement");
+          return fail("Unsupported handicap placement");
         turns.first = Stone::White;
       }
       if (!turns.moves.empty())
@@ -80,9 +81,10 @@ private:
     });
   }
 
-  QString playCommand(Stone color, QPoint move) const {
-    auto v =
-        move == noPoint ? QString("PASS") : gtp::vertex(settings.size, move);
+  QString playCommand(Stone color, Move move) const {
+    Q_ASSERT(move.kind == Move::Pass || move.kind == Move::Place);
+    auto v = move.kind == Move::Pass ? QString("PASS")
+                                     : gtp::vertex(settings.size, move.point);
     return "play " + gtp::color(color) + " " + v;
   }
 
@@ -94,33 +96,34 @@ private:
                 [this, index](QString) { replay(index + 1); });
   }
 
+  void applyMove(Move move) {
+    if (move.kind == Move::Resign)
+      return recordMove(move);
+    engine.send(playCommand(turn(), move),
+                [this, move](QString) { recordMove(move); });
+  }
+
   void advanceTurn() {
     // Unlike Undo, loading must rebuild every history snapshot, including
     // captures. Play both colors before allowing the computer to move.
     if (!saved.moves.empty()) {
+      if (turns.finished())
+        return fail("Cannot restore Go position - Start a new game");
       startup.start(startupTimeoutMs);
-      const auto move = saved.moves.takeFirst();
-      engine.send(playCommand(turn(), move),
-                  [this, move](QString) { recordMove(move); });
-      return;
+      return applyMove(saved.moves.takeFirst());
     }
     startup.stop();
-    if (saved.resigned())
-      return recordResignation();
     if (turns.finished()) {
+      if (turns.lastMove().kind == Move::Resign)
+        return showResult(GameResult::resignation(turn()));
       // Use the original score once. Passing again after Undo must rescore.
       if (!saved.result.code.isEmpty()) {
-        record.result = std::exchange(saved.result, {});
         record.marks = std::exchange(saved.marks, {});
-        setState(record.result.text, Phase::Scored);
-        return;
+        return showResult(std::exchange(saved.result, {}));
       }
       // GNU Go can assign territory on an empty board after two opening passes.
-      if (!settings.handicap && turns.moves.size() == 2) {
-        record.result = goResult(settings.komi());
-        setState(record.result.text, Phase::Scored);
-        return;
-      }
+      if (!settings.handicap && turns.moves.size() == 2)
+        return showResult(goResult(settings.komi()));
       if (!setState("Scoring…"))
         return;
       engine.send("final_score", [this](QString score) {
@@ -139,11 +142,15 @@ private:
     }
   }
 
+  void showResult(GameResult result) {
+    record.result = std::move(result);
+    setState(record.result.text, Phase::Finished);
+  }
+
   void showScore(bool haveMarks) {
     if (!haveMarks)
       record.marks = {};
-    record.result = std::exchange(pendingScore, {});
-    setState(record.result.text, Phase::Scored);
+    showResult(std::exchange(pendingScore, {}));
   }
 
   // The score is authoritative even if an optional status list is unavailable.
@@ -169,22 +176,24 @@ private:
   void computerMoved(QString response) {
     response = response.toUpper();
     if (response == "RESIGN")
-      return recordResignation();
+      return recordMove(resignMove);
     if (response == "PASS")
-      return recordMove(noPoint);
+      return recordMove(passMove);
     auto move = gtp::point(settings.size, response);
     if (move == noPoint)
       return invalidResponse(response);
-    recordMove(move);
+    recordMove(Move::place(move));
   }
 
-  void recordResignation() {
-    record.result = GameResult::resignation(turn());
-    finish(record.result.text);
-  }
-
-  void recordMove(QPoint move) {
+  void recordMove(Move move) {
     turns.moves.append(move);
+    if (move.kind == Move::Resign) {
+      // GTP has no resignation move to undo. Replay on Undo instead.
+      engine.stop();
+      auto board = record.positions.last();
+      board.lastMove = move;
+      return publishPosition(std::move(board));
+    }
     refresh();
   }
 
@@ -204,7 +213,7 @@ private:
 
   void invalidResponse(const QString &value) {
     qWarning() << "Invalid GNU Go vertex:" << value;
-    finish("Invalid GNU Go response - Start a new game");
+    fail("Invalid GNU Go response - Start a new game");
   }
 
   bool readPoints(const QString &list, QList<QPoint> &result,
@@ -233,7 +242,7 @@ private:
   // Return whether the caller can continue using the same engine session.
   bool setState(const QString &message, Phase next = Phase::Busy) {
     const auto session = engine.generation();
-    if (next != Phase::Scored) {
+    if (next != Phase::Finished) {
       record.marks = {};
       pendingScore = {};
     }
@@ -242,18 +251,17 @@ private:
     return session == engine.generation();
   }
 
-  void finish(const QString &message) {
+  void fail(const QString &message) {
     stop();
-    setState(message, Phase::Finished);
+    setState(message, Phase::Stopped);
   }
 
-  void sendMove(QPoint move) {
+  void sendMove(Move move) {
     if (phase != Phase::Ready)
       return;
     if (!setState(playerName(turn()) + "…"))
       return;
-    engine.send(playCommand(turn(), move),
-                [this, move](QString) { recordMove(move); });
+    applyMove(move);
   }
 
 public:
@@ -262,14 +270,15 @@ public:
 
   const GameHistory &history() const { return record; }
   Stone turn() const { return turns.turn(); }
+  bool scored() const { return phase == Phase::Finished && turns.passed(); }
   const ScoreMarks &scoreMarks() const { return record.marks; }
   bool inProgress() const {
-    return phase != Phase::Scored && phase != Phase::Finished &&
+    return phase != Phase::Finished && phase != Phase::Stopped &&
            !turns.moves.empty();
   }
   bool canUndo() const {
     return (phase == Phase::Ready || phase == Phase::Thinking ||
-            phase == Phase::Scored) &&
+            phase == Phase::Finished) &&
            turns.moves.size() >= undoCount();
   }
 
@@ -281,7 +290,7 @@ public:
     if (!setState("Undoing…"))
       return;
     if (thinking || !engine.isActive()) {
-      // Replay if genmove is pending or the engine stopped after scoring.
+      // Replay if genmove is pending or the engine stopped.
       turns.undo(count);
       return startEngine(true);
     }
@@ -291,21 +300,18 @@ public:
     });
   }
 
-  void resign() {
-    if (phase == Phase::Ready)
-      recordResignation();
-  }
+  void resign() { sendMove(resignMove); }
 
   void play(QPoint p) {
     if (onBoard(p, settings.size))
-      sendMove(p);
+      sendMove(Move::place(p));
   }
 
-  void pass() { sendMove(noPoint); }
+  void pass() { sendMove(passMove); }
 
   void stop() {
     startup.stop();
-    phase = Phase::Finished;
+    phase = Phase::Stopped;
     engine.stop();
   }
 
@@ -323,19 +329,19 @@ public:
   Go() {
     startup.setSingleShot(true);
     connect(&startup, &QTimer::timeout, this,
-            [this] { finish("GNU Go startup timed out - Start a new game"); });
+            [this] { fail("GNU Go startup timed out - Start a new game"); });
     engine.error = [this](QString message) {
       // Gtp has already stopped the engine.
       startup.stop();
       if (!pendingScore.text.isEmpty())
         return showScore(false);
-      if (phase == Phase::Scored)
+      if (phase == Phase::Finished)
         return;
-      setState(message, Phase::Finished);
+      setState(message, Phase::Stopped);
     };
     engine.illegalMove = [this] {
       if (startup.isActive())
-        return finish("Cannot restore Go position - Start a new game");
+        return fail("Cannot restore Go position - Start a new game");
       setState(playerName(turn()) + " - Illegal move", Phase::Ready);
     };
   }

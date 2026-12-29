@@ -9,7 +9,6 @@ class GomokuGame : public QObject {
   Gomoku game;
   GameHistory record;
   Stone computer = Stone::Empty;
-  bool resigned = false;
   QTimer reply;
 
   void updateGame() {
@@ -32,25 +31,23 @@ public:
   void stop() { reply.stop(); }
 
   void start(const GomokuSettings &settings, Stone opponent) {
-    restore(settings, opponent, {}, false);
+    restore(settings, opponent, {});
     resume();
   }
 
   // Validate the complete game before replacing the live board or its timer.
   bool restore(const GomokuSettings &settings, Stone opponent,
-               const QList<QPoint> &moves, bool resignation) {
+               const QList<Move> &moves) {
     Gomoku restored(settings.size, settings.overlines);
     GameHistory history;
     for (auto move : moves) {
-      if (!restored.play(move))
+      if ((move.kind == Move::Resign && restored.turn() == opponent) ||
+          !restored.play(move))
         return false;
       history.positions.append(restored.position());
     }
-    if (resignation && (restored.finished() || restored.turn() == opponent))
-      return false;
     stop();
     computer = opponent;
-    resigned = resignation;
     game = std::move(restored);
     record = std::move(history);
     return true;
@@ -59,12 +56,11 @@ public:
   // Restore already recorded every position, including the last one.
   void resume() {
     positionChanged(record.positions.last());
-    if (resigned) {
-      record.result = GameResult::resignation(game.turn());
-      status(record.result.text);
-    } else if (game.finished()) {
+    if (game.finished()) {
       const auto winner = game.winner();
-      if (winner == Stone::Empty)
+      if (game.resigned())
+        record.result = GameResult::resignation(winner);
+      else if (winner == Stone::Empty)
         record.result = {"Draw", "0"};
       else
         record.result = {playerName(winner) + " wins",
@@ -78,7 +74,7 @@ public:
   }
 
   void play(QPoint p) {
-    if (resigned || game.turn() == computer)
+    if (game.turn() == computer)
       return;
     if (game.play(p))
       updateGame();
@@ -89,25 +85,18 @@ public:
 
   const GameHistory &history() const { return record; }
   Stone turn() const { return game.turn(); }
-  bool inProgress() const {
-    return !resigned && game.moveCount() > 0 && !game.finished();
-  }
+  bool inProgress() const { return game.moveCount() > 0 && !game.finished(); }
 
-  bool canResign() const {
-    return !resigned && game.turn() != computer && !game.finished();
-  }
+  bool canPlay() const { return game.turn() != computer && !game.finished(); }
 
   void resign() {
-    if (!canResign())
-      return;
-    resigned = true;
-    record.result = GameResult::resignation(game.turn());
-    status(record.result.text);
+    if (game.turn() != computer && game.play(resignMove))
+      updateGame();
   }
 
   bool canUndo() const {
-    // The computers opening move must stay on the board.
-    return !resigned && game.moveCount() > (computer == Stone::Black ? 1u : 0u);
+    // The computer's opening move must stay on the board.
+    return game.moveCount() > (computer == Stone::Black ? 1u : 0u);
   }
 
   void undo() {

@@ -41,26 +41,33 @@ static void checkSavedGames() {
   GameHistory game;
   game.positions.first().black = {{9, 3}, {3, 9}, {9, 9}};
   Position board;
-  board.lastMove = {12, 0};
+  board.lastMove = Move::place({12, 0});
   game.update(1, board);
-  game.update(2, {});
-  game.result = GameResult::resignation(Stone::White);
+  Position pass;
+  pass.lastMove = passMove;
+  game.update(2, pass);
+  Position resignation;
+  resignation.lastMove = resignMove;
+  game.update(3, resignation);
+  game.result = GameResult::resignation(Stone::Black);
   auto read = [&] {
     auto saved = SgfReader::read(GameRecord(game, settings).sgf().toUtf8());
     assert(saved.error.isEmpty() && saved.skipped.isEmpty());
     return saved;
   };
   auto saved = read();
-  assert(saved.replay.resigned() && saved.settings.game == GameType::Go);
+  assert(saved.settings.game == GameType::Go);
   assert(saved.settings.computer == Stone::Black);
   auto &go = saved.settings.go;
   assert(go.size == 13 && go.level == 0 && go.handicap == 3 && go.neverResign);
   assert(go.rules == Rules::Chinese && go.ko() == settings.go.ko() &&
          go.komi() == -1.5);
-  assert(saved.replay.moves == QList<QPoint>({{12, 0}, noPoint}));
+  assert(saved.replay.moves ==
+         QList<Move>({board.lastMove, passMove, resignMove}));
+  assert(GameRecord(game, settings).sgf().endsWith("RE[B+R];W[ma];B[])\n"));
   assert(saved.replay.handicap == game.positions.first().black);
 
-  game.update(3, {});
+  game.update(3, pass);
   game.result = parseGoScore("B+11.5");
   game.marks = {{{1, 2}, {2, 3}}, {{3, 4}}, {{4, 5}}};
   settings.computer = Stone::Empty;
@@ -87,16 +94,20 @@ static void checkSavedGames() {
              local.settings.computer == computer &&
              local.settings.gomoku.size == 19 &&
              local.settings.gomoku.overlines == rule);
-      assert(local.replay.moves == QList<QPoint>{board.lastMove});
+      assert(local.replay.moves == QList<Move>{board.lastMove});
     }
   }
 }
 
 static void checkSgfImport() {
+  auto resigned = SgfReader::read("(;GM[4]RE[B+Resign];B[hh])");
+  assert(resigned.error.isEmpty() && resigned.skipped.isEmpty());
+  assert(resigned.replay.moves ==
+         QList<Move>({Move::place({7, 7}), resignMove}));
   auto plain = SgfReader::read("(;SZ[9]PW[GNU Go];B[tt])");
   assert(plain.error.isEmpty() && plain.skipped.contains("player names"));
   assert(plain.settings.computer == Stone::Empty &&
-         plain.replay.moves == QList<QPoint>{noPoint});
+         plain.replay.moves == QList<Move>{passMove});
 
   auto annotated = SgfReader::read(R"( ( ; FF[4] GM[1] SZ[9] PB[Alice]
       ; B[da]C[ A \] (;W[ee\]) ] TR[aa][bb]
@@ -104,7 +115,9 @@ static void checkSgfImport() {
       (;W[zz]) )
       (;GM[2]) )");
   assert(annotated.error.isEmpty() && annotated.skipped.size() == 4);
-  assert(annotated.replay.moves == QList<QPoint>({{3, 0}, {1, 0}, {0, 0}}));
+  assert(annotated.replay.moves ==
+         QList<Move>(
+             {Move::place({3, 0}), Move::place({1, 0}), Move::place({0, 0})}));
   auto optional =
       SgfReader::read("(;GM[1]QC[?]QL[20]QN[yes]RE[W+T]GC[notes];B[aa])");
   assert(optional.error.isEmpty() && optional.skipped.size() == 5);
@@ -139,6 +152,7 @@ static void checkSgfImport() {
                          "(;B[aa];B[bb])",
                          "(;B[];W[];B[aa])",
                          "(;RE[B+R];B[];W[])",
+                         "(;RE[W+R];B[];W[])",
                          "(;RE[B+R])",
                          "(;B[aa](;W[bb])(;W[cc])"})
     assert(!SgfReader::read(bad).error.isEmpty());
@@ -151,6 +165,14 @@ static void checkSgfImport() {
   const auto atLimit = SgfReader::read(game + ")");
   assert(atLimit.error.isEmpty() && atLimit.replay.moves.size() == 1000);
   assert(SgfReader::read(game + ";B[])").error.contains("1000 moves"));
+  game.insert(2, "RE[W+Resign]");
+  assert(SgfReader::read(game + ")").error == SavedGame::moveLimitError());
+  game.replace("W+Resign", "B+R");
+  game.chop(6); // Replace White's last placement with a resignation.
+  const auto resignedAtLimit = SgfReader::read(game + ")");
+  assert(resignedAtLimit.error.isEmpty() &&
+         resignedAtLimit.replay.moves.size() == SavedGame::maxMoves &&
+         resignedAtLimit.replay.moves.last() == resignMove);
 
   const auto partial = SgfReader::read("(;SZ[9]RE[Void];B[];W[]TB[zz])");
   assert(partial.error.isEmpty() && partial.skipped.size() == 2);
@@ -309,10 +331,10 @@ static void checkGameRecords() {
   settings.go.neverResign = true;
   game.positions.first().black = {{6, 2}, {2, 6}};
   auto board = game.positions.first();
-  board.lastMove = {8, 0};
-  board.white.append(board.lastMove);
+  board.lastMove = Move::place({8, 0});
+  board.white.append(board.lastMove.point);
   game.update(1, board);
-  board.lastMove = noPoint;
+  board.lastMove = passMove;
   game.update(2, board);
   game.update(3, board);
   game.result = parseGoScore("B+12.5");
@@ -332,7 +354,7 @@ static void checkGameRecords() {
          opening.handicap == game.positions.first().black);
   const auto replay = game.replayThrough(2);
   assert(replay.handicap == opening.handicap);
-  assert(replay.moves == QList<QPoint>({{8, 0}, noPoint}));
+  assert(replay.moves == QList<Move>({Move::place({8, 0}), passMove}));
   assert(replay.result.code.isEmpty() && replay.marks.empty());
   assert(record.moveCount() == 3 && !game.marks.empty());
 
@@ -343,7 +365,12 @@ static void checkGameRecords() {
   assert(empty.sgf() == "(;FF[4]GM[1]CA[UTF-8]SZ[9]RU[Chinese]QC[none]"
                         "QK[positional]QL[5]QN[1]KM[7.5])\n");
   assert(!empty.text().contains("handicap"));
-  game.result = GameResult::resignation(Stone::Black);
+  board = {};
+  board.lastMove = resignMove;
+  game.update(1, board);
+  game.result = GameResult::resignation(Stone::White);
+  assert(empty.moveCount() == 1);
+  assert(empty.text().endsWith("1. Black Resign\nWhite wins by resignation\n"));
   assert(empty.sgf().endsWith("RE[W+R])\n"));
   settings.game = GameType::Gomoku;
   settings.gomoku = {19, Overlines::Forbidden};
@@ -358,20 +385,39 @@ static void checkGameRecords() {
 static void checkMoveHistory() {
   MoveHistory turns;
   assert(turns.turn() == Stone::Black && !turns.finished());
-  assert(turns.lastMove() == noPoint);
-  turns.moves.append(noPoint);
+  assert(turns.lastMove().kind == Move::Start);
+  turns.moves.append(passMove);
   assert(turns.turn() == Stone::White && !turns.finished());
-  turns.moves.append({3, 5});
-  assert(turns.lastMove() == QPoint(3, 5));
+  turns.moves.append(Move::place({3, 5}));
+  assert(turns.lastMove().point == QPoint(3, 5));
   assert(turns.turn() == Stone::Black && !turns.passed());
-  turns.moves.append(noPoint);
+  turns.moves.append(passMove);
   assert(!turns.finished());
-  turns.moves.append(noPoint);
+  turns.moves.append(passMove);
   assert(turns.finished());
   turns.undo(1);
   assert(turns.passed() && !turns.finished());
   turns.undo(2);
   assert(turns.turn() == Stone::White && turns.passed());
+  turns.moves.append(resignMove);
+  assert(turns.finished() && !turns.passed() && turns.turn() == Stone::Black);
+  turns.undo(1);
+  assert(turns.passed() && !turns.finished());
+}
+
+static void checkGomokuResignation() {
+  Gomoku game;
+  assert(!game.play(passMove));
+  assert(game.play({2, 3}) && game.play(resignMove));
+  assert(game.finished() && game.winner() == Stone::Black &&
+         game.moveCount() == 2);
+  const auto board = game.position();
+  assert(board.lastMove == resignMove && board.winningLine.isNull());
+  assert(board.white.empty() && board.black == QList<QPoint>({{2, 3}}));
+  assert(!game.play({4, 5}) && !game.play(resignMove));
+  game.undo();
+  assert(!game.finished() && game.winner() == Stone::Empty);
+  assert(game.turn() == Stone::White && game.play({4, 5}));
 }
 
 static void checkResponses() {
@@ -466,11 +512,12 @@ static void checkLargeBoard() {
   assert(computerMove(large) == QPoint(18, 14));
   assert(large.play({18, 14}) && large.winner() == Stone::Black);
   const auto won = large.position();
-  assert(!won.winningLine.isNull() && won.lastMove == QPoint(18, 14));
+  assert(!won.winningLine.isNull() && won.lastMove.point == QPoint(18, 14));
   assert(won.black.size() == 5 && won.white.size() == 4);
   large.undo();
   const auto restored = large.position();
-  assert(restored.winningLine.isNull() && restored.lastMove == QPoint(0, 6));
+  assert(restored.winningLine.isNull() &&
+         restored.lastMove.point == QPoint(0, 6));
   assert(restored.black.size() == 4 && restored.white == won.white);
   assert(!large.finished() && large.at({18, 14}) == Stone::Empty);
 }
@@ -510,6 +557,7 @@ static void checkDraw() {
   for (auto move : drawMoves(g.boardSize()))
     assert(g.play(move));
   assert(g.finished() && g.winner() == Stone::Empty);
+  assert(!g.play(resignMove));
 }
 
 static void checkForbiddenDraw() {
@@ -533,6 +581,7 @@ static void checkForbiddenDraw() {
 }
 
 int main() {
+  checkGomokuResignation();
   checkForbiddenDraw();
   checkCrossingLines();
   checkSettings();

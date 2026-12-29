@@ -24,19 +24,30 @@ constexpr bool onBoard(QPoint p, int size) {
 inline constexpr QPoint noPoint{-1, -1};
 inline const QString boardColumns = "ABCDEFGHJKLMNOPQRST";
 
+struct Move {
+  enum Kind { Start, Place, Pass, Resign };
+  Kind kind = Start;
+  QPoint point = noPoint;
+
+  static constexpr Move place(QPoint p) { return {Place, p}; }
+  bool operator==(const Move &) const = default;
+};
+
+inline constexpr Move passMove{Move::Pass}, resignMove{Move::Resign};
+
 struct Position {
   QList<QPoint> black;
   QList<QPoint> white;
-  QPoint lastMove = noPoint;
+  Move lastMove;
   QLine winningLine{};
 };
 
 struct GameResult {
   QString text, code;
 
-  static GameResult resignation(Stone loser) {
-    return {playerName(loser) + " resigned",
-            loser == Stone::Black ? "W+R" : "B+R"};
+  static GameResult resignation(Stone winner) {
+    return {playerName(winner) + " wins by resignation",
+            winner == Stone::Black ? "B+R" : "W+R"};
   }
 };
 
@@ -71,16 +82,15 @@ struct ScoreMarks {
 };
 
 struct GameReplay {
-  QList<QPoint> moves, handicap;
+  QList<Move> moves;
+  QList<QPoint> handicap;
   GameResult result;
   ScoreMarks marks;
-
-  bool resigned() const { return result.code.endsWith("+R"); }
 };
 
 struct GameHistory {
   // Index zero holds the opening setup. Each later position includes the
-  // move that produced it, with noPoint for a pass.
+  // move that produced it, including passes and resignations.
   QList<Position> positions{Position{}};
   GameResult result;
   ScoreMarks marks;

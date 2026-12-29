@@ -51,9 +51,10 @@ reuses the current settings.
 [`Gtp`](../src/gtp.hpp) runs GNU Go through `QProcess`, converts coordinates
 for the Go Text Protocol and handles replies, timeouts and process errors.
 
-For a human move, `Go::sendMove` sends `play` and records the move on
-success. A refresh requests `list_stones` for each color, so the board
-reflects captures. The controller requests `genmove` on a computer turn
+During human turns and loading, `Go::applyMove` sends placements and
+passes with `play` and records each move on success. A refresh requests
+`list_stones` for each color so the board reflects captures.
+The controller requests `genmove` on a computer turn
 and `final_score` after two consecutive passes, except when both players
 pass on their first turn without a handicap. In that case the controller
 scores the empty board using komi alone. Local two-player games still
@@ -71,17 +72,18 @@ draws these `ScoreMarks` separately from the stones. If a list is
 unavailable or malformed, QtGo discards the partial marks and keeps
 the score. The empty-board shortcut skips these requests.
 
-The `Scored` phase keeps GNU Go running so Undo can use `gg-undo` to
-resume play. It removes the last pass, or both passes if the computer
-passed second. If the engine stopped after returning the score, Undo
-restarts it and replays the retained moves. Resignation and engine errors
-before a score is available enter `Finished`, where Undo is unavailable.
+Both a score and a resignation enter `Finished`. Undo uses `gg-undo` if
+GNU Go is running. Resignation copies the current stones and stops the
+engine because there is no corresponding GTP move to undo. Whenever
+the engine has stopped after a result, Undo restarts it and replays
+the retained moves. Engine errors before a result enter `Stopped`.
 
 ### Gomoku
 
 [`Gomoku`](../src/gomoku.hpp) implements legal moves, overline rules and
-win detection. [`GomokuGame`](../src/gomoku_game.hpp) manages turns and
-schedules computer replies with a Qt timer. The
+win detection. A resignation gives the opponent a win without placing a
+stone or creating a winning line. [`GomokuGame`](../src/gomoku_game.hpp)
+manages turns and schedules computer replies with a Qt timer. The
 [built-in opponent](../src/gomoku_ai.hpp) scores candidate moves using
 five-point lines for attack and defense. When changing overline rules,
 check both move legality and how the opponent evaluates longer lines.
@@ -90,8 +92,9 @@ check both move legality and how the opponent evaluates longer lines.
 
 Each controller keeps a [`GameHistory`](../src/game_types.hpp) for the
 current game. Index zero is the starting board. At each published move
-number the controller stores a snapshot of the position, including the
-last move or pass. Updating an earlier index after Undo truncates later
+number the controller stores a snapshot of the position and the `Move`
+that produced it (placement, pass or resignation). Undo takes back one
+human move and any computer reply. Updating an earlier index truncates later
 positions and clears the result. Go records the refreshed stone lists
 so review includes captures without making new GTP requests. Only the
 live board displays score marks.
@@ -103,6 +106,9 @@ the player selected an earlier one. [`GameRecord`](../src/game_record.hpp)
 formats the full history as plain text or [SGF FF[4]](https://www.red-bean.com/sgf/properties.html).
 Go handicap stones are setup points. Passes use empty move values as
 specified by the [SGF Go rules](https://www.red-bean.com/sgf/go.html).
+Resignation appears as a numbered move in History and plain text.
+SGF stores it in `RE[B+R]` or `RE[W+R]` alone. The reader checks the
+winner against the turn order and appends the resignation for replay.
 
 **Resume from here** asks for confirmation on an earlier position.
 After the dialog closes, `GameHistory::replayThrough` collects the opening

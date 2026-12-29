@@ -83,7 +83,7 @@ public:
     moves.setAlternatingRowColors(true);
     moves.setUniformItemSizes(true);
     moves.setFixedWidth(
-        moves.fontMetrics().horizontalAdvance("999. White Pass") + 48);
+        moves.fontMetrics().horizontalAdvance("1000. White Resign") + 48);
     sidebar->addWidget(&progress);
     sidebar->addWidget(&moves);
     content->addLayout(sidebar);
@@ -128,8 +128,7 @@ public:
     const bool follow = moves.currentRow() == moves.count() - 1;
     while (moves.count() < history.positions.size())
       moves.addItem(record.moveLabel(moves.count()));
-    const auto &score = history.result.text;
-    result.setText(score.isEmpty() ? QString{} : "Final score: " + score);
+    result.setText(history.result.text);
     notice.clear();
     if (follow && moves.currentRow() != moves.count() - 1)
       moves.setCurrentRow(moves.count() - 1);

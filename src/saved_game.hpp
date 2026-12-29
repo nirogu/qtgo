@@ -210,6 +210,17 @@ class SgfReader {
     return true;
   }
 
+  void appendMove(Move move) {
+    auto &moves = game.replay.moves;
+    if (moves.size() >= SavedGame::maxMoves) {
+      fail(SavedGame::moveLimitError());
+      return;
+    }
+    scored = move == passMove && moves.endsWith(passMove);
+    moves.append(move);
+    next = opposite(next);
+  }
+
   bool apply(Node &node) {
     if (root && !setup(node))
       return false;
@@ -222,24 +233,19 @@ class SgfReader {
     if (field(node, "PL", color) != color)
       return fail("Unsupported starting player or turn change.");
     if (node.contains("B") || node.contains("W")) {
-      auto &moves = game.replay.moves;
-      if (moves.size() >= SavedGame::maxMoves)
-        return fail(SavedGame::moveLimitError());
       if (scored || !node.contains(color) ||
           (node.contains("B") && node.contains("W")))
         return fail("Invalid or unsupported move sequence.");
       const auto move = field(node, color);
       if (game.settings.game == GameType::Go &&
           (move.isEmpty() || move == "tt")) {
-        scored = moves.endsWith(noPoint);
-        moves.append(noPoint);
+        appendMove(passMove);
       } else {
         const auto p = point(move);
         if (p == noPoint)
           return fail("Invalid move coordinate.");
-        moves.append(p);
+        appendMove(Move::place(p));
       }
-      next = opposite(next);
     }
     if (scored) {
       auto &marks = game.replay.marks;
@@ -261,9 +267,11 @@ class SgfReader {
     auto &replay = game.replay;
     if (result == "W+R" || result == "B+R" || result == "W+Resign" ||
         result == "B+Resign") {
-      replay.result = GameResult::resignation(next);
-      if (scored || replay.result.code.front() != result.front())
+      const auto winner = result.front() == 'B' ? Stone::Black : Stone::White;
+      if (scored || winner == next)
         fail("The resignation conflicts with the moves.");
+      else
+        appendMove(resignMove);
     } else if (scored && !result.isEmpty()) {
       auto score = parseGoScore(result);
       if (score.code != "?")

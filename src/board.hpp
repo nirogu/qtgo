@@ -192,7 +192,7 @@ private:
       gradient.setColorAt(1, QColor(white ? "#d6d4ce" : "#101114"));
       p.setBrush(gradient);
       p.drawEllipse(center, s * .47, s * .47);
-      if (v == current.lastMove) {
+      if (v == current.lastMove.point) {
         p.setBrush(white ? Qt::black : Qt::white);
         p.drawEllipse(center, s * .11, s * .11);
       }

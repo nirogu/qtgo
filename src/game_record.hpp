@@ -71,10 +71,16 @@ public:
     if (!number)
       return "Start";
     const auto move = history.positions.at(number).lastMove;
+    QString action;
+    if (move.kind == Move::Resign)
+      action = "Resign";
+    else if (move.kind == Move::Pass)
+      action = "Pass";
+    else
+      action = gtp::vertex(size, move.point);
     return QString("%1. %2 %3")
         .arg(number)
-        .arg(playerName(color(number)),
-             move == noPoint ? "Pass" : gtp::vertex(size, move));
+        .arg(playerName(color(number)), action);
   }
 
   QString text() const {
@@ -119,9 +125,12 @@ public:
     }
     if (!history.result.code.isEmpty())
       out += "RE[" + history.result.code + "]";
-    for (int i = 1; i < history.positions.size(); ++i) {
+    for (int i = 1; i <= moveCount(); ++i) {
+      const auto move = history.positions.at(i).lastMove;
+      if (move.kind == Move::Resign)
+        break; // SGF records resignation in RE alone.
       out += color(i) == Stone::Black ? ";B" : ";W";
-      out += sgfPoint(history.positions.at(i).lastMove);
+      out += sgfPoint(move.point);
     }
     if (go && !history.result.code.isEmpty()) {
       auto points = [&](const QString &name, const QList<QPoint> &list) {

@@ -11,7 +11,14 @@ public:
 
   int boardSize() const { return size; }
   Overlines rule() const { return overlines; }
-  Stone winner() const { return line.isNull() ? Stone::Empty : at(line.p1()); }
+  bool resigned() const {
+    return !moves.empty() && moves.back().kind == Move::Resign;
+  }
+  Stone winner() const {
+    if (resigned())
+      return turn();
+    return line.isNull() ? Stone::Empty : at(line.p1());
+  }
   size_t moveCount() const { return moves.size(); }
 
   bool inside(QPoint p) const { return onBoard(p, size); }
@@ -20,8 +27,10 @@ public:
 
   Position position() const {
     Position result;
-    for (auto p : moves)
-      (at(p) == Stone::Black ? result.black : result.white).append(p);
+    for (auto move : moves)
+      if (move.kind == Move::Place)
+        (at(move.point) == Stone::Black ? result.black : result.white)
+            .append(move.point);
     if (!moves.empty())
       result.lastMove = moves.back();
     result.winningLine = line;
@@ -29,7 +38,7 @@ public:
   }
 
   bool finished() const {
-    if (!line.isNull() || moves.size() == cells.size())
+    if (winner() != Stone::Empty || moves.size() == cells.size())
       return true;
     if (overlines != Overlines::Forbidden)
       return false;
@@ -40,12 +49,22 @@ public:
     return true;
   }
 
-  bool play(QPoint p) {
-    if (!line.isNull() || !legal(p, turn()))
+  bool play(QPoint p) { return play(Move::place(p)); }
+
+  bool play(Move move) {
+    if (move.kind == Move::Resign) {
+      if (finished())
+        return false;
+      moves.push_back(move);
+      return true;
+    }
+    auto p = move.point;
+    if (move.kind != Move::Place || winner() != Stone::Empty ||
+        !legal(p, turn()))
       return false;
     auto color = turn();
     cells[index(p)] = color;
-    moves.push_back(p);
+    moves.push_back(move);
     for (auto direction : directions) {
       auto candidate = lineThrough(p, direction, color);
       int length = lineLength(candidate);
@@ -60,8 +79,9 @@ public:
   void undo() {
     if (moves.empty())
       return;
-    auto p = moves.back();
-    cells[index(p)] = Stone::Empty;
+    auto move = moves.back();
+    if (move.kind == Move::Place)
+      cells[index(move.point)] = Stone::Empty;
     moves.pop_back();
     line = {};
   }
@@ -83,7 +103,7 @@ private:
   int size;
   Overlines overlines;
   QLine line;
-  std::vector<QPoint> moves;
+  std::vector<Move> moves;
   std::vector<Stone> cells;
 
   int index(QPoint p) const { return p.y() * size + p.x(); }
