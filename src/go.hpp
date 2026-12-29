@@ -272,10 +272,6 @@ public:
   Stone turn() const { return turns.turn(); }
   bool scored() const { return phase == Phase::Finished && turns.passed(); }
   const ScoreMarks &scoreMarks() const { return record.marks; }
-  bool inProgress() const {
-    return phase != Phase::Finished && phase != Phase::Stopped &&
-           !turns.moves.empty();
-  }
   bool canUndo() const {
     return (phase == Phase::Ready || phase == Phase::Thinking ||
             phase == Phase::Finished) &&

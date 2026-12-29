@@ -85,7 +85,6 @@ public:
 
   const GameHistory &history() const { return record; }
   Stone turn() const { return game.turn(); }
-  bool inProgress() const { return game.moveCount() > 0 && !game.finished(); }
 
   bool canPlay() const { return game.turn() != computer && !game.finished(); }
 

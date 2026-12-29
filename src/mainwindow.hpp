@@ -108,9 +108,7 @@ class MainWindow : public QWidget {
   }
 
   bool hasUnsavedMoves() const {
-    const auto &game = currentHistory();
-    return game.result.code.isEmpty() && game.positions.size() > 1 &&
-           currentMoves() != savedMoves;
+    return currentHistory().inProgress() && currentMoves() != savedMoves;
   }
 
   bool saveGame() {

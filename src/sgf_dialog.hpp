@@ -13,6 +13,13 @@
 
 inline const QString sgfFilter = "Smart Game Format (*.sgf)";
 
+#ifdef Q_OS_UNIX
+inline bool isRegularFile(int fd) {
+  struct stat info{};
+  return fstat(fd, &info) == 0 && S_ISREG(info.st_mode);
+}
+#endif
+
 inline bool openSgf(QFile &file) {
 #ifdef Q_OS_UNIX
   // A FIFO can block on open, even before we can check the file type.
@@ -20,8 +27,7 @@ inline bool openSgf(QFile &file) {
                         O_RDONLY | O_NONBLOCK | O_CLOEXEC | O_NOCTTY);
   if (fd < 0)
     return false;
-  struct stat info{};
-  if (fstat(fd, &info) == 0 && S_ISREG(info.st_mode) &&
+  if (isRegularFile(fd) &&
       file.open(fd, QIODevice::ReadOnly, QFileDevice::AutoCloseHandle))
     return true;
   ::close(fd);

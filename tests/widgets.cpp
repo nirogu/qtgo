@@ -252,6 +252,17 @@ static void checkSgfFileFailures() {
   const auto path = directory.filePath("game.sgf");
   QFile missing(path);
   assert(!openSgf(missing) && !missing.isOpen());
+#ifdef Q_OS_UNIX
+  assert(!isRegularFile(-1));
+  // QFile must keep its original handle when it rejects a second open.
+  {
+    QFile existing(directory.filePath("existing.sgf"));
+    assert(existing.open(QIODevice::ReadWrite));
+    const int handle = existing.handle();
+    assert(!openSgf(existing));
+    assert(existing.isOpen() && existing.handle() == handle);
+  }
+#endif
   const QByteArray data = "(;GM[1]SZ[19])";
   struct ShortWrite : QSaveFile {
     using QSaveFile::QSaveFile;
@@ -1366,20 +1377,20 @@ static void checkLocalResignation() {
   game.status = [&](QString message) { status = message; };
   game.start({}, Stone::Empty);
   game.undo();
-  assert(!game.inProgress() && status == "Black to play");
+  const auto &history = game.history();
+  assert(!history.inProgress() && status == "Black to play");
   game.play({7, 7});
-  assert(game.inProgress());
+  assert(history.inProgress());
   game.resign();
   assert(game.canUndo() && !game.canPlay());
-  assert(!game.inProgress());
+  assert(!history.inProgress());
   game.resign();
   game.play({8, 7});
   assert(status == "Black wins by resignation");
-  const auto &history = game.history();
   assert(history.result.code == "B+R" && history.positions.size() == 3);
   assert(history.positions.last().lastMove == resignMove);
   game.undo();
-  assert(game.inProgress() && game.canPlay() && status == "White to play");
+  assert(history.inProgress() && game.canPlay() && status == "White to play");
   assert(history.result.code.isEmpty() && history.positions.size() == 2);
   game.play({8, 7});
   assert(status == "Black to play");
@@ -1422,10 +1433,10 @@ static void checkLocalDraw() {
   game.start(settings, Stone::Empty);
   for (auto move : drawMoves(settings.size))
     game.play(move);
-  assert(status == "Draw" && !game.inProgress() && !game.canPlay());
+  assert(status == "Draw" && !game.history().inProgress() && !game.canPlay());
   assert(game.history().result.code == "0");
   game.undo();
-  assert(status == "Black to play" && game.inProgress());
+  assert(status == "Black to play" && game.history().inProgress());
 }
 
 static void checkRestartDuringReply() {
@@ -1438,7 +1449,7 @@ static void checkRestartDuringReply() {
   assert(board.black.size() == 1);
   game.play({8, 7});
   game.resign();
-  assert(board.white.empty() && game.inProgress() && !game.canPlay());
+  assert(board.white.empty() && game.history().inProgress() && !game.canPlay());
   game.start({}, Stone::Empty);
   waitPastReplyDelay();
   assert(board.black.empty() && board.white.empty() && !game.canUndo());

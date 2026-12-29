@@ -98,6 +98,10 @@ struct GameHistory {
   GameResult result;
   ScoreMarks marks;
 
+  bool inProgress() const {
+    return result.code.isEmpty() && positions.size() > 1;
+  }
+
   GameReplay replayThrough(int move) const {
     Q_ASSERT(move >= 0 && move < positions.size());
     // Only the opening setup and moves belong to the new line of play.
