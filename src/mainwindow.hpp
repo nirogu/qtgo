@@ -11,6 +11,7 @@
 #include "shortcuts.hpp"
 #include <QCheckBox>
 #include <QCloseEvent>
+#include <QDesktopServices>
 #include <QDialog>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -21,6 +22,7 @@
 #include <QPushButton>
 #include <QStandardPaths>
 #include <QTimer>
+#include <QUrl>
 #include <QVBoxLayout>
 #include <functional>
 #include <memory>
@@ -488,6 +490,13 @@ class MainWindow : public QWidget {
       manual->showNormal();
       manual->raise();
       manual->activateWindow();
+    });
+    command(help, "&Report issue", {}, [this] {
+      const QUrl url("https://github.com/nirogu/qtgo/issues/new/choose");
+      if (!QDesktopServices::openUrl(url))
+        QMessageBox::warning(this, "Report issue",
+                             "Could not open the browser. Visit " +
+                                 url.toString());
     });
     help->addSeparator();
     command(help, "&About", {}, [this] {

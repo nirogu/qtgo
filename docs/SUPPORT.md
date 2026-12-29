@@ -83,7 +83,8 @@ reset on the next launch unless you move or resize the window first.
 ## Still need help?
 
 Search [existing issues](https://github.com/nirogu/qtgo/issues) first.
-If you find a bug or want to suggest a feature, [open an issue](https://github.com/nirogu/qtgo/issues/new/choose).
+To report a bug or suggest a feature, choose **Help → Report issue**
+or [open an issue](https://github.com/nirogu/qtgo/issues/new/choose).
 For bugs, choose **Help → About → Copy system info** and paste
 the details into the issue. This includes the QtGo, Qt and GNU Go versions,
 operating system, CPU architecture and display platform. If QtGo won't open,

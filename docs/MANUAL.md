@@ -178,6 +178,9 @@ the board to see its shortcut.
 
 ## Getting help
 
+Choose **Help → Report issue** to open GitHub in your browser and select
+an issue template.
+
 Choose **Help → About** to check the QtGo and Qt versions. Select **QtGo on GitHub**
 to open the project repository or right-click the link to copy its URL.
 For bug reports, choose **Copy system info** and paste the details

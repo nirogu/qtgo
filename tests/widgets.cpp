@@ -4,6 +4,7 @@
 #include "mainwindow.hpp"
 #include "sgf_dialog.hpp"
 #include <QApplication>
+#include <QDesktopServices>
 #include <QDir>
 #include <QFile>
 #include <QFileDialog>
@@ -11,6 +12,7 @@
 #include <QSaveFile>
 #include <QStandardPaths>
 #include <QTemporaryDir>
+#include <QTextBrowser>
 #include <QTimer>
 #include <algorithm>
 #include <cassert>
@@ -1652,9 +1654,19 @@ struct WindowTest {
     auto game = bar->actions().first()->menu();
     auto view = bar->actions().at(1)->menu();
     auto help = bar->actions().last()->menu();
-    assert(help->title() == "&Help" && help->actions().size() == 3);
+    assert(help->title() == "&Help" && help->actions().size() == 4);
     assert(help->actions().first() == menuCommand(window, Qt::Key_F1));
     assert(help->actions().first()->text() == "&User Manual");
+    auto report = help->actions().at(1);
+    assert(report->text() == "&Report issue");
+    QTextBrowser receiver;
+    QUrl opened;
+    QObject::connect(&receiver, &QTextBrowser::anchorClicked,
+                     [&](const QUrl &url) { opened = url; });
+    QDesktopServices::setUrlHandler("https", &receiver, "anchorClicked");
+    report->trigger();
+    QDesktopServices::unsetUrlHandler("https");
+    assert(opened == QUrl("https://github.com/nirogu/qtgo/issues/new/choose"));
     auto about = help->actions().last();
     assert(about->text() == "&About");
     bool shown = false;

@@ -6,6 +6,8 @@
 
 - Open **Help → User Manual** or press `F1` from the board to read the
   offline guide while playing. Choose a topic or press `Ctrl+F` to search.
+- Choose **Help → Report issue** to open QtGo’s GitHub issue templates
+  in your browser.
 
 ### Changed
 
