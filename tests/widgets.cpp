@@ -1,16 +1,22 @@
 #include "helpers.hpp"
 #include "mainwindow.hpp"
+#include "sgf_dialog.hpp"
 #include <QApplication>
 #include <QDir>
+#include <QFile>
+#include <QFileDialog>
+#include <QMessageBox>
+#include <QSaveFile>
 #include <QStandardPaths>
 #include <QTemporaryDir>
+#include <QTimer>
 #include <algorithm>
 #include <cassert>
 #include <utility>
 
 static void selectOption(QWidget &dialog, const QString &text) {
   for (auto box : dialog.findChildren<QComboBox *>()) {
-    if (box->findText(text) >= 0) {
+    if (!box->isHidden() && box->findText(text) >= 0) {
       box->setCurrentText(text);
       box->activated(box->currentIndex());
       return;
@@ -189,6 +195,64 @@ static void checkHistoryFollowsLatestMove() {
   assert(std::any_of(labels.begin(), labels.end(), [](const QLabel *label) {
     return label->text() == "Final score: White resigned";
   }));
+}
+
+static void checkSgfSaveLimit() {
+  QTemporaryDir directory;
+  assert(directory.isValid());
+  const auto path = directory.filePath("limit.sgf");
+  GameHistory game;
+  game.positions.resize(SavedGame::maxMoves + 1); // Includes the opening.
+  const GameRecord record(game, {});
+  const auto expected = record.sgf().toUtf8();
+  QTimer::singleShot(0, [&] {
+    auto dialog =
+        qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
+    assert(dialog);
+    // A reply while the picker is open must not change the saved snapshot.
+    game.positions.append(Position{});
+    dialog->setFocus();
+    dialog->selectFile(path);
+    static_cast<QDialog *>(dialog)->accept();
+  });
+  assert(saveSgf(nullptr, record));
+  QFile saved(path);
+  assert(saved.open(QIODevice::ReadOnly) && saved.readAll() == expected);
+
+  bool warned = false;
+  QTimer::singleShot(0, [&] {
+    auto box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+    assert(box && box->icon() == QMessageBox::Warning &&
+           box->text().contains("1000 moves"));
+    warned = true;
+    box->accept();
+  });
+  assert(!saveSgf(nullptr, record) && warned);
+}
+
+static void checkSgfWriteFailures() {
+  QTemporaryDir directory;
+  assert(directory.isValid());
+  const auto path = directory.filePath("game.sgf");
+  const QByteArray data = "(;GM[1]SZ[19])";
+  struct ShortWrite : QSaveFile {
+    using QSaveFile::QSaveFile;
+    qint64 writeData(const char *bytes, qint64 size) override {
+      return QSaveFile::writeData(bytes, size - 1);
+    }
+  };
+  {
+    ShortWrite partial(path);
+    assert(!writeSgf(partial, data));
+  }
+  assert(!QFile::exists(path));
+
+  // The temporary file is writable, but a directory blocks the final rename.
+  QSaveFile blocked(path);
+  QObject::connect(&blocked, &QSaveFile::aboutToClose,
+                   [&] { assert(QDir().mkdir(path)); });
+  assert(!writeSgf(blocked, data));
+  assert(QDir(path).exists());
 }
 
 static void checkRuleChanges() {
@@ -370,7 +434,8 @@ struct WindowTest {
     auto key = shortcut[0];
     QKeyEvent event(QEvent::KeyPress, key.key(), key.keyboardModifiers(), {},
                     repeat);
-    QApplication::sendEvent(&window, &event);
+    auto modal = QApplication::activeModalWidget();
+    QApplication::sendEvent(modal ? modal : &window, &event);
   }
 
   void boardKey(Qt::Key key) {
@@ -418,7 +483,7 @@ struct WindowTest {
   }
 
   void scoreGoGame() {
-    newGame({"Two players", "9"});
+    newGame({"Go", "Two players", "9"});
     waitForStatus("Black to play");
     boardKey(Qt::Key_Home);
     for (int i = 0; i < 4; ++i)
@@ -477,6 +542,9 @@ struct WindowTest {
       assert(list.item(0)->text() == "Start");
       assert(list.item(1)->text() == "1. Black H8");
       assert(list.item(2)->text() == "2. White J8");
+      for (auto action : dialog.findChildren<QPushButton *>())
+        assert(!action->text().contains("Export") &&
+               !action->text().contains("Save"));
       auto button = [&](const QString &name) -> QPushButton * {
         for (auto b : dialog.findChildren<QPushButton *>())
           if (b->text() == name)
@@ -514,50 +582,6 @@ struct WindowTest {
       assert(
           QApplication::clipboard()->text() ==
           "Gomoku · 15×15 · Standard\nTwo players\n1. Black H8\n2. White J8\n");
-
-      QTemporaryDir directory;
-      assert(directory.isValid());
-      const auto path = directory.filePath("review.sgf");
-      auto chooseFile = [&] {
-        auto save =
-            qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
-        assert(save && save->acceptMode() == QFileDialog::AcceptSave);
-        save->selectFile(path);
-        static_cast<QDialog *>(save)->accept();
-      };
-      bool warned = false;
-      QTimer::singleShot(0, &dialog, [&] {
-        chooseFile();
-        // Make the destination unavailable after the file picker accepts it.
-        assert(QDir().mkdir(path));
-        QTimer::singleShot(0, &dialog, [&] {
-          auto warning =
-              qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
-          assert(warning &&
-                 warning->text().contains("Could not save the game"));
-          warned = true;
-          warning->accept();
-        });
-      });
-      key(Qt::Key_S, Qt::ControlModifier);
-      assert(warned && list.currentRow() == 1);
-
-      // Retry at the same path without closing history.
-      assert(QDir().rmdir(path));
-      QTimer::singleShot(0, &dialog, chooseFile);
-      button("Export SGF…")->click();
-      QFile file(path);
-      assert(file.open(QIODevice::ReadOnly));
-      assert(file.readAll() ==
-             "(;FF[4]GM[4]CA[UTF-8]SZ[15]RU[Standard];B[hh];W[ih])\n");
-      assert(list.currentRow() == 1);
-      QTimer::singleShot(0, [] {
-        auto save =
-            qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
-        assert(save);
-        save->reject();
-      });
-      button("Export SGF…")->click();
     });
     assert(status->text() == "Black to play");
     press(QKeySequence::Undo);
@@ -585,6 +609,171 @@ struct WindowTest {
       assert(list.count() == 3 && list.currentRow() == 0);
     });
     assert(status->text() == "Black to play");
+  }
+
+  void gameFile(QKeySequence shortcut, const QString &path,
+                QMessageBox::StandardButton replace = QMessageBox::NoButton,
+                const QString &error = {}) {
+    auto owner = QApplication::activeModalWidget();
+    if (!owner)
+      owner = &window;
+    auto expectedFocus = owner == &window ? board : owner->focusWidget();
+    bool chosen = false, confirmed = false, warned = false;
+    QTimer dialogs;
+    QObject::connect(&dialogs, &QTimer::timeout, [&] {
+      auto modal = QApplication::activeModalWidget();
+      if (auto file = qobject_cast<QFileDialog *>(modal)) {
+        assert(!chosen);
+        chosen = true;
+        assert((file->acceptMode() == QFileDialog::AcceptSave) ==
+               (shortcut == QKeySequence::Save));
+        if (shortcut == QKeySequence::Save)
+          assert(file->windowTitle() == "Save game" &&
+                 file->defaultSuffix() == "sgf");
+        if (path.isEmpty())
+          return file->reject();
+        file->setFocus();
+        file->selectFile(path);
+        static_cast<QDialog *>(file)->accept();
+        // Simulate a destination becoming unavailable after selection.
+        if (shortcut == QKeySequence::Save && !error.isEmpty())
+          assert(QDir().mkdir(path));
+      } else if (auto box = qobject_cast<QMessageBox *>(modal)) {
+        if (box->icon() == QMessageBox::Question) {
+          assert(!confirmed && box->button(replace));
+          assert(box->defaultButton() == box->button(QMessageBox::No));
+          confirmed = true;
+          box->button(replace)->click();
+        } else {
+          assert(!warned && !error.isEmpty() && box->text().contains(error));
+          warned = true;
+          box->accept();
+        }
+      }
+    });
+    dialogs.start(5);
+    press(shortcut);
+    dialogs.stop();
+    owner->activateWindow();
+    QApplication::processEvents();
+    assert(chosen && confirmed == (replace != QMessageBox::NoButton) &&
+           warned == !error.isEmpty() && owner->focusWidget() == expectedFocus);
+  }
+
+  QString checkMatchingSave(const QString &path) {
+    const auto historyPath = path + ".history.sgf";
+    reviewGame([&](QDialog &dialog, QListWidget &list) {
+      // Saving from an earlier move includes the whole game and keeps focus.
+      list.setCurrentRow(0);
+      gameFile(QKeySequence::Save, historyPath);
+      assert(list.currentRow() == 0 && dialog.focusWidget() == &list);
+      const auto labels = dialog.findChildren<QLabel *>();
+      assert(std::any_of(labels.begin(), labels.end(), [](const QLabel *label) {
+        return label->text() == "Game saved";
+      }));
+    });
+    QFile a(path), b(historyPath);
+    assert(a.open(QIODevice::ReadOnly) && b.open(QIODevice::ReadOnly));
+    assert(a.readAll() == b.readAll());
+    return historyPath;
+  }
+
+  void checkGameFiles(QSettings &store) {
+    QTemporaryDir directory;
+    assert(directory.isValid());
+    const auto path = directory.filePath("saved.sgf");
+    const auto broken = directory.filePath("broken.sgf");
+    auto writeBroken = [&](const QByteArray &data) {
+      QFile file(broken);
+      assert(file.open(QIODevice::WriteOnly) &&
+             file.write(data) == data.size());
+    };
+    window.show();
+    QApplication::processEvents();
+    newGame({"Gomoku", "Two players", "19", "Freestyle"});
+    play();
+    gameFile(QKeySequence::Save, {});
+    gameFile(QKeySequence::Save, path);
+    const auto localHistorySave = checkMatchingSave(path);
+    boardKey(Qt::Key_Right);
+    play();
+    reviewGame([&](QDialog &, QListWidget &list) {
+      list.setCurrentRow(1);
+      gameFile(QKeySequence::Save, {});
+      assert(list.currentRow() == 1);
+      const auto retry = directory.filePath("retry.sgf");
+      gameFile(QKeySequence::Save, retry, QMessageBox::NoButton,
+               "Could not save");
+      assert(list.currentRow() == 1 && QDir().rmdir(retry));
+      gameFile(QKeySequence::Save, retry);
+      assert(list.currentRow() == 1 && QFile::exists(retry));
+    });
+    gameFile(QKeySequence::Open, {});
+    gameFile(QKeySequence::Open, path, QMessageBox::No);
+    assert(status->text() == "Black to play");
+    writeBroken("invalid");
+    gameFile(QKeySequence::Open, broken, QMessageBox::NoButton, "Invalid");
+    writeBroken("(;FF[4]GM[4]SZ[15]RU[Standard];B[ao];W[ao])");
+    gameFile(QKeySequence::Open, broken, QMessageBox::Yes, "Invalid Gomoku");
+    writeBroken("(;GM[4]RU[Renju])");
+    gameFile(QKeySequence::Open, broken, QMessageBox::NoButton,
+             "Unsupported Gomoku rules");
+    reviewGame([](QDialog &, QListWidget &list) { assert(list.count() == 3); });
+    writeBroken("(;GM[4]SZ[15];B[hh]C[note](;W[ig])(;W[ff]))");
+    gameFile(QKeySequence::Open, broken, QMessageBox::Yes, "side variations");
+    reviewGame([](QDialog &, QListWidget &list) {
+      assert(list.count() == 3 && list.item(2)->text() == "2. White J9");
+    });
+
+    newGame({"Standard", "15", "One player, Black"});
+    gameFile(QKeySequence::Open, localHistorySave);
+    assert(status->text() == "White to play");
+    assert(preferences::load(store).gomoku.size == 15);
+    reviewGame([](QDialog &, QListWidget &list) {
+      assert(list.count() == 2 && list.item(1)->text() == "1. Black K10");
+    });
+    play();
+    assert(status->text().contains("Occupied"));
+    press(QKeySequence::Undo);
+    assert(status->text() == "Black to play");
+    confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Yes);
+    const auto resigned = directory.filePath("resigned.sgf");
+    gameFile(QKeySequence::Save, resigned);
+    confirm(restart, QMessageBox::Yes);
+    gameFile(QKeySequence::Open, resigned);
+    play();
+    assert(status->text() == "Black resigned");
+
+    const auto goPath = directory.filePath("go.sgf");
+    writeBroken("(;FF[4]GM[1]SZ[9]RU[Japanese];B[ai];W[ai])");
+    {
+      ScopedPath missing("/nonexistent");
+      gameFile(QKeySequence::Open, broken, QMessageBox::NoButton,
+               "GNU Go is required");
+    }
+    if (QStandardPaths::findExecutable("gnugo").isEmpty())
+      return;
+    scoreGoGame();
+    const auto scored = board->grab().toImage();
+    gameFile(QKeySequence::Save, goPath);
+    const auto goHistorySave = checkMatchingSave(goPath);
+    gameFile(QKeySequence::Open, path, QMessageBox::Yes);
+    assert(window.windowTitle() == "QtGo — Gomoku");
+    gameFile(QKeySequence::Open, broken, QMessageBox::Yes, "could not restore");
+    assert(status->text() == "White to play");
+    gameFile(QKeySequence::Open, goHistorySave, QMessageBox::Yes);
+    assert(window.windowTitle() == "QtGo — Go");
+    assert(status->text() == "Black wins by 3.5 points");
+    assert(board->grab().toImage() == scored);
+    reviewGame([](QDialog &, QListWidget &list) {
+      assert(list.count() == 23 && list.item(1)->text() == "1. Black E9");
+      assert(list.item(22)->text() == "22. White Pass");
+    });
+    press(QKeySequence::Undo);
+    waitForStatus("White to play - Opponent passed");
+    gameFile(QKeySequence::Open, broken, QMessageBox::Yes, "could not restore");
+    press(Qt::Key_P);
+    waitForStatus("Black wins by 3.5 points");
   }
 
   void checkScoreMarks() {
@@ -944,6 +1133,20 @@ static void checkUndoAfterWin() {
   }
   game.play({4, 0});
   assert(!board.winningLine.isNull() && game.canUndo());
+  Settings settings;
+  settings.game = GameType::Gomoku;
+  settings.computer = Stone::Empty;
+  const auto saved =
+      SgfReader::read(GameRecord(game.history(), settings).sgf().toUtf8());
+  assert(saved.error.isEmpty());
+  assert(!game.restore({}, Stone::Empty, saved.replay.moves, true));
+  assert(!game.restore({}, Stone::Empty,
+                       saved.replay.moves + QList<QPoint>{{4, 1}}, false));
+  game.start({}, Stone::White);
+  assert(game.restore(saved.settings.gomoku, saved.settings.computer,
+                      saved.replay.moves, saved.replay.resigned()));
+  game.resume();
+  assert(!board.winningLine.isNull() && game.canUndo());
   const auto &history = game.history();
   assert(history.result.code == "B+" && history.positions.size() == 10);
   assert(history.positions.at(8).winningLine.isNull());
@@ -1011,10 +1214,13 @@ int main(int argc, char **argv) {
   QTemporaryDir directory;
   assert(directory.isValid());
   QSettings store(directory.filePath("qtgo.ini"), QSettings::IniFormat);
+  checkSgfSaveLimit();
+  checkSgfWriteFailures();
   checkFooterLayout(store);
   checkGomokuFallback(store);
   store.clear();
   WindowTest(store).checkGameSwitchAndUndo();
+  WindowTest(store).checkGameFiles(store);
   checkPreferencesAcrossWindows(directory.filePath("reopen.ini"));
   checkRestoreOnStart(store, false);
   {

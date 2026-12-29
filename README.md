@@ -84,10 +84,9 @@ they are chosen over these starting defaults.
 QtGo checks for GNU Go each time you open **New game**. If Go is
 disabled, install GNU Go and reopen the dialog.
 
-Click an intersection to play. The mouse and arrow keys
-both preview your stone on empty intersections and outline occupied
-ones. The game checks whether the move is legal when you play it.
-A dot marks the last move.
+Click an intersection to play. The cursor previews your stone on empty
+intersections and outlines occupied ones. The game checks whether the
+move is legal when you play it. A dot marks the last move.
 
 Use the **Coordinates** checkbox below the board to toggle labels in
 either game. Columns skip I and rows count up from the bottom. QtGo
@@ -107,7 +106,7 @@ resize the window first. **Cancel** discards the reset.
 **Restart** asks for confirmation even after a game ends. Choose **Yes**
 to clear the move history and start a fresh game with the same settings,
 including player colors and any handicap. Choose **No** (the default)
-or press `Esc` to keep the game.
+to keep the game.
 
 **Undo** takes back one move in local play or your last move and any
 computer reply. In either game, choose **Resign** on your turn to
@@ -115,21 +114,28 @@ concede. Once you confirm, you can’t undo the resignation.
 
 ![New game screen](docs/screenshots/new-game.jpg)
 
+### Save and load a game
+
+Choose **Save** on the main board to save the game in Smart Game
+Format (`.sgf`). Choose **Load** to reopen the file. If the board
+has moves or a result, QtGo asks before replacing the game. For SGF
+files created outside QtGo, it follows the first game’s main line
+and tells you about skipped information such as comments and side
+variations. Save to a new file to keep the original intact. See [SGF
+support](docs/SUPPORT.md#why-wont-my-game-load) for limitations.
+
 ### Review and share a game
 
-Open **History** (`Ctrl+H`) during play or after the game ends. Select a
-move to see the board just after it, or choose **First** to see the
+Open **History** during play or after the game ends. Select a move to
+see the board just after it, or choose **First** to see the
 starting position, including any handicap stones. Use **Previous** and
 **Next** to step through moves and **Last** to jump to the latest one.
 Close the dialog to return to the game.
 
-- **Copy moves** puts the settings, numbered moves, passes and any result
-  on the clipboard as plain text.
-- **Export SGF** saves a Smart Game Format (`.sgf`) file for a compatible
-  viewer.
-
-Undo removes moves from the record. Export before restarting, starting a
-new game or quitting if you want to keep a copy.
+**Copy moves** puts the settings, numbered moves, passes and any result
+on the clipboard as plain text. Copying or saving includes the full game,
+even when you select an earlier move. **Undo** removes moves from the
+record.
 
 ### Keyboard shortcuts
 
@@ -144,11 +150,12 @@ Hover over a button or checkbox to see its shortcut.
 | `S` | Toggle score marks after a Go game |
 | `Ctrl+R` | Open the resignation confirmation |
 | `Ctrl+Z` | Undo, or resume a scored Go game |
+| `Ctrl+S` on the board or in History | Save the full game as SGF |
+| `Ctrl+O` | Load an SGF game |
 | `Ctrl+H` | Open move history |
 | `Up` or `Down` in the move list | Review the previous or next move |
 | `Home` or `End` in the move list | Show the starting or latest position |
 | `Ctrl+C` in History | Copy moves |
-| `Ctrl+S` in History | Export SGF |
 | `Ctrl+N` | Open New game |
 | `Ctrl+Shift+N` | Restart with the same settings |
 | `C` | Toggle coordinates |
@@ -181,11 +188,11 @@ and show the result, rules and komi.
 
 Black and white squares show each player's territory. A red x marks a
 dead stone. The stones stay on the board so you can compare the score
-with the position. Press `S` or toggle **Score marks** to hide or show
-the marks. The control appears only when there are marks to display.
+with the position. Use **Score marks** to hide or show the marks.
+The control appears only when there are marks to display.
 
-Choose **Undo and resume** (`Ctrl+Z`) to continue playing. Passes count
-as moves for Undo.
+Choose **Undo and resume** to continue playing. Passes count as moves
+for **Undo**.
 
 ### Gomoku
 

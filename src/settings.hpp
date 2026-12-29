@@ -1,10 +1,22 @@
 #pragma once
 #include "game_types.hpp"
 #include <QString>
+#include <cmath>
 
 enum class GameType { Go, Gomoku };
 enum class Overlines { Freestyle, ExactFive, Forbidden };
 enum class Rules { Japanese, Chinese };
+
+inline bool validGoSize(int size) {
+  return size == 9 || size == 13 || size == 19;
+}
+inline bool validGomokuSize(int size) { return size == 15 || size == 19; }
+inline bool validHandicap(int stones) {
+  return stones == 0 || (stones >= 2 && stones <= 9);
+}
+inline bool validKomi(double komi) {
+  return komi >= -99 && komi <= 99 && std::round(komi * 10) == komi * 10;
+}
 
 struct RuleSettings {
   QString ko;

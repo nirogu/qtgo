@@ -2,6 +2,7 @@
 #include "gomoku_ai.hpp"
 #include <QTimer>
 #include <functional>
+#include <utility>
 
 class GomokuGame : public QObject {
   static constexpr int replyDelayMs = 280;
@@ -13,20 +14,7 @@ class GomokuGame : public QObject {
 
   void updateGame() {
     record.update(game.moveCount(), game.position());
-    positionChanged(record.positions.last());
-    if (game.finished()) {
-      const auto winner = game.winner();
-      if (winner == Stone::Empty)
-        record.result = {"Draw", "0"};
-      else
-        record.result = {playerName(winner) + " wins",
-                         winner == Stone::Black ? "B+" : "W+"};
-      status(record.result.text);
-    } else if (game.turn() == computer) {
-      reply.start(replyDelayMs);
-      status(playerName(computer) + " - Thinking…");
-    } else
-      status(playerName(game.turn()) + " to play");
+    resume();
   }
 
 public:
@@ -44,11 +32,49 @@ public:
   void stop() { reply.stop(); }
 
   void start(const GomokuSettings &settings, Stone opponent) {
+    restore(settings, opponent, {}, false);
+    resume();
+  }
+
+  // Validate the complete game before replacing the live board or its timer.
+  bool restore(const GomokuSettings &settings, Stone opponent,
+               const QList<QPoint> &moves, bool resignation) {
+    Gomoku restored(settings.size, settings.overlines);
+    GameHistory history;
+    for (auto move : moves) {
+      if (!restored.play(move))
+        return false;
+      history.positions.append(restored.position());
+    }
+    if (resignation && (restored.finished() || restored.turn() == opponent))
+      return false;
     stop();
     computer = opponent;
-    resigned = false;
-    game = Gomoku(settings.size, settings.overlines);
-    updateGame();
+    resigned = resignation;
+    game = std::move(restored);
+    record = std::move(history);
+    return true;
+  }
+
+  // Restore already recorded every position, including the last one.
+  void resume() {
+    positionChanged(record.positions.last());
+    if (resigned) {
+      record.result = GameResult::resignation(game.turn());
+      status(record.result.text);
+    } else if (game.finished()) {
+      const auto winner = game.winner();
+      if (winner == Stone::Empty)
+        record.result = {"Draw", "0"};
+      else
+        record.result = {playerName(winner) + " wins",
+                         winner == Stone::Black ? "B+" : "W+"};
+      status(record.result.text);
+    } else if (game.turn() == computer) {
+      reply.start(replyDelayMs);
+      status(playerName(computer) + " - Thinking…");
+    } else
+      status(playerName(game.turn()) + " to play");
   }
 
   void play(QPoint p) {

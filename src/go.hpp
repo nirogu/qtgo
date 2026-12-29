@@ -2,29 +2,7 @@
 #include "gtp.hpp"
 #include "settings.hpp"
 #include <QTimer>
-#include <cmath>
-
-inline GameResult goResult(double whiteLead) {
-  if (whiteLead == 0)
-    return {"Draw", "0"};
-  Stone winner = whiteLead > 0 ? Stone::White : Stone::Black;
-  double margin = std::abs(whiteLead);
-  return {playerName(winner) + " wins by " + QString::number(margin) +
-              (margin == 1 ? " point" : " points"),
-          (winner == Stone::Black ? "B+" : "W+") + QString::number(margin)};
-}
-
-inline GameResult parseGoScore(const QString &score) {
-  if (score == "0" || score == "0.0")
-    return {"Draw", "0"};
-  if (score.startsWith("B+") || score.startsWith("W+")) {
-    bool ok;
-    double margin = score.mid(2).toDouble(&ok);
-    if (ok && std::isfinite(margin) && margin > 0)
-      return goResult(score.front() == 'B' ? -margin : margin);
-  }
-  return {"GNU Go score - " + score, "?"};
-}
+#include <algorithm>
 
 struct MoveHistory {
   Stone first = Stone::Black;
@@ -46,7 +24,7 @@ class Go : public QObject {
   Gtp engine;
   QTimer startup;
   MoveHistory turns;
-  ScoreMarks marks;
+  GameReplay saved;
   GameHistory record;
   GameResult pendingScore;
 
@@ -86,6 +64,12 @@ private:
       if (settings.handicap) {
         if (!readPoints(stones, board.black))
           return;
+        // SGF setup points must match the engine's fixed handicap.
+        if (!saved.handicap.isEmpty() &&
+            (board.black.size() != saved.handicap.size() ||
+             !std::all_of(saved.handicap.cbegin(), saved.handicap.cend(),
+                          [&](QPoint p) { return board.black.contains(p); })))
+          return finish("Unsupported handicap placement");
         turns.first = Stone::White;
       }
       if (!turns.moves.empty())
@@ -111,8 +95,26 @@ private:
   }
 
   void advanceTurn() {
+    // Unlike Undo, loading must rebuild every history snapshot, including
+    // captures. Play both colors before allowing the computer to move.
+    if (!saved.moves.empty()) {
+      startup.start(startupTimeoutMs);
+      const auto move = saved.moves.takeFirst();
+      engine.send(playCommand(turn(), move),
+                  [this, move](QString) { recordMove(move); });
+      return;
+    }
     startup.stop();
+    if (saved.resigned())
+      return recordResignation();
     if (turns.finished()) {
+      // Use the original score once. Passing again after Undo must rescore.
+      if (!saved.result.code.isEmpty()) {
+        record.result = std::exchange(saved.result, {});
+        record.marks = std::exchange(saved.marks, {});
+        setState(record.result.text, Phase::Scored);
+        return;
+      }
       // GNU Go can assign territory on an empty board after two opening passes.
       if (!settings.handicap && turns.moves.size() == 2) {
         record.result = goResult(settings.komi());
@@ -139,7 +141,7 @@ private:
 
   void showScore(bool haveMarks) {
     if (!haveMarks)
-      marks = {};
+      record.marks = {};
     record.result = std::exchange(pendingScore, {});
     setState(record.result.text, Phase::Scored);
   }
@@ -157,7 +159,7 @@ private:
     engine.send(
         QString("final_status_list ") + lists[index].name,
         [this, index](QString list) {
-          if (!readPoints(list, marks.*lists[index].points, false))
+          if (!readPoints(list, record.marks.*lists[index].points, false))
             return showScore(false);
           requestScoreMarks(index + 1);
         },
@@ -232,7 +234,7 @@ private:
   bool setState(const QString &message, Phase next = Phase::Busy) {
     const auto session = engine.generation();
     if (next != Phase::Scored) {
-      marks = {};
+      record.marks = {};
       pendingScore = {};
     }
     phase = next;
@@ -260,7 +262,7 @@ public:
 
   const GameHistory &history() const { return record; }
   Stone turn() const { return turns.turn(); }
-  const ScoreMarks &scoreMarks() const { return marks; }
+  const ScoreMarks &scoreMarks() const { return record.marks; }
   bool inProgress() const {
     return phase != Phase::Scored && phase != Phase::Finished &&
            !turns.moves.empty();
@@ -307,11 +309,13 @@ public:
     engine.stop();
   }
 
-  void start(const GoSettings &options, Stone opponent) {
+  void start(const GoSettings &options, Stone opponent,
+             GameReplay replay = {}) {
     settings = options;
     computer = opponent;
     turns = {};
     record = {};
+    saved = std::move(replay);
     if (setState("Starting GNU Go…"))
       startEngine(false);
   }

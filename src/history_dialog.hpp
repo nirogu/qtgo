@@ -5,12 +5,9 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QDialog>
-#include <QFileDialog>
 #include <QLabel>
 #include <QListWidget>
-#include <QMessageBox>
 #include <QPushButton>
-#include <QSaveFile>
 #include <QVBoxLayout>
 
 class HistoryDialog : public QDialog {
@@ -20,7 +17,7 @@ class HistoryDialog : public QDialog {
   QListWidget moves;
   QLabel progress, result, notice;
   QPushButton first{"First"}, previous{"Previous"}, next{"Next"}, last{"Last"};
-  QPushButton copy{"Copy moves"}, save{"Export SGF…"}, closeButton{"Close"};
+  QPushButton copy{"Copy moves"}, closeButton{"Close"};
 
   void selectMove(int row) {
     if (row < 0)
@@ -36,25 +33,6 @@ class HistoryDialog : public QDialog {
   void copyMoves() {
     QApplication::clipboard()->setText(record.text());
     notice.setText("Moves copied");
-  }
-
-  void exportGame() {
-    QFileDialog dialog(this, "Export game record", {},
-                       "Smart Game Format (*.sgf)");
-    dialog.setAcceptMode(QFileDialog::AcceptSave);
-    dialog.setDefaultSuffix("sgf");
-    dialog.selectFile("game.sgf");
-    if (dialog.exec() != QDialog::Accepted)
-      return;
-    QSaveFile file(dialog.selectedFiles().first());
-    const auto data = record.sgf().toUtf8();
-    if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size() ||
-        !file.commit()) {
-      QMessageBox::warning(this, "Export game record",
-                           "Could not save the game.\n" + file.errorString());
-      return;
-    }
-    notice.setText("Game exported");
   }
 
 public:
@@ -101,7 +79,7 @@ public:
     layout->addLayout(navigation);
     auto actions = new QHBoxLayout;
     actions->addWidget(&notice, 1);
-    for (auto button : {&copy, &save, &closeButton})
+    for (auto button : {&copy, &closeButton})
       actions->addWidget(button);
     layout->addLayout(actions);
     connect(&moves, &QListWidget::currentRowChanged, this,
@@ -115,13 +93,13 @@ public:
     connect(&last, &QPushButton::clicked, this,
             [this] { moves.setCurrentRow(moves.count() - 1); });
     connect(&copy, &QPushButton::clicked, this, &HistoryDialog::copyMoves);
-    connect(&save, &QPushButton::clicked, this, &HistoryDialog::exportGame);
     connect(&closeButton, &QPushButton::clicked, this, &QDialog::accept);
     bindShortcut(copy, QKeySequence::Copy, "Copy the full game and settings");
-    bindShortcut(save, QKeySequence::Save, "Save the full game as SGF");
     refresh();
     moves.setFocus();
   }
+
+  void gameSaved() { notice.setText("Game saved"); }
 
   // A pending computer reply can arrive while the dialog is open.
   void refresh() {

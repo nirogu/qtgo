@@ -1,10 +1,11 @@
+#include "game_record.hpp"
 #include "go.hpp"
 #include "helpers.hpp"
+#include "saved_game.hpp"
 #include <QCoreApplication>
 #include <QEventLoop>
 #include <QFile>
 #include <QTemporaryDir>
-#include <QTimer>
 #include <cassert>
 #include <utility>
 
@@ -474,6 +475,15 @@ static void checkCaptureAndKo() {
   play("B7");
   assert(!board.white.contains(gtp::point(9, "B8")) &&
          board.lastMove == gtp::point(9, "B7"));
+  Settings settings;
+  settings.go.size = 9;
+  settings.computer = Stone::Empty;
+  const auto saved =
+      SgfReader::read(GameRecord(go.history(), settings).sgf().toUtf8());
+  assert(saved.error.isEmpty());
+  go.start(saved.settings.go, saved.settings.computer, saved.replay);
+  waitForReply(loop);
+  // The capture and ko restriction must survive a save and load.
   play("B8");
   assert(status.contains("Illegal") && board.lastMove == gtp::point(9, "B7"));
   const auto &snapshots = go.history().positions;
@@ -485,6 +495,64 @@ static void checkCaptureAndKo() {
   assert(board.black == before.black && board.white == before.white);
   assert(board.lastMove == before.lastMove);
   assert(snapshots.size() == 9 && snapshots.last().white == before.white);
+}
+
+static void checkRestoredHandicap() {
+  QEventLoop loop;
+  Go go;
+  go.positionChanged = [](Position) {};
+  go.status = quitWhenReady(loop);
+  const GoSettings options{.size = 9, .level = 0, .handicap = 2};
+  GameReplay replay;
+  replay.moves = {{4, 4}, {0, 0}, noPoint};
+  replay.handicap = {{6, 2}, {2, 6}};
+  go.start(options, Stone::White, replay);
+  waitForReply(loop);
+  const auto &history = go.history();
+  assert(history.positions.size() == 4 &&
+         history.positions.first().black.size() == 2);
+  assert(history.positions.at(1).white == QList<QPoint>({{4, 4}}));
+  assert(history.positions.at(2).black.contains({0, 0}));
+  assert(go.turn() == Stone::Black && go.canUndo());
+  go.undo();
+  waitForReply(loop);
+  assert(history.positions.size() == 2 && !go.canUndo());
+
+  go.status = [&](QString, Go::Phase phase) {
+    assert(phase != Go::Phase::Thinking);
+    if (phase == Go::Phase::Finished)
+      loop.quit();
+  };
+  replay.result = GameResult::resignation(Stone::Black);
+  go.start(options, Stone::Black, replay);
+  waitForReply(loop);
+  assert(history.result.text == "Black resigned" && !go.canUndo());
+  replay.handicap = {{1, 1}, {2, 2}};
+  go.start(options, Stone::Empty, replay);
+  waitForReply(loop);
+  assert(history.result.code.isEmpty() && history.positions.size() == 1);
+}
+
+static void checkRestoredScore() {
+  const auto saved =
+      SgfReader::read("(;FF[4]GM[1]SZ[9]KM[6.5]RE[B+2.5];B[];W[]TB[aa]TW[bb])");
+  assert(saved.error.isEmpty() && saved.skipped.isEmpty());
+  QEventLoop loop;
+  Go go;
+  go.positionChanged = [](Position) {};
+  go.status = [&](QString, Go::Phase phase) {
+    if (phase != Go::Phase::Busy)
+      loop.quit();
+  };
+  go.start(saved.settings.go, saved.settings.computer, saved.replay);
+  waitForReply(loop);
+  assert(go.history().result.code == "B+2.5" && !go.scoreMarks().empty());
+  go.undo();
+  waitForReply(loop);
+  assert(go.history().result.code.isEmpty() && go.scoreMarks().empty());
+  go.pass();
+  waitForReply(loop);
+  assert(go.history().result.code == "W+6.5" && go.scoreMarks().empty());
 }
 
 static void checkResponseTimeout() {
@@ -620,6 +688,8 @@ int main(int argc, char **argv) {
   checkOpeningScores();
   checkGoLifecycle();
   checkCaptureAndKo();
+  checkRestoredHandicap();
+  checkRestoredScore();
   checkOpenings();
   checkUndo(Stone::Empty);
   checkUndo(Stone::White);

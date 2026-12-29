@@ -86,7 +86,7 @@ schedules computer replies with a Qt timer. The
 five-point lines for attack and defense. When changing overline rules,
 check both move legality and how the opponent evaluates longer lines.
 
-## Move history and export
+## Move history and review
 
 Each controller keeps a [`GameHistory`](../src/game_types.hpp) for the
 current game. Index zero is the starting board. At each published move
@@ -103,6 +103,39 @@ the player selected an earlier one. [`GameRecord`](../src/game_record.hpp)
 formats the full history as plain text or [SGF FF[4]](https://www.red-bean.com/sgf/properties.html).
 Go handicap stones are setup points. Passes use empty move values as
 specified by the [SGF Go rules](https://www.red-bean.com/sgf/go.html).
+
+## Saving and loading
+
+The `Ctrl+S` shortcut in History activates the main window’s **Save**
+button. [`saveSgf`](../src/sgf_dialog.hpp) captures the full `GameRecord`
+before opening the file dialog and writes it with `QSaveFile`. Standard
+SGF properties hold the game type, size,
+rules or Gomoku variant, komi, handicap, moves, result and territory.
+QtGo adds the following private properties.
+
+| Property | Meaning |
+| --- | --- |
+| `QC` | Computer color (`black`, `white` or `none`) in either game |
+| `QK` | Go ko rule (`simple`, `positional`, `situational` or `disabled`) |
+| `QL` | GNU Go level from 0 to 10 |
+| `QN` | GNU Go never resigns (`1` on, `0` off) |
+| `QD` | Dead stones on the final node, alongside `TB` and `TW` territory |
+| `QS` | GNU Go score text when the result code is `?` |
+
+[`SgfReader`](../src/saved_game.hpp) follows the first branch of the
+first game. It reports skipped information and rejects unsupported setups.
+Only `QC` selects the computer player. Without it, both players are human.
+Player names and comments never change the game settings. Loading leaves
+startup preferences alone.
+
+Each controller then checks legality and rebuilds the history. Gomoku
+replays into a temporary board before replacing its state. For Go the
+window starts a separate controller and lets the player cancel while
+GNU Go checks the moves. Each move refreshes the stones to reconstruct
+captures. Only after a successful replay does the window switch controllers.
+A pending computer turn starts after replay unless the game has ended.
+After two passes, Go restores the saved score and marks when available.
+Undo clears them so the next pair of passes scores the new position.
 
 ## Tests
 

@@ -3,6 +3,7 @@
 #include <QList>
 #include <QPoint>
 #include <QString>
+#include <cmath>
 
 enum class Stone { Empty, Black, White };
 
@@ -39,11 +40,50 @@ struct GameResult {
   }
 };
 
+inline GameResult goResult(double whiteLead) {
+  if (whiteLead == 0)
+    return {"Draw", "0"};
+  Stone winner = whiteLead > 0 ? Stone::White : Stone::Black;
+  double margin = std::abs(whiteLead);
+  return {playerName(winner) + " wins by " + QString::number(margin) +
+              (margin == 1 ? " point" : " points"),
+          (winner == Stone::Black ? "B+" : "W+") + QString::number(margin)};
+}
+
+inline GameResult parseGoScore(const QString &score) {
+  if (score == "0" || score == "0.0")
+    return {"Draw", "0"};
+  if (score.startsWith("B+") || score.startsWith("W+")) {
+    bool ok;
+    double margin = score.mid(2).toDouble(&ok);
+    if (ok && std::isfinite(margin) && margin > 0)
+      return goResult(score.front() == 'B' ? -margin : margin);
+  }
+  return {"GNU Go score - " + score, "?"};
+}
+
+struct ScoreMarks {
+  QList<QPoint> blackTerritory, whiteTerritory, dead;
+
+  bool empty() const {
+    return blackTerritory.empty() && whiteTerritory.empty() && dead.empty();
+  }
+};
+
+struct GameReplay {
+  QList<QPoint> moves, handicap;
+  GameResult result;
+  ScoreMarks marks;
+
+  bool resigned() const { return result.code.endsWith("+R"); }
+};
+
 struct GameHistory {
   // Index zero holds the opening setup. Each later position includes the
   // move that produced it, with noPoint for a pass.
   QList<Position> positions{Position{}};
   GameResult result;
+  ScoreMarks marks;
 
   void update(qsizetype moveCount, const Position &position) {
     // Undo and engine replay replace the tail at the restored move number.
@@ -51,13 +91,6 @@ struct GameHistory {
     positions.resize(moveCount);
     positions.append(position);
     result = {};
-  }
-};
-
-struct ScoreMarks {
-  QList<QPoint> blackTerritory, whiteTerritory, dead;
-
-  bool empty() const {
-    return blackTerritory.empty() && whiteTerritory.empty() && dead.empty();
+    marks = {};
   }
 };

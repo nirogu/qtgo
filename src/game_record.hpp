@@ -1,12 +1,12 @@
 #pragma once
 #include "gtp.hpp"
-#include "settings.hpp"
+#include "preferences.hpp"
 
 class GameRecord {
   const GameHistory &history;
   bool go;
   Stone computer;
-  QString rules, details;
+  QString rules, details, properties;
   double komi = 0;
 
   Stone color(int number) const {
@@ -29,10 +29,15 @@ public:
       : history(moves), go(settings.game == GameType::Go),
         computer(settings.computer),
         size(go ? settings.go.size : settings.gomoku.size) {
+    properties = "QC[" + preferences::computers.value(computer) + "]";
     if (go) {
       auto &options = settings.go;
       rules = options.rules == Rules::Japanese ? "Japanese" : "Chinese";
       komi = options.komi();
+      properties += QString("QK[%1]QL[%2]QN[%3]")
+                        .arg(preferences::koNames.value(options.ko()))
+                        .arg(options.level)
+                        .arg(options.neverResign ? 1 : 0);
       details = options.ko();
       if (computer != Stone::Empty)
         details +=
@@ -52,6 +57,8 @@ public:
       }
     }
   }
+
+  qsizetype moveCount() const { return history.positions.size() - 1; }
 
   QString title() const {
     return QString("%1 · %2×%2 · %3")
@@ -97,11 +104,12 @@ public:
                       .arg(go ? 1 : 4)
                       .arg(size)
                       .arg(rules);
+    out += properties;
     if (computer != Stone::Empty)
       out += QString("%1[%2]").arg(computer == Stone::Black ? "PB" : "PW",
                                    go ? "GNU Go" : "QtGo");
     if (go) {
-      out += QString("KM[%1]GC[GNU Go %2]").arg(komi).arg(details);
+      out += QString("KM[%1]").arg(komi);
       const auto &stones = history.positions.first().black;
       if (!stones.empty()) {
         out += QString("HA[%1]PL[W]AB").arg(stones.size());
@@ -114,6 +122,22 @@ public:
     for (int i = 1; i < history.positions.size(); ++i) {
       out += color(i) == Stone::Black ? ";B" : ";W";
       out += sgfPoint(history.positions.at(i).lastMove);
+    }
+    if (go && !history.result.code.isEmpty()) {
+      auto points = [&](const QString &name, const QList<QPoint> &list) {
+        if (!list.empty()) {
+          out += name;
+          for (auto p : list)
+            out += sgfPoint(p);
+        }
+      };
+      points("TB", history.marks.blackTerritory);
+      points("TW", history.marks.whiteTerritory);
+      points("QD", history.marks.dead);
+      if (history.result.code == "?") {
+        auto text = history.result.text;
+        out += "QS[" + text.replace("\\", "\\\\").replace("]", "\\]") + "]";
+      }
     }
     return out + ")\n";
   }

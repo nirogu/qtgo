@@ -75,9 +75,17 @@ Open **History** (`Ctrl+H`) and select any move, including a pass.
 Close the dialog to return to the game. Play always continues from the
 latest position when the game is still in progress.
 
-Use **Export SGF** before restarting, starting another game or quitting.
-QtGo keeps only the current game in memory. To review an exported file,
-use an SGF viewer that supports the game you played.
+## How do I continue a game later?
+
+On the main board, choose **Save** (`Ctrl+S`) before you quit. Use
+**Load** (`Ctrl+O`) to open the `.sgf` file. If you saved while the
+computer was thinking, it takes its turn when you load the game.
+You can also reopen a finished game to review it.
+
+In **History**, `Ctrl+S` saves the same full game, even when you are
+reviewing an earlier move. QtGo stores computer settings and dead stone
+marks in extra SGF properties. Other viewers may remove them when
+saving edits, so keep the original file if you want to resume in QtGo.
 
 ## How do I describe a move in a bug report?
 

@@ -2,7 +2,6 @@
 #include "settings.hpp"
 #include <QMap>
 #include <QSettings>
-#include <cmath>
 
 namespace preferences {
 
@@ -36,26 +35,26 @@ inline Settings load(const QSettings &store) {
 
   auto &go = settings.go;
   const int size = store.value("Go/size").toString().toInt();
-  if (size == 9 || size == 13 || size == 19)
+  if (validGoSize(size))
     go.size = size;
   bool valid;
   const int level = store.value("Go/level").toString().toInt(&valid);
   if (valid && level >= 0 && level <= 10)
     go.level = level;
   const int handicap = store.value("Go/handicap").toString().toInt();
-  if (handicap >= 2 && handicap <= 9)
+  if (validHandicap(handicap))
     go.handicap = handicap;
   go.neverResign = readBool(store, "Go/neverResign");
   go.rules = rules.key(store.value("Go/rules").toString(), go.rules);
   // Apply just the last setup, after selecting its rules and handicap.
   go.ko() = koNames.key(store.value("Go/ko").toString(), go.ko());
   const double komi = store.value("Go/komi").toString().toDouble(&valid);
-  if (valid && komi >= -99 && komi <= 99 && std::round(komi * 10) == komi * 10)
+  if (valid && validKomi(komi))
     go.komi() = komi;
 
   auto &gomoku = settings.gomoku;
   const int gomokuSize = store.value("Gomoku/size").toString().toInt();
-  if (gomokuSize == 15 || gomokuSize == 19)
+  if (validGomokuSize(gomokuSize))
     gomoku.size = gomokuSize;
   gomoku.overlines = variants.key(store.value("Gomoku/overlines").toString(),
                                   gomoku.overlines);

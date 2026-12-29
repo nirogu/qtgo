@@ -16,6 +16,28 @@ to check that it is on your `PATH`.
 Reopen **New game** after installing GNU Go. If you changed `PATH`,
 restart QtGo from the updated environment. Gomoku works without GNU Go.
 
+## Why won't my game load?
+
+Use **Load** on the main board to open a saved SGF file.
+For Go, [check that GNU Go is available](#why-is-go-disabled).
+
+QtGo reads SGF FF[4] games with supported rules and board sizes.
+
+- Go supports 9×9, 13×13 and 19×19, Japanese or Chinese rules and
+  GNU Go’s fixed handicap placements.
+- Gomoku supports 15×15 and 19×19 with Standard, Freestyle or Forbidden
+  overlines rules.
+
+QtGo follows the first branch of the first game. It reports skipped
+details such as other games, variations, annotations and player names.
+Save under a new name to preserve those details in the original file.
+If QtGo can’t replay the moves or reproduce the setup, it explains the
+problem and keeps the current game open.
+
+QtGo saves and loads games with up to 1,000 moves, including passes.
+When loading, it also limits files to 1 MiB and 128 levels of variation
+nesting.
+
 ## How do I reset all preferences?
 
 Open **New game** (`Ctrl+N`) and choose **Restore defaults**. Review

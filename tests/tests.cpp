@@ -3,6 +3,7 @@
 #include "gomoku_ai.hpp"
 #include "helpers.hpp"
 #include "preferences.hpp"
+#include "saved_game.hpp"
 #include <QTemporaryDir>
 #include <cassert>
 
@@ -25,6 +26,135 @@ static void checkSettings() {
   settings.handicap = 0;
   assert(settings.ko() == "--situational-superko");
   assert(settings.komi() == 5.5);
+}
+
+static void checkSavedGames() {
+  Settings settings;
+  settings.computer = Stone::Black;
+  settings.go = {.size = 13,
+                 .level = 0,
+                 .handicap = 3,
+                 .neverResign = true,
+                 .rules = Rules::Chinese};
+  settings.go.ko() = "--situational-superko";
+  settings.go.komi() = -1.5;
+  GameHistory game;
+  game.positions.first().black = {{9, 3}, {3, 9}, {9, 9}};
+  Position board;
+  board.lastMove = {12, 0};
+  game.update(1, board);
+  game.update(2, {});
+  game.result = GameResult::resignation(Stone::White);
+  auto read = [&] {
+    auto saved = SgfReader::read(GameRecord(game, settings).sgf().toUtf8());
+    assert(saved.error.isEmpty() && saved.skipped.isEmpty());
+    return saved;
+  };
+  auto saved = read();
+  assert(saved.replay.resigned() && saved.settings.game == GameType::Go);
+  assert(saved.settings.computer == Stone::Black);
+  auto &go = saved.settings.go;
+  assert(go.size == 13 && go.level == 0 && go.handicap == 3 && go.neverResign);
+  assert(go.rules == Rules::Chinese && go.ko() == settings.go.ko() &&
+         go.komi() == -1.5);
+  assert(saved.replay.moves == QList<QPoint>({{12, 0}, noPoint}));
+  assert(saved.replay.handicap == game.positions.first().black);
+
+  game.update(3, {});
+  game.result = parseGoScore("B+11.5");
+  game.marks = {{{1, 2}, {2, 3}}, {{3, 4}}, {{4, 5}}};
+  settings.computer = Stone::Empty;
+  auto scored = read();
+  assert(scored.settings.computer == Stone::Empty &&
+         scored.settings.go.neverResign);
+  assert(scored.replay.result.text == game.result.text);
+  assert(scored.replay.marks.blackTerritory == game.marks.blackTerritory &&
+         scored.replay.marks.whiteTerritory == game.marks.whiteTerritory &&
+         scored.replay.marks.dead == game.marks.dead);
+  game.result = parseGoScore("odd ] score \\");
+  assert(read().replay.result.text == game.result.text);
+
+  settings.game = GameType::Gomoku;
+  game = {};
+  game.update(1, board);
+  for (auto rule :
+       {Overlines::Forbidden, Overlines::Freestyle, Overlines::ExactFive}) {
+    for (auto computer : {Stone::Black, Stone::White, Stone::Empty}) {
+      settings.computer = computer;
+      settings.gomoku = {19, rule};
+      auto local = read();
+      assert(local.settings.game == GameType::Gomoku &&
+             local.settings.computer == computer &&
+             local.settings.gomoku.size == 19 &&
+             local.settings.gomoku.overlines == rule);
+      assert(local.replay.moves == QList<QPoint>{board.lastMove});
+    }
+  }
+}
+
+static void checkSgfImport() {
+  auto plain = SgfReader::read("(;SZ[9]PW[GNU Go];B[tt])");
+  assert(plain.error.isEmpty() && plain.skipped.contains("player names"));
+  assert(plain.settings.computer == Stone::Empty &&
+         plain.replay.moves == QList<QPoint>{noPoint});
+
+  auto annotated = SgfReader::read(R"( ( ; FF[4] GM[1] SZ[9] PB[Alice]
+      ; B[da]C[ A \] (;W[ee\]) ] TR[aa][bb]
+      (;W[ba]XX[unknown](;B[aa])(;B[bb]))
+      (;W[zz]) )
+      (;GM[2]) )");
+  assert(annotated.error.isEmpty() && annotated.skipped.size() == 4);
+  assert(annotated.replay.moves == QList<QPoint>({{3, 0}, {1, 0}, {0, 0}}));
+  auto optional =
+      SgfReader::read("(;GM[1]QC[?]QL[20]QN[yes]RE[W+T]GC[notes];B[aa])");
+  assert(optional.error.isEmpty() && optional.skipped.size() == 5);
+  assert(optional.settings.go.level == 5 && !optional.settings.go.neverResign);
+
+  for (const auto bad : {"",
+                         "bad data",
+                         "()",
+                         "(;B[aa]",
+                         "(;B[aa])junk",
+                         "(;C[unclosed)",
+                         "(;C[end\\",
+                         "(;SZ[9]SZ[13])",
+                         "(;SZ[9][13])",
+                         "(;FF[5])",
+                         "(;GM[2])",
+                         "(;SZ[15])",
+                         "(;SZ[9:13])",
+                         "(;RU[AGA])",
+                         "(;GM[4]SZ[13])",
+                         "(;GM[4]RU[Renju])",
+                         "(;GM[4];B[])",
+                         "(;KM[0.25])",
+                         "(;KM[bad])",
+                         "(;QK[other])",
+                         "(;HA[2]AB[aa])",
+                         "(;HA[2]AB[aa][aa])",
+                         "(;AW[aa])",
+                         "(;PL[W])",
+                         "(;B[aa]W[bb])",
+                         "(;SZ[9];B[ja])",
+                         "(;B[aa];B[bb])",
+                         "(;B[];W[];B[aa])",
+                         "(;RE[B+R];B[];W[])",
+                         "(;RE[B+R])",
+                         "(;B[aa](;W[bb])(;W[cc])"})
+    assert(!SgfReader::read(bad).error.isEmpty());
+  const QByteArray tooLarge(SavedGame::maxBytes + 1, ' ');
+  assert(!SgfReader::read(tooLarge).error.isEmpty());
+
+  // With ko disabled, repeat a corner capture up to the move limit.
+  QByteArray game = "(;QK[disabled];B[bb];W[ab];B[ca];W[ba]";
+  game += QByteArray(";B[aa];W[ba]").repeated(498);
+  const auto atLimit = SgfReader::read(game + ")");
+  assert(atLimit.error.isEmpty() && atLimit.replay.moves.size() == 1000);
+  assert(SgfReader::read(game + ";B[])").error.contains("1000 moves"));
+
+  const auto partial = SgfReader::read("(;SZ[9]RE[Void];B[];W[]TB[zz])");
+  assert(partial.error.isEmpty() && partial.skipped.size() == 2);
+  assert(partial.replay.result.code.isEmpty() && partial.replay.marks.empty());
 }
 
 static void checkSavedPreferences() {
@@ -192,26 +322,25 @@ static void checkGameRecords() {
          "Komi -1.5 · GNU Go --positional-superko --level 5 --never-resign\n"
          "Black handicap (2) G7 C3\n1. White J9\n2. Black Pass\n3. White Pass\n"
          "Black wins by 12.5 points\n");
-  assert(record.sgf() ==
-         "(;FF[4]GM[1]CA[UTF-8]SZ[9]RU[Chinese]PW[GNU Go]KM[-1.5]"
-         "GC[GNU Go --positional-superko --level 5 --never-resign]"
-         "HA[2]PL[W]AB[gc][cg]RE[B+12.5];W[ia];B[];W[])\n");
+  assert(record.sgf() == "(;FF[4]GM[1]CA[UTF-8]SZ[9]RU[Chinese]QC[white]"
+                         "QK[positional]QL[5]QN[1]PW[GNU Go]KM[-1.5]"
+                         "HA[2]PL[W]AB[gc][cg]RE[B+12.5];W[ia];B[];W[])\n");
 
   game = {};
   settings.go.handicap = 0;
   settings.computer = Stone::Empty;
   const GameRecord empty(game, settings);
-  assert(empty.sgf() == "(;FF[4]GM[1]CA[UTF-8]SZ[9]RU[Chinese]KM[7.5]"
-                        "GC[GNU Go --positional-superko])\n");
+  assert(empty.sgf() == "(;FF[4]GM[1]CA[UTF-8]SZ[9]RU[Chinese]QC[none]"
+                        "QK[positional]QL[5]QN[1]KM[7.5])\n");
   assert(!empty.text().contains("handicap"));
   game.result = GameResult::resignation(Stone::Black);
   assert(empty.sgf().endsWith("RE[W+R])\n"));
   settings.game = GameType::Gomoku;
   settings.gomoku = {19, Overlines::Forbidden};
   settings.computer = Stone::Black;
-  assert(
-      GameRecord(game, settings).sgf() ==
-      "(;FF[4]GM[4]CA[UTF-8]SZ[19]RU[Forbidden overlines]PB[QtGo]RE[W+R])\n");
+  assert(GameRecord(game, settings).sgf() ==
+         "(;FF[4]GM[4]CA[UTF-8]SZ[19]RU[Forbidden "
+         "overlines]QC[black]PB[QtGo]RE[W+R])\n");
   settings.gomoku.overlines = Overlines::Freestyle;
   assert(GameRecord(game, settings).text().contains("Freestyle"));
 }
@@ -397,6 +526,8 @@ int main() {
   checkForbiddenDraw();
   checkCrossingLines();
   checkSettings();
+  checkSavedGames();
+  checkSgfImport();
   checkSavedPreferences();
   checkGoPreferenceBounds();
   checkInvalidPreferences();

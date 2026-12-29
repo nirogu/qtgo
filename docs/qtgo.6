@@ -99,6 +99,29 @@ A move that makes a longer line is illegal.
 .PP
 If the next player has no legal move, the game is a draw.
 Gomoku includes a computer opponent and works without GNU Go.
+.SS Saving and loading
+On the main board, choose
+.B Save
+to write the settings, moves and any result to a Smart Game Format
+.RI ( .sgf )
+file.
+Save before quitting or starting another game.
+.PP
+Choose
+.B Load
+to reopen a saved game.
+If the current game has moves or a result, QtGo asks before replacing it.
+Choose No or press Esc to keep the current game.
+Loading leaves startup preferences unchanged.
+If the computer was thinking when you saved, it takes its turn after loading.
+Go games require GNU Go.
+.PP
+QtGo reads its own SGF exports.
+It follows the first branch of the first game and reports skipped information
+such as comments and side variations.
+Save to a new file to preserve the original.
+If the rules, board size, setup or moves are unsupported,
+QtGo keeps the current game open.
 .SS Move history
 Choose
 .B History
@@ -110,12 +133,9 @@ Close the dialog to return to the game.
 .PP
 .B Copy moves
 copies the settings, numbered moves, passes and any result as plain text.
-.B Export SGF
-saves a Smart Game Format file for a compatible viewer.
+Press Ctrl+S to save the full game as SGF and keep your place in the list.
 Both actions include the whole game regardless of the selected move.
 Undo removes moves from the record.
-Export before restarting, replacing the game or quitting.
-QtGo cannot reopen exported records.
 .SH KEYBOARD CONTROLS
 .TP
 .B Arrow keys
@@ -161,7 +181,10 @@ In the move list, show the starting or latest position.
 In move history, copy the game to the clipboard.
 .TP
 .B Ctrl+S
-In move history, export the game as SGF.
+Save the full game as SGF from the main board or move history.
+.TP
+.B Ctrl+O
+Load a saved SGF game.
 .TP
 .B Ctrl+N
 Open the new game dialog.
@@ -179,7 +202,7 @@ Cancel a dialog.
 .B PATH
 QtGo searches for
 .B gnugo
-at startup and whenever you open the new game dialog.
+at startup, when you open the new game dialog and when you load a Go game.
 After installing GNU Go, reopen the dialog to enable Go.
 .SH FILES
 .TP

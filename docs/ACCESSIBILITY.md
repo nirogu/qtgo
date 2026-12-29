@@ -19,11 +19,15 @@ gets in your way, [report it or ask for help](#reporting-accessibility-issues).
    to toggle **Score marks** when available. Squares mark territory and
    crosses mark dead stones. Press `Ctrl+Z` to undo and resume play
    with focus on the board.
-5. Press `Ctrl+H` to review either game. Focus starts on the latest
+5. From the board, press `Ctrl+S` to save an `.sgf` file or `Ctrl+O` to
+   open one. If QtGo asks to replace the current game, **No** is the
+   default. Choose **Yes** to load the file. Focus returns to the board.
+6. Press `Ctrl+H` to review either game. Focus starts on the latest
    entry in the move list. Press `Up` or `Down` to step through moves
    and `Home` or `End` to jump to the start or end. Each entry gives the
    move number, color and coordinate or pass. Press `Ctrl+C` to copy
-   the full record, `Ctrl+S` to export it or `Esc` to return to the board.
+   the full record or `Ctrl+S` to save it as SGF. Saving keeps your place
+   in the list. Press `Esc` to return to the board.
 
 See the [shortcut list](../README.md#keyboard-shortcuts) and
 [screen reader limitations](#known-limitations).
