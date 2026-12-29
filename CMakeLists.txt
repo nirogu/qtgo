@@ -34,16 +34,19 @@ endif()
 add_executable(qtgo
   src/main.cpp
   src/board.hpp
+  src/game_record.hpp
   src/game_types.hpp
   src/go.hpp
   src/gomoku.hpp
   src/gomoku_ai.hpp
   src/gomoku_game.hpp
   src/gtp.hpp
+  src/history_dialog.hpp
   src/mainwindow.hpp
   src/newgame.hpp
   src/preferences.hpp
   src/settings.hpp
+  src/shortcuts.hpp
 )
 target_link_libraries(qtgo PRIVATE Qt6::Widgets qtgo_options)
 

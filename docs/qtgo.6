@@ -88,6 +88,23 @@ A move that makes a longer line is illegal.
 .PP
 If the next player has no legal move, the game is a draw.
 Gomoku includes a computer opponent and works without GNU Go.
+.SS Move history
+Choose
+.B History
+during play or after a game to review positions without changing the game.
+Select a move to see the board just after it.
+Use First, Previous, Next or Last to navigate.
+The starting position includes any handicap stones.
+Close the dialog to return to the game.
+.PP
+.B Copy moves
+copies the settings, numbered moves, passes and any result as plain text.
+.B Export SGF
+saves a Smart Game Format file for a compatible viewer.
+Both actions include the whole game regardless of the selected move.
+Undo removes moves from the record.
+Export before restarting, replacing the game or quitting.
+QtGo cannot reopen exported records.
 .SH KEYBOARD CONTROLS
 .TP
 .B Arrow keys
@@ -119,6 +136,21 @@ After scoring a Go game, undo and resume play.
 .B Ctrl+R
 Ask to resign.
 A confirmed resignation cannot be undone.
+.TP
+.B Ctrl+H
+Open move history.
+.TP
+.B Up, Down
+In the move list, review the previous or next move.
+.TP
+.B Home, End
+In the move list, show the starting or latest position.
+.TP
+.B Ctrl+C
+In move history, copy the game to the clipboard.
+.TP
+.B Ctrl+S
+In move history, export the game as SGF.
 .TP
 .B Ctrl+N
 Open the new game dialog.

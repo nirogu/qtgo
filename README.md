@@ -114,6 +114,22 @@ concede. Once you confirm, you can’t undo the resignation.
 
 ![New game screen](docs/screenshots/new-game.jpg)
 
+### Review and share a game
+
+Open **History** (`Ctrl+H`) during play or after the game ends. Select a
+move to see the board just after it, or choose **First** to see the
+starting position, including any handicap stones. Use **Previous** and
+**Next** to step through moves and **Last** to jump to the latest one.
+Close the dialog to return to the game.
+
+- **Copy moves** puts the settings, numbered moves, passes and any result
+  on the clipboard as plain text.
+- **Export SGF** saves a Smart Game Format (`.sgf`) file for a compatible
+  viewer.
+
+Undo removes moves from the record. Export before restarting, starting a
+new game or quitting if you want to keep a copy.
+
 ### Keyboard shortcuts
 
 Hover over a button or checkbox to see its shortcut.
@@ -127,6 +143,11 @@ Hover over a button or checkbox to see its shortcut.
 | `S` | Toggle score marks after a Go game |
 | `Ctrl+R` | Open the resignation confirmation |
 | `Ctrl+Z` | Undo, or resume a scored Go game |
+| `Ctrl+H` | Open move history |
+| `Up` or `Down` in the move list | Review the previous or next move |
+| `Home` or `End` in the move list | Show the starting or latest position |
+| `Ctrl+C` in History | Copy moves |
+| `Ctrl+S` in History | Export SGF |
 | `Ctrl+N` | Open New game |
 | `Ctrl+Shift+N` | Restart with the same settings |
 | `C` | Toggle coordinates |

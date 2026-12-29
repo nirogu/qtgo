@@ -68,9 +68,21 @@ Choose **Undo and resume** or press `Ctrl+Z`. In a two-player
 game this takes back the second pass. Against the computer it takes back
 your pass and the computer’s reply if it passed second.
 
+## Can I review a game without undoing moves?
+
+Open **History** (`Ctrl+H`) and select any move, including a pass.
+**First** shows the opening setup. **Last** shows the latest position.
+Close the dialog to return to the game. Play always continues from the
+latest position when the game is still in progress.
+
+Use **Export SGF** before restarting, starting another game or quitting.
+QtGo keeps only the current game in memory. To review an exported file,
+use an SGF viewer that supports the game you played.
+
 ## How do I describe a move in a bug report?
 
-Press `C` to show coordinates. Columns skip I and rows count up from
-the bottom. List moves in order, for example Black D4, White E4,
-Black D5. Include the board size, rules and any handicap. See
-[Getting help](SUPPORT.md) for where to send the report.
+Open **History**, choose **Copy moves** and paste the text into the issue.
+It includes the setup, all moves still in the game and the result if
+available. Mention the move number and what went wrong. If QtGo rejected
+a move, add its coordinates yourself. Press `C` on the main board to
+show labels. See [Getting help](SUPPORT.md) for where to send the report.

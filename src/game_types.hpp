@@ -30,6 +30,30 @@ struct Position {
   QLine winningLine{};
 };
 
+struct GameResult {
+  QString text, code;
+
+  static GameResult resignation(Stone loser) {
+    return {playerName(loser) + " resigned",
+            loser == Stone::Black ? "W+R" : "B+R"};
+  }
+};
+
+struct GameHistory {
+  // Index zero holds the opening setup. Each later position includes the
+  // move that produced it, with noPoint for a pass.
+  QList<Position> positions{Position{}};
+  GameResult result;
+
+  void update(qsizetype moveCount, const Position &position) {
+    // Undo and engine replay replace the tail at the restored move number.
+    Q_ASSERT(moveCount <= positions.size());
+    positions.resize(moveCount);
+    positions.append(position);
+    result = {};
+  }
+};
+
 struct ScoreMarks {
   QList<QPoint> blackTerritory, whiteTerritory, dead;
 

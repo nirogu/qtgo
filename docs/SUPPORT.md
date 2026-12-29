@@ -30,9 +30,10 @@ Search [existing issues](https://github.com/nirogu/qtgo/issues) first.
 If you find a bug or want to suggest a feature, [open an issue](https://github.com/nirogu/qtgo/issues/new/choose).
 For bugs, include your QtGo version or commit, operating system, installation
 method, steps to reproduce, expected result and actual result. For Go,
-include the output of `gnugo --version`. For gameplay issues, mention the
-opponent, board size and rules or variant. If the position matters,
-[list the moves in order](FAQ.md#how-do-i-describe-a-move-in-a-bug-report).
+include the output of `gnugo --version`. For gameplay issues, open **History** (`Ctrl+H`) and
+[copy the moves](FAQ.md#how-do-i-describe-a-move-in-a-bug-report) before
+changing games. Paste the record into the issue and identify the move
+where the problem occurred.
 
 For keyboard or assistive technology issues, see
 [reporting accessibility issues](ACCESSIBILITY.md#reporting-accessibility-issues).

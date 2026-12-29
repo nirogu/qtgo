@@ -19,6 +19,11 @@ gets in your way, [report it or ask for help](#reporting-accessibility-issues).
    to toggle **Score marks** when available. Squares mark territory and
    crosses mark dead stones. Press `Ctrl+Z` to undo and resume play
    with focus on the board.
+5. Press `Ctrl+H` to review either game. Focus starts on the latest
+   entry in the move list. Press `Up` or `Down` to step through moves
+   and `Home` or `End` to jump to the start or end. Each entry gives the
+   move number, color and coordinate or pass. Press `Ctrl+C` to copy
+   the full record, `Ctrl+S` to export it or `Esc` to return to the board.
 
 See the [shortcut list](../README.md#keyboard-shortcuts) and
 [screen reader limitations](#known-limitations).

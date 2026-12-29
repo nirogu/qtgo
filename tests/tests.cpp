@@ -1,3 +1,4 @@
+#include "game_record.hpp"
 #include "go.hpp"
 #include "gomoku_ai.hpp"
 #include "helpers.hpp"
@@ -158,14 +159,61 @@ static void checkScoreMarks() {
 }
 
 static void checkGoScore() {
-  assert(formatGoScore("B+4.5") == "Black wins by 4.5 points");
-  assert(formatGoScore("W+1.0") == "White wins by 1 point");
-  assert(formatGoScore("B+13.0") == "Black wins by 13 points");
-  assert(formatGoScore("W+0.5") == "White wins by 0.5 points");
-  assert(formatGoScore("0") == "Draw");
-  assert(formatGoScore("0.0") == "Draw");
+  assert(parseGoScore("B+4.5").text == "Black wins by 4.5 points");
+  assert(parseGoScore("W+1.0").text == "White wins by 1 point");
+  assert(parseGoScore("B+13.0").text == "Black wins by 13 points");
+  assert(parseGoScore("W+0.5").text == "White wins by 0.5 points");
+  assert(parseGoScore("0").text == "Draw");
+  assert(parseGoScore("0.0").text == "Draw");
   for (QString score : {"unknown", "B+bad", "W+inf", "B+nan", "W+0", "B+-1"})
-    assert(formatGoScore(score) == "GNU Go score - " + score);
+    assert(parseGoScore(score).text == "GNU Go score - " + score);
+}
+
+static void checkGameRecords() {
+  GameHistory game;
+  Settings settings;
+  settings.go.size = 9;
+  settings.go.handicap = 2;
+  settings.go.rules = Rules::Chinese;
+  settings.go.komi() = -1.5;
+  settings.go.neverResign = true;
+  game.positions.first().black = {{6, 2}, {2, 6}};
+  auto board = game.positions.first();
+  board.lastMove = {8, 0};
+  board.white.append(board.lastMove);
+  game.update(1, board);
+  board.lastMove = noPoint;
+  game.update(2, board);
+  game.update(3, board);
+  game.result = parseGoScore("B+12.5");
+  GameRecord record(game, settings);
+  assert(record.text() ==
+         "Go · 9×9 · Chinese\nComputer plays White\n"
+         "Komi -1.5 · GNU Go --positional-superko --level 5 --never-resign\n"
+         "Black handicap (2) G7 C3\n1. White J9\n2. Black Pass\n3. White Pass\n"
+         "Black wins by 12.5 points\n");
+  assert(record.sgf() ==
+         "(;FF[4]GM[1]CA[UTF-8]SZ[9]RU[Chinese]PW[GNU Go]KM[-1.5]"
+         "GC[GNU Go --positional-superko --level 5 --never-resign]"
+         "HA[2]PL[W]AB[gc][cg]RE[B+12.5];W[ia];B[];W[])\n");
+
+  game = {};
+  settings.go.handicap = 0;
+  settings.computer = Stone::Empty;
+  const GameRecord empty(game, settings);
+  assert(empty.sgf() == "(;FF[4]GM[1]CA[UTF-8]SZ[9]RU[Chinese]KM[7.5]"
+                        "GC[GNU Go --positional-superko])\n");
+  assert(!empty.text().contains("handicap"));
+  game.result = GameResult::resignation(Stone::Black);
+  assert(empty.sgf().endsWith("RE[W+R])\n"));
+  settings.game = GameType::Gomoku;
+  settings.gomoku = {19, Overlines::Forbidden};
+  settings.computer = Stone::Black;
+  assert(
+      GameRecord(game, settings).sgf() ==
+      "(;FF[4]GM[4]CA[UTF-8]SZ[19]RU[Forbidden overlines]PB[QtGo]RE[W+R])\n");
+  settings.gomoku.overlines = Overlines::Freestyle;
+  assert(GameRecord(game, settings).text().contains("Freestyle"));
 }
 
 static void checkMoveHistory() {
@@ -356,6 +404,7 @@ int main() {
   checkScoreMarks();
   checkGoScore();
   checkMoveHistory();
+  checkGameRecords();
   checkResponses();
   checkOverlines();
   checkLargeBoard();

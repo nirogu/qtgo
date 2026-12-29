@@ -149,6 +149,11 @@ static void checkOpeningPasses(const GoSettings &settings,
   waitForReply(loop);
   assert(phase == Go::Phase::Scored && go.canUndo() && !go.inProgress());
   assert(status == expected);
+  const auto &history = go.history();
+  assert(history.result.text == expected && history.positions.size() == 3);
+  assert(history.positions.first().black.size() == settings.handicap);
+  assert(history.positions.at(1).lastMove == noPoint);
+  assert(history.positions.last().lastMove == noPoint);
   assert(go.scoreMarks().empty());
   go.play({4, 4});
   go.pass();
@@ -160,6 +165,8 @@ static void checkOpeningPasses(const GoSettings &settings,
   waitForReply(loop);
   assert(phase == Go::Phase::Ready && go.turn() != computer);
   assert(go.canUndo() == (computer == Stone::Empty));
+  assert(history.result.text.isEmpty() && history.result.code.isEmpty());
+  assert(history.positions.size() == (computer == Stone::White ? 1 : 2));
   if (computer == Stone::White) {
     // The computer replied to Black's pass, so both passes are gone.
     assert(!go.inProgress() && status == "Black to play");
@@ -259,6 +266,7 @@ static void checkGoLifecycle() {
   waitForReply(loop);
   assert(currentPhase == Go::Phase::Scored && go.canUndo() && !go.inProgress());
   assert(status == "Black wins by 2.5 points");
+  assert(go.history().result.code == "B+2.5");
   const auto &marks = go.scoreMarks();
   assert(marks.blackTerritory.size() == 36 &&
          marks.whiteTerritory.size() == 27);
@@ -297,6 +305,7 @@ static void checkGoLifecycle() {
   go.resign();
   assert(currentPhase == Go::Phase::Finished && status == "Black resigned");
   assert(!go.canUndo() && !go.inProgress());
+  assert(go.history().result.code == "W+R");
 }
 
 static auto quitWhenReady(QEventLoop &loop, QString *status = nullptr) {
@@ -370,12 +379,15 @@ static void checkThinkingUndo(Stone computer, int handicap) {
     assert(phase == Go::Phase::Thinking && go.canUndo());
     interrupt = false;
     const int previousUpdates = updates;
+    const auto beforeUndo = go.history().positions.size();
     go.undo();
     assert(phase == Go::Phase::Busy && !go.canUndo());
     go.undo();
     waitForReply(loop);
     assert(phase == Go::Phase::Ready && go.turn() == opposite(computer));
     assert(updates == previousUpdates + 1);
+    assert(go.history().positions.size() == beforeUndo - 1);
+    assert(go.history().positions.last().lastMove == before.lastMove);
     assert(board.black == before.black && board.white == before.white &&
            board.lastMove == before.lastMove);
   };
@@ -464,10 +476,15 @@ static void checkCaptureAndKo() {
          board.lastMove == gtp::point(9, "B7"));
   play("B8");
   assert(status.contains("Illegal") && board.lastMove == gtp::point(9, "B7"));
+  const auto &snapshots = go.history().positions;
+  assert(snapshots.size() == 10 && snapshots.first().black.empty());
+  assert(snapshots.at(8).white.contains(gtp::point(9, "B8")));
+  assert(!snapshots.last().white.contains(gtp::point(9, "B8")));
   go.undo();
   waitForReply(loop);
   assert(board.black == before.black && board.white == before.white);
   assert(board.lastMove == before.lastMove);
+  assert(snapshots.size() == 9 && snapshots.last().white == before.white);
 }
 
 static void checkResponseTimeout() {

@@ -6,17 +6,23 @@
 class GomokuGame : public QObject {
   static constexpr int replyDelayMs = 280;
   Gomoku game;
+  GameHistory record;
   Stone computer = Stone::Empty;
   bool resigned = false;
   QTimer reply;
 
   void updateGame() {
-    positionChanged(game.position());
-    if (game.winner() != Stone::Empty)
-      status(playerName(game.winner()) + " wins");
-    else if (game.finished())
-      status("Draw");
-    else if (game.turn() == computer) {
+    record.update(game.moveCount(), game.position());
+    positionChanged(record.positions.last());
+    if (game.finished()) {
+      const auto winner = game.winner();
+      if (winner == Stone::Empty)
+        record.result = {"Draw", "0"};
+      else
+        record.result = {playerName(winner) + " wins",
+                         winner == Stone::Black ? "B+" : "W+"};
+      status(record.result.text);
+    } else if (game.turn() == computer) {
       reply.start(replyDelayMs);
       status(playerName(computer) + " - Thinking…");
     } else
@@ -55,6 +61,7 @@ public:
                                         : "Occupied - Try another point");
   }
 
+  const GameHistory &history() const { return record; }
   Stone turn() const { return game.turn(); }
   bool inProgress() const {
     return !resigned && game.moveCount() > 0 && !game.finished();
@@ -68,7 +75,8 @@ public:
     if (!canResign())
       return;
     resigned = true;
-    status(playerName(game.turn()) + " resigned");
+    record.result = GameResult::resignation(game.turn());
+    status(record.result.text);
   }
 
   bool canUndo() const {

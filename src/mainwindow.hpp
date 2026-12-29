@@ -2,14 +2,15 @@
 #include "board.hpp"
 #include "go.hpp"
 #include "gomoku_game.hpp"
+#include "history_dialog.hpp"
 #include "newgame.hpp"
 #include "preferences.hpp"
+#include "shortcuts.hpp"
 #include <QCheckBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMessageBox>
 #include <QPushButton>
-#include <QShortcut>
 #include <QStandardPaths>
 #include <QVBoxLayout>
 
@@ -26,6 +27,8 @@ class MainWindow : public QWidget {
   bool reviewing = false;
   QPushButton pass{"Pass"}, resign{"Resign"}, undo{"Undo"}, restart{"Restart"},
       setup{"New game…"};
+  QPushButton history{"History…"};
+  HistoryDialog *historyDialog = nullptr;
   QSettings &store;
   QByteArray geometryAtReset;
   Settings settings;
@@ -34,15 +37,6 @@ class MainWindow : public QWidget {
 
   static bool hasGnuGo() {
     return !QStandardPaths::findExecutable("gnugo").isEmpty();
-  }
-
-  static void bindShortcut(QAbstractButton &button, QKeySequence key,
-                           const QString &description) {
-    auto shortcut =
-        new QShortcut(key, &button, &button, &QAbstractButton::click);
-    shortcut->setAutoRepeat(false);
-    button.setToolTip(description + " (" +
-                      key.toString(QKeySequence::NativeText) + ")");
   }
 
   void setReview(bool scored) {
@@ -91,6 +85,16 @@ class MainWindow : public QWidget {
       go.stop();
       gomoku.start(settings.gomoku, settings.computer);
     }
+  }
+
+  void showHistory() {
+    const auto &game =
+        settings.game == GameType::Go ? go.history() : gomoku.history();
+    HistoryDialog dialog(this, game, settings);
+    historyDialog = &dialog;
+    dialog.exec();
+    historyDialog = nullptr;
+    board.setFocus();
   }
 
   void newGame() {
@@ -197,6 +201,9 @@ public:
     controls->addLayout(actions);
     toggles->addWidget(&coordinates);
     toggles->addWidget(&scoreMarks);
+    toggles->addWidget(&history);
+    bindShortcut(history, Qt::CTRL | Qt::Key_H, "Review and export moves");
+    connect(&history, &QPushButton::clicked, this, &MainWindow::showHistory);
     scoreMarks.hide();
     scoreMarks.setAccessibleDescription(
         "Show territory squares and crosses on dead stones.");
@@ -234,6 +241,9 @@ public:
     connect(&undo, &QPushButton::clicked, this, &MainWindow::undoMove);
     gomoku.status = [this](QString message) {
       status.setText(message);
+      history.setEnabled(true);
+      if (historyDialog)
+        historyDialog->refresh();
       undo.setEnabled(gomoku.canUndo());
       bool ready = gomoku.canResign();
       resign.setEnabled(ready);
@@ -243,6 +253,9 @@ public:
       bool ready = phase == Go::Phase::Ready;
       setReview(phase == Go::Phase::Scored);
       status.setText(message);
+      history.setEnabled(phase != Go::Phase::Busy);
+      if (historyDialog)
+        historyDialog->refresh();
       undo.setEnabled(go.canUndo());
       pass.setEnabled(ready);
       resign.setEnabled(ready);

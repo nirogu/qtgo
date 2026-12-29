@@ -1,6 +1,7 @@
 #include "helpers.hpp"
 #include "mainwindow.hpp"
 #include <QApplication>
+#include <QDir>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <algorithm>
@@ -161,6 +162,33 @@ static void checkBoardIndicators() {
   board.setPosition(position);
   const auto win = board.grab().toImage();
   assert(win.pixel(center) != stones.pixel(center));
+}
+
+static void checkHistoryFollowsLatestMove() {
+  GameHistory game;
+  HistoryDialog dialog(nullptr, game, {});
+  auto list = dialog.findChild<QListWidget *>();
+  assert(list && list->currentRow() == 0);
+
+  Position board;
+  board.lastMove = {3, 15};
+  board.black.append(board.lastMove);
+  game.update(1, board);
+  dialog.refresh();
+  assert(list->currentRow() == 1 &&
+         list->currentItem()->text() == "1. Black D4");
+  const auto labels = dialog.findChildren<QLabel *>();
+  assert(std::none_of(labels.begin(), labels.end(), [](const QLabel *label) {
+    return label->text().startsWith("Final score");
+  }));
+
+  // A computer resignation changes the result without adding a move.
+  game.result = GameResult::resignation(Stone::White);
+  dialog.refresh();
+  assert(list->count() == 2 && list->currentRow() == 1);
+  assert(std::any_of(labels.begin(), labels.end(), [](const QLabel *label) {
+    return label->text() == "Final score: White resigned";
+  }));
 }
 
 static void checkRuleChanges() {
@@ -417,6 +445,144 @@ struct WindowTest {
     QApplication::processEvents();
   }
 
+  void reviewGame(const std::function<void(QDialog &, QListWidget &)> &check) {
+    bool opened = false;
+    QTimer::singleShot(0, [&] {
+      auto dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+      assert(dialog && dialog->windowTitle() == "Move history");
+      auto list = dialog->findChild<QListWidget *>();
+      assert(list && dialog->focusWidget() == list);
+      opened = true;
+      dialog->activateWindow();
+      QApplication::processEvents();
+      check(*dialog, *list);
+      dialog->reject();
+    });
+    press(Qt::CTRL | Qt::Key_H);
+    window.activateWindow();
+    QApplication::processEvents();
+    assert(opened && window.focusWidget() == board);
+  }
+
+  void checkHistory() {
+    newGame({"Gomoku", "Two players", "Standard"});
+    play();
+    play(); // Occupied
+    boardKey(Qt::Key_Right);
+    play();
+    reviewGame([](QDialog &dialog, QListWidget &list) {
+      assert(list.count() == 3 && list.currentRow() == 2);
+      assert(list.item(0)->text() == "Start");
+      assert(list.item(1)->text() == "1. Black H8");
+      assert(list.item(2)->text() == "2. White J8");
+      auto button = [&](const QString &name) -> QPushButton * {
+        for (auto b : dialog.findChildren<QPushButton *>())
+          if (b->text() == name)
+            return b;
+        qFatal("Missing history button");
+      };
+      auto key = [&](Qt::Key code,
+                     Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+        QKeyEvent event(QEvent::KeyPress, code, modifiers);
+        QApplication::sendEvent(&list, &event);
+      };
+      auto view = dialog.findChild<QWidget *>("reviewBoard");
+      assert(view && !view->isEnabled());
+      const auto final = view->grab().toImage();
+      assert(!button("Next")->isEnabled() && !button("Last")->isEnabled());
+      key(Qt::Key_Up);
+      assert(list.currentRow() == 1 && view->grab().toImage() != final);
+      key(Qt::Key_Home);
+      assert(list.currentRow() == 0 && !button("First")->isEnabled());
+      assert(!button("Previous")->isEnabled());
+      key(Qt::Key_Down);
+      assert(list.currentRow() == 1);
+      key(Qt::Key_End);
+      assert(list.currentRow() == 2 && view->grab().toImage() == final);
+      button("Previous")->click();
+      assert(list.currentRow() == 1);
+      button("Next")->click();
+      assert(list.currentRow() == 2);
+      button("First")->click();
+      assert(list.currentRow() == 0);
+      button("Last")->click();
+      assert(list.currentRow() == 2);
+      list.setCurrentRow(1);
+      key(Qt::Key_C, Qt::ControlModifier);
+      assert(
+          QApplication::clipboard()->text() ==
+          "Gomoku · 15×15 · Standard\nTwo players\n1. Black H8\n2. White J8\n");
+
+      QTemporaryDir directory;
+      assert(directory.isValid());
+      const auto path = directory.filePath("review.sgf");
+      auto chooseFile = [&] {
+        auto save =
+            qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
+        assert(save && save->acceptMode() == QFileDialog::AcceptSave);
+        save->selectFile(path);
+        static_cast<QDialog *>(save)->accept();
+      };
+      bool warned = false;
+      QTimer::singleShot(0, &dialog, [&] {
+        chooseFile();
+        // Make the destination unavailable after the file picker accepts it.
+        assert(QDir().mkdir(path));
+        QTimer::singleShot(0, &dialog, [&] {
+          auto warning =
+              qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+          assert(warning &&
+                 warning->text().contains("Could not save the game"));
+          warned = true;
+          warning->accept();
+        });
+      });
+      key(Qt::Key_S, Qt::ControlModifier);
+      assert(warned && list.currentRow() == 1);
+
+      // Retry at the same path without closing history.
+      assert(QDir().rmdir(path));
+      QTimer::singleShot(0, &dialog, chooseFile);
+      button("Export SGF…")->click();
+      QFile file(path);
+      assert(file.open(QIODevice::ReadOnly));
+      assert(file.readAll() ==
+             "(;FF[4]GM[4]CA[UTF-8]SZ[15]RU[Standard];B[hh];W[ih])\n");
+      assert(list.currentRow() == 1);
+      QTimer::singleShot(0, [] {
+        auto save =
+            qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
+        assert(save);
+        save->reject();
+      });
+      button("Export SGF…")->click();
+    });
+    assert(status->text() == "Black to play");
+    press(QKeySequence::Undo);
+    assert(status->text() == "White to play");
+    confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Yes);
+    reviewGame([](QDialog &, QListWidget &list) {
+      assert(list.count() == 2);
+      QKeyEvent copy(QEvent::KeyPress, Qt::Key_C, Qt::ControlModifier);
+      QApplication::sendEvent(&list, &copy);
+      assert(QApplication::clipboard()->text().endsWith(
+          "1. Black H8\nWhite resigned\n"));
+    });
+    press(restart);
+    reviewGame([](QDialog &, QListWidget &list) {
+      assert(list.count() == 1 && list.currentRow() == 0);
+    });
+    newGame({"One player, Black"});
+    play();
+    reviewGame([](QDialog &, QListWidget &list) {
+      assert(list.count() == 2);
+      list.setCurrentRow(0);
+      waitPastReplyDelay();
+      assert(list.count() == 3 && list.currentRow() == 0);
+    });
+    assert(status->text() == "Black to play");
+  }
+
   void checkScoreMarks() {
     QCheckBox *marks = nullptr;
     for (auto box : window.findChildren<QCheckBox *>())
@@ -431,6 +597,18 @@ struct WindowTest {
         button = action;
     assert(button && button->isEnabled());
     auto marked = board->grab().toImage();
+    reviewGame([](QDialog &dialog, QListWidget &list) {
+      assert(list.count() == 23 && list.currentRow() == 22);
+      assert(list.item(21)->text() == "21. Black Pass");
+      assert(list.item(22)->text() == "22. White Pass");
+      list.setCurrentRow(0);
+      const auto labels = dialog.findChildren<QLabel *>();
+      assert(std::any_of(labels.begin(), labels.end(), [](const QLabel *label) {
+        return label->isVisible() &&
+               label->text() == "Final score: Black wins by 3.5 points";
+      }));
+    });
+    assert(marks->isChecked() && board->grab().toImage() == marked);
     press(Qt::Key_S);
     assert(!marks->isChecked() && board->grab().toImage() != marked);
     press(Qt::Key_S, true);
@@ -551,6 +729,7 @@ struct WindowTest {
       checkScoreMarks();
     }
     checkGomokuActions();
+    checkHistory();
   }
 };
 
@@ -722,6 +901,7 @@ static void checkLocalDraw() {
   for (auto move : drawMoves(settings.size))
     game.play(move);
   assert(status == "Draw" && !game.inProgress() && !game.canResign());
+  assert(game.history().result.code == "0");
   game.undo();
   assert(status == "Black to play" && game.inProgress());
 }
@@ -755,11 +935,16 @@ static void checkUndoAfterWin() {
   }
   game.play({4, 0});
   assert(!board.winningLine.isNull() && game.canUndo());
+  const auto &history = game.history();
+  assert(history.result.code == "B+" && history.positions.size() == 10);
+  assert(history.positions.at(8).winningLine.isNull());
+  assert(history.positions.at(9).winningLine == board.winningLine);
   assert(!game.canResign());
   game.play({4, 1});
   assert(status == "Black wins");
   game.undo();
   assert(board.winningLine.isNull() && board.lastMove == QPoint(3, 1));
+  assert(history.result.code.isEmpty() && history.positions.size() == 9);
   game.play({5, 0});
   assert(board.black.contains(QPoint(5, 0)) &&
          !board.black.contains(QPoint(4, 0)));
@@ -788,10 +973,12 @@ static void checkComputerOpeningAndUndo() {
 }
 
 int main(int argc, char **argv) {
+  QApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
   QApplication app(argc, argv);
   checkBoardCoordinates();
   checkBoardPreview();
   checkBoardIndicators();
+  checkHistoryFollowsLatestMove();
   checkRuleChanges();
   checkNewGameButtonOrder();
   checkRestoreDefaults();

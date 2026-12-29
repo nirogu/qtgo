@@ -4,25 +4,26 @@
 #include <QTimer>
 #include <cmath>
 
-inline QString formatGoResult(double whiteLead) {
+inline GameResult goResult(double whiteLead) {
   if (whiteLead == 0)
-    return "Draw";
+    return {"Draw", "0"};
   Stone winner = whiteLead > 0 ? Stone::White : Stone::Black;
   double margin = std::abs(whiteLead);
-  return playerName(winner) + " wins by " + QString::number(margin) +
-         (margin == 1 ? " point" : " points");
+  return {playerName(winner) + " wins by " + QString::number(margin) +
+              (margin == 1 ? " point" : " points"),
+          (winner == Stone::Black ? "B+" : "W+") + QString::number(margin)};
 }
 
-inline QString formatGoScore(const QString &score) {
+inline GameResult parseGoScore(const QString &score) {
   if (score == "0" || score == "0.0")
-    return "Draw";
+    return {"Draw", "0"};
   if (score.startsWith("B+") || score.startsWith("W+")) {
     bool ok;
     double margin = score.mid(2).toDouble(&ok);
     if (ok && std::isfinite(margin) && margin > 0)
-      return formatGoResult(score.front() == 'B' ? -margin : margin);
+      return goResult(score.front() == 'B' ? -margin : margin);
   }
-  return "GNU Go score - " + score;
+  return {"GNU Go score - " + score, "?"};
 }
 
 struct MoveHistory {
@@ -46,7 +47,8 @@ class Go : public QObject {
   QTimer startup;
   MoveHistory turns;
   ScoreMarks marks;
-  QString pendingScore;
+  GameHistory record;
+  GameResult pendingScore;
 
 public:
   enum class Phase { Busy, Ready, Thinking, Scored, Finished };
@@ -113,13 +115,14 @@ private:
     if (turns.finished()) {
       // GNU Go can assign territory on an empty board after two opening passes.
       if (!settings.handicap && turns.moves.size() == 2) {
-        setState(formatGoResult(settings.komi()), Phase::Scored);
+        record.result = goResult(settings.komi());
+        setState(record.result.text, Phase::Scored);
         return;
       }
       if (!setState("Scoring…"))
         return;
       engine.send("final_score", [this](QString score) {
-        pendingScore = formatGoScore(score);
+        pendingScore = parseGoScore(score);
         requestScoreMarks(0);
       });
     } else if (turn() == computer) {
@@ -137,7 +140,8 @@ private:
   void showScore(bool haveMarks) {
     if (!haveMarks)
       marks = {};
-    setState(std::exchange(pendingScore, {}), Phase::Scored);
+    record.result = std::exchange(pendingScore, {});
+    setState(record.result.text, Phase::Scored);
   }
 
   // The score is authoritative even if an optional status list is unavailable.
@@ -163,13 +167,18 @@ private:
   void computerMoved(QString response) {
     response = response.toUpper();
     if (response == "RESIGN")
-      return finish(playerName(turn()) + " resigned");
+      return recordResignation();
     if (response == "PASS")
       return recordMove(noPoint);
     auto move = gtp::point(settings.size, response);
     if (move == noPoint)
       return invalidResponse(response);
     recordMove(move);
+  }
+
+  void recordResignation() {
+    record.result = GameResult::resignation(turn());
+    finish(record.result.text);
   }
 
   void recordMove(QPoint move) {
@@ -213,6 +222,7 @@ private:
   // Position and status callbacks can synchronously stop or replace the engine.
   void publishPosition(Position board) {
     const auto session = engine.generation();
+    record.update(turns.moves.size(), board);
     positionChanged(std::move(board));
     if (session == engine.generation())
       advanceTurn();
@@ -223,7 +233,7 @@ private:
     const auto session = engine.generation();
     if (next != Phase::Scored) {
       marks = {};
-      pendingScore.clear();
+      pendingScore = {};
     }
     phase = next;
     status(message, phase);
@@ -248,6 +258,7 @@ public:
   std::function<void(QString, Phase)> status;
   std::function<void(Position)> positionChanged;
 
+  const GameHistory &history() const { return record; }
   Stone turn() const { return turns.turn(); }
   const ScoreMarks &scoreMarks() const { return marks; }
   bool inProgress() const {
@@ -280,7 +291,7 @@ public:
 
   void resign() {
     if (phase == Phase::Ready)
-      finish(playerName(turn()) + " resigned");
+      recordResignation();
   }
 
   void play(QPoint p) {
@@ -300,6 +311,7 @@ public:
     settings = options;
     computer = opponent;
     turns = {};
+    record = {};
     if (setState("Starting GNU Go…"))
       startEngine(false);
   }
@@ -311,7 +323,7 @@ public:
     engine.error = [this](QString message) {
       // Gtp has already stopped the engine.
       startup.stop();
-      if (!pendingScore.isEmpty())
+      if (!pendingScore.text.isEmpty())
         return showScore(false);
       if (phase == Phase::Scored)
         return;

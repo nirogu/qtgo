@@ -86,6 +86,24 @@ schedules computer replies with a Qt timer. The
 five-point lines for attack and defense. When changing overline rules,
 check both move legality and how the opponent evaluates longer lines.
 
+## Move history and export
+
+Each controller keeps a [`GameHistory`](../src/game_types.hpp) for the
+current game. Index zero is the starting board. At each published move
+number the controller stores a snapshot of the position, including the
+last move or pass. Updating an earlier index after Undo truncates later
+positions and clears the result. Go records the refreshed stone lists
+so review includes captures without making new GTP requests. Only the
+live board displays score marks.
+
+[`HistoryDialog`](../src/history_dialog.hpp) displays the snapshots on
+a separate read-only board. The window refreshes the list if a computer
+reply or score arrives during review. It follows the latest move unless
+the player selected an earlier one. [`GameRecord`](../src/game_record.hpp)
+formats the full history as plain text or [SGF FF[4]](https://www.red-bean.com/sgf/properties.html).
+Go handicap stones are setup points. Passes use empty move values as
+specified by the [SGF Go rules](https://www.red-bean.com/sgf/go.html).
+
 ## Tests
 
 See [Build and test](CONTRIBUTING.md#build-and-test) for the test suites
