@@ -19,6 +19,9 @@ Enable Coordinates and list moves in order if the board position matters. -->
 
 ## Environment
 
+<!-- Paste the output of Help → About → Copy system info here
+and add your installation method, or fill in the fields below. -->
+
 - QtGo version or commit:
 - Operating system and version:
 - Installation method:

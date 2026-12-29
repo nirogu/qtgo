@@ -1,3 +1,4 @@
+#include "about_dialog.hpp"
 #include "helpers.hpp"
 #include "mainwindow.hpp"
 #include "sgf_dialog.hpp"
@@ -462,6 +463,103 @@ static QPushButton *mainButton(QWidget &window, const QString &name) {
     if (button->text() == name)
       return button;
   qFatal("Missing button: %s", qPrintable(name));
+}
+
+static QString copySystemReport(QPushButton *copy) {
+  QApplication::clipboard()->clear();
+  copy->click();
+  QTimer timeout;
+  timeout.setSingleShot(true);
+  timeout.start(5000);
+  while (copy->text() != "Copied!" && timeout.isActive())
+    QApplication::processEvents(QEventLoop::WaitForMoreEvents);
+  assert(copy->text() == "Copied!");
+  return QApplication::clipboard()->text();
+}
+
+#ifdef Q_OS_UNIX
+static void checkGnuGoVersionProbe() {
+  QTemporaryDir directory;
+  assert(directory.isValid());
+  ScopedPath path(QFile::encodeName(directory.path()));
+  auto check = [&](const QByteArray &script, const QString &expected) {
+    QFile engine(directory.filePath("gnugo"));
+    if (!engine.open(QIODevice::WriteOnly) ||
+        engine.write(script) != script.size() ||
+        !engine.setPermissions(QFile::ReadOwner | QFile::WriteOwner |
+                               QFile::ExeOwner))
+      qFatal("Cannot create test engine: %s", qPrintable(engine.errorString()));
+    engine.close();
+
+    AboutDialog dialog(nullptr);
+    const auto report =
+        copySystemReport(mainButton(dialog, "Copy system info"));
+    assert(report.endsWith("GNU Go version: " + expected));
+    assert(!report.contains("/private"));
+  };
+
+  check("#!/bin/sh\n[ \"$1\" = --version ] || exit 1\necho 'GNU Go "
+        "3.8.1'\necho /private\n",
+        "3.8.1");
+  check("#!/bin/sh\necho 'GNU Go 3.8 /private'\n", "Unavailable");
+  check("#!/bin/sh\necho 'GNU Go 3.8'\nexit 1\n", "Unavailable");
+  check("#!/nonexistent/qtgo-interpreter\n", "Unavailable");
+  // Block on the open input pipe until the dialog's timeout kills the probe.
+  check("#!/bin/sh\nread -r unused\n", "Unavailable");
+}
+#endif
+
+static void checkAboutDialog() {
+  AboutDialog dialog(nullptr);
+  const auto labels = dialog.findChildren<QLabel *>();
+  assert(labels.size() == 4 && !labels.first()->pixmap().isNull());
+  auto info = labels.at(1);
+  assert(info->alignment() == Qt::AlignCenter);
+  assert(info->text().contains("Go and Gomoku"));
+  assert(info->text().contains("QtGo version: " QTGO_VERSION));
+  assert(info->text().contains("License: ISC"));
+  assert(info->text().contains(QString("Qt version: %1").arg(qVersion())));
+  auto checkLink = [](QLabel *link, const QString &href,
+                      const QString &copyLabel, const QString &address) {
+    assert(link->openExternalLinks() && link->text().contains(href));
+    assert(link->contextMenuPolicy() == Qt::ActionsContextMenu);
+    assert(link->actions().size() == 1);
+    auto copy = link->actions().first();
+    assert(copy->isEnabled() && copy->text() == copyLabel);
+    copy->trigger();
+    assert(QApplication::clipboard()->text() == address);
+  };
+  checkLink(labels.at(2),
+            "<a href='https://github.com/nirogu/qtgo'>QtGo on GitHub</a>",
+            "Copy repository URL", "https://github.com/nirogu/qtgo");
+  checkLink(labels.last(),
+            "<a href='mailto:code@nicolasrojas.me'>Nicolas Rojas</a>",
+            "Copy email address", "code@nicolasrojas.me");
+  dialog.adjustSize();
+  auto copy = mainButton(dialog, "Copy system info");
+  auto ok = mainButton(dialog, "OK");
+  assert(copy->geometry().center().y() == ok->geometry().center().y());
+  assert(copy->geometry().right() < ok->geometry().left());
+  assert(ok->isDefault());
+  const auto report = copySystemReport(copy);
+  assert(report.startsWith("QtGo version: " QTGO_VERSION "\n"));
+  assert(report.contains(QString("Qt version: %1").arg(qVersion())));
+  assert(report.contains("Operating system: " + QSysInfo::prettyProductName()));
+  assert(
+      report.contains("Architecture: " + QSysInfo::currentCpuArchitecture()));
+  assert(report.contains("Display platform: " + QApplication::platformName()));
+  if (!QStandardPaths::findExecutable("gnugo").isEmpty())
+    assert(report.contains(QRegularExpression(R"(GNU Go version: [0-9.]+$)")));
+  QTimer timeout;
+  timeout.setSingleShot(true);
+  timeout.start(4000);
+  while (!copy->isEnabled() && timeout.isActive())
+    QApplication::processEvents(QEventLoop::WaitForMoreEvents);
+  assert(copy->isEnabled() && copy->text() == "Copy system info");
+  ScopedPath missing("/nonexistent");
+  copy->click();
+  assert(
+      QApplication::clipboard()->text().endsWith("GNU Go version: Not found"));
 }
 
 static void checkFooterLayout(QSettings &store) {
@@ -1312,9 +1410,24 @@ struct WindowTest {
     window.show();
     QApplication::processEvents();
     auto bar = window.findChild<QMenuBar *>();
-    assert(bar && bar->actions().size() == 2);
+    assert(bar && bar->actions().size() == 3);
     auto game = bar->actions().first()->menu();
-    auto view = bar->actions().last()->menu();
+    auto view = bar->actions().at(1)->menu();
+    auto help = bar->actions().last()->menu();
+    assert(help->title() == "&Help" && help->actions().size() == 1);
+    auto about = help->actions().first();
+    assert(about->text() == "&About");
+    bool shown = false;
+    QTimer::singleShot(0, &window, [&shown] {
+      auto dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+      assert(dialog && dialog->windowTitle() == "About QtGo");
+      shown = true;
+      mainButton(*dialog, "OK")->click();
+    });
+    about->trigger();
+    window.activateWindow();
+    QApplication::processEvents();
+    assert(shown);
     assert(game->title() == "&Game" && view->title() == "&View");
     const QKeySequence quit = Qt::CTRL | Qt::Key_Q;
     auto checkCommand = [&](QMenu *menu, QKeySequence key,
@@ -1695,6 +1808,10 @@ int main(int argc, char **argv) {
   QSettings store(directory.filePath("qtgo.ini"), QSettings::IniFormat);
   checkSgfSaveLimit();
   checkSgfFileFailures();
+  checkAboutDialog();
+#ifdef Q_OS_UNIX
+  checkGnuGoVersionProbe();
+#endif
   checkFooterLayout(store);
   checkGomokuFallback(store);
   store.clear();

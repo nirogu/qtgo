@@ -78,9 +78,13 @@ reset on the next launch unless you move or resize the window first.
 
 Search [existing issues](https://github.com/nirogu/qtgo/issues) first.
 If you find a bug or want to suggest a feature, [open an issue](https://github.com/nirogu/qtgo/issues/new/choose).
-For bugs, include your QtGo version or commit, operating system, installation
-method, steps to reproduce, expected result and actual result. For Go,
-include the output of `gnugo --version`. For gameplay issues, open **History** (`Ctrl+H`) and
+For bugs, choose **Help → About → Copy system info** and paste
+the details into the issue. This includes the QtGo, Qt and GNU Go versions,
+operating system, CPU architecture and display platform. If QtGo won't open,
+list the versions you know and your operating system. Include the installation
+method, steps to reproduce, expected result and actual result.
+
+For gameplay issues, open **History** (`Ctrl+H`) and
 [copy the moves](FAQ.md#how-do-i-describe-a-move-in-a-bug-report) before
 changing games. Paste the record into the issue and identify the move
 where the problem occurred.

@@ -110,7 +110,9 @@ saving edits, so keep the original file if you want to resume in QtGo.
 
 ## How do I describe a move in a bug report?
 
-Open **History**, choose **Copy moves** and paste the text into the issue.
+First choose **Help → About → Copy system info** and paste the
+details into the issue. Then open **History**, choose **Copy moves** and
+paste the record separately.
 It includes the setup, all moves still in the game and the result if
 available. Mention the move number and what went wrong. If QtGo rejected
 a move, add its coordinates yourself. Press `C` on the main board to

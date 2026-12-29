@@ -4,6 +4,7 @@
 
 1. Choose a numeric version in `MAJOR.MINOR` or `MAJOR.MINOR.PATCH` format.
    Use it without a leading `v` in the following files.
+   - Set the project version in `CMakeLists.txt` for the About dialog.
    - Set `pkgver` in `arch/PKGBUILD` and reset `pkgrel` to 1.
    - Update the quoted version and release date in `CITATION.cff`.
    - Add the latest release first in the [AppStream metadata](../desktop/io.github.nirogu.qtgo.metainfo.xml).

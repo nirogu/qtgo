@@ -15,6 +15,11 @@
 - Undo a resignation with `Ctrl+Z` to resume play.
 - QtGo remembers game settings, player choices, coordinate visibility
   and window size and position between sessions.
+- Open **Help → About** to check the QtGo and Qt versions, see the
+  license name, visit the GitHub repository or email the author.
+- For bug reports, choose **Copy system info** in the About dialog.
+  This copies version and platform details to the clipboard, including
+  the GNU Go version when available.
 
 ### Changed
 

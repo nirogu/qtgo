@@ -6,4 +6,4 @@ export LC_ALL=C
 tar --format=gnu --mtime=@0 --owner=0 --group=0 --mode=644 -cf arch/qtgo.tar \
   CMakeLists.txt cmake/CheckInstallPaths.cmake cmake/Uninstall.cmake LICENSE docs/qtgo.6 \
   src/*.cpp src/*.hpp tests/*.cpp tests/*.hpp \
-  desktop/qtgo.desktop desktop/qtgo.svg desktop/io.github.nirogu.qtgo.metainfo.xml
+  desktop/qtgo.desktop desktop/qtgo.svg desktop/qtgo.png desktop/io.github.nirogu.qtgo.metainfo.xml

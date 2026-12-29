@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(QtGo LANGUAGES CXX)
+project(QtGo VERSION 1.2 LANGUAGES CXX)
 
 include(CTest)
 include(GNUInstallDirs)
@@ -15,6 +15,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 add_library(qtgo_options INTERFACE)
+target_compile_definitions(qtgo_options INTERFACE QTGO_VERSION="${PROJECT_VERSION}")
 if(MSVC)
   target_compile_options(qtgo_options INTERFACE /W4 $<$<BOOL:${QTGO_WARNINGS_AS_ERRORS}>:/WX>)
 elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
@@ -33,6 +34,7 @@ endif()
 
 add_executable(qtgo
   src/main.cpp
+  src/about_dialog.hpp
   src/board.hpp
   src/game_record.hpp
   src/game_types.hpp
@@ -51,6 +53,7 @@ add_executable(qtgo
   src/shortcuts.hpp
 )
 target_link_libraries(qtgo PRIVATE Qt6::Widgets qtgo_options)
+qt_add_resources(qtgo app_icon PREFIX "/" FILES desktop/qtgo.png)
 
 if(BUILD_TESTING)
   function(qtgo_test name source module)
@@ -69,6 +72,7 @@ if(BUILD_TESTING)
   qtgo_test(unit tests Core)
   qtgo_test(integration integration Core)
   qtgo_test(widgets widgets Widgets)
+  qt_add_resources(qtgo_widgets widget_icon PREFIX "/" FILES desktop/qtgo.png)
   set_tests_properties(widgets PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
   # Gtp launches gnugo by name. Search the same PATH on each configuration.

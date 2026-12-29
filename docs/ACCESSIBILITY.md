@@ -6,7 +6,8 @@ gets in your way, [report it or ask for help](#reporting-accessibility-issues).
 
 ## Play with the keyboard
 
-From the board, press `Alt+G` for **Game** or `Alt+V` for **View**.
+From the board, press `Alt+G` for **Game**, `Alt+V` for **View** or
+`Alt+H` for **Help**.
 Navigate with the arrow keys, press `Enter` to choose a command or
 `Esc` to dismiss the menu. Use `Ctrl+Q` to quit.
 

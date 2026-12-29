@@ -33,11 +33,16 @@ reuses the current settings.
 
 ## Menus and board controls
 
-`MainWindow` creates the **Game** and **View** menus. Each menu command
+`MainWindow` creates the **Game**, **View** and **Help** menus. Each menu command
 owns its shortcut through a `QAction`. History, New game and Score marks
 share those actions with controls below the board. Pass and Undo use
 button shortcuts. Quit closes the window through the same save prompt
 as the window manager.
+
+**Help → About** opens [`AboutDialog`](../src/about_dialog.hpp). It owns
+the project and email links and copies system information on request.
+It runs `gnugo --version` in a separate process with a two-second timeout
+so the check leaves the current game alone.
 
 The controllers report game state to `MainWindow::updateFooter`, which
 switches between play, a result and Go score review. The result makes

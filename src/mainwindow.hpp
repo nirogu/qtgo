@@ -1,4 +1,5 @@
 #pragma once
+#include "about_dialog.hpp"
 #include "board.hpp"
 #include "go.hpp"
 #include "gomoku_game.hpp"
@@ -9,6 +10,7 @@
 #include "shortcuts.hpp"
 #include <QCheckBox>
 #include <QCloseEvent>
+#include <QDialog>
 #include <QFileDialog>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -18,6 +20,7 @@
 #include <QProgressDialog>
 #include <QPushButton>
 #include <QStandardPaths>
+#include <QTimer>
 #include <QVBoxLayout>
 #include <memory>
 
@@ -418,6 +421,12 @@ class MainWindow : public QWidget {
       board.setScoreMarks(checked ? go->scoreMarks() : ScoreMarks{});
     });
     shareAction(marks, scoreMarks);
+
+    auto help = bar->addMenu("&Help");
+    command(help, "&About", {}, [this] {
+      AboutDialog dialog(this);
+      dialog.exec();
+    });
   }
 
 public:

@@ -160,7 +160,6 @@ the board to see its shortcut.
 
 | Key | Action |
 | --- | --- |
-| `Alt+G` or `Alt+V` | Open the Game or View menu |
 | Arrow keys | Move the board cursor |
 | `Home` | Center the board cursor |
 | `Space` or `Enter` | Play at the cursor when the board has focus |
@@ -182,6 +181,9 @@ the board to see its shortcut.
 | `Space` on a section in Go setup | Expand or collapse the section |
 | `Enter` in New game | Start with the selected settings |
 | `Esc` in a dialog | Cancel and return to the game |
+| `Alt+G` | Open the Game menu |
+| `Alt+V` | Open the View menu |
+| `Alt+H` | Open the Help menu |
 
 ### Go
 
@@ -234,6 +236,11 @@ If the next player has no legal move, the game is a draw.
 Gomoku uses a built-in opponent and works without GNU Go.
 
 ## Help
+
+Choose **Help → About** to check the QtGo and Qt versions. Select **QtGo on GitHub**
+to open the project repository or right-click the link to copy its URL.
+For bug reports, choose **Copy system info** and paste the details
+into the issue.
 
 See the [FAQ](docs/FAQ.md) for game rules and common questions, the
 [accessibility guide](docs/ACCESSIBILITY.md) for keyboard play, or
