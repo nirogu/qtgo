@@ -16,6 +16,17 @@ to check that it is on your `PATH`.
 Reopen **New game** after installing GNU Go. If you changed `PATH`,
 restart QtGo from the updated environment. Gomoku works without GNU Go.
 
+## Why did QtGo keep my game open?
+
+When QtGo asks to save before leaving a game, **Cancel** or `Esc` stops
+the action. If you choose **Save** and cancel the file dialog or the
+write fails, the game also stays open. Try saving again in a writable
+folder. Choose **Discard** only if you want to continue without saving.
+
+If the computer plays while you choose a file, the saved game includes
+the moves up to when the file dialog opened. QtGo asks again if the new
+move still needs saving.
+
 ## Why won't my game load?
 
 Use **Load** on the main board to open a saved SGF file.

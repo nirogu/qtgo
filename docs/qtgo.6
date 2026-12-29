@@ -30,12 +30,7 @@ Choose
 .B Restart
 to start a fresh game with the same settings.
 QtGo asks for confirmation even after a game ends.
-Choose
-.B Yes
-to clear the move history and restart.
-Choose
-.B No
-(the default) or press Esc to keep the game.
+Press Esc to keep the game.
 .PP
 In the new game dialog, choose
 .B Restore defaults
@@ -105,13 +100,27 @@ On the main board, choose
 to write the settings, moves and any result to a Smart Game Format
 .RI ( .sgf )
 file.
-Save before quitting or starting another game.
+.PP
+If an unfinished game has unsaved moves, QtGo asks before you close the
+window, resign, restart, start a new game or load another game.
+Choose
+.B Save
+to write the file before continuing or
+.B Discard
+to continue without saving.
+Saving before resignation preserves the position before you resign.
+Choose
+.B Cancel
+(the default) or press Esc to keep playing.
+The game also stays open if you cancel the file dialog or the save fails.
+.PP
+QtGo skips the save prompt for games with no moves, unchanged saved or
+loaded games and finished games.
+Save a finished game manually to keep the result.
 .PP
 Choose
 .B Load
 to reopen a saved game.
-If the current game has moves, QtGo asks before replacing it.
-Choose No or press Esc to keep the current game.
 Loading leaves startup preferences unchanged.
 If the computer was thinking when you saved, it takes its turn after loading.
 Go games require GNU Go.

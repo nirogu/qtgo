@@ -94,8 +94,8 @@ remembers this choice between sessions.
 
 In **New game**, choose your game and settings. Under **Players**, pick
 your color against the computer or choose **Two players** to share the
-board. **Start** replaces the current game without another prompt.
-**Cancel** keeps it. QtGo remembers your settings.
+board. **Start** replaces the current game and saves your settings.
+**Cancel** keeps the current game and settings.
 
 Choose **Restore defaults** in **New game** to reset the options for
 both games. You can adjust them before choosing **Start**, which also
@@ -103,10 +103,9 @@ hides coordinates. The window keeps its current size and position until
 you quit. QtGo uses the defaults on the next launch unless you move or
 resize the window first. **Cancel** discards the reset.
 
-**Restart** asks for confirmation even after a game ends. Choose **Yes**
-to clear the move history and start a fresh game with the same settings,
-including player colors and any handicap. Choose **No** (the default)
-to keep the game.
+**Restart** clears the move history and starts a fresh game with the same
+settings, including player colors and any handicap. QtGo asks for
+confirmation even after a game ends.
 
 Choose **Resign** on your turn and confirm to give your opponent the win.
 **Undo** takes back one move in local play or your last move and any

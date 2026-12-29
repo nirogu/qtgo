@@ -120,8 +120,17 @@ the same controller replay as loading an SGF file, without writing a file.
 
 The `Ctrl+S` shortcut in History activates the main window’s **Save**
 button. [`saveSgf`](../src/sgf_dialog.hpp) captures the full `GameRecord`
-before opening the file dialog and writes it with `QSaveFile`. Standard
-SGF properties hold the game type, size,
+before opening the file dialog and writes it with `QSaveFile`.
+
+`MainWindow` remembers the move sequence from the last successful save or
+load. A fresh game clears it. Comparing moves also handles Undo, Resume
+and a different continuation of the same length. Before closing, resigning,
+restarting or replacing a game, `confirmLeave` offers to save an unfinished
+game with changed moves. It checks again after saving in case the computer
+replied while the file dialog was open. Discard leaves the saved sequence
+alone so a failed load still protects the current game.
+
+Standard SGF properties hold the game type, size,
 rules or Gomoku variant, komi, handicap, moves, result and territory.
 QtGo adds the following private properties.
 

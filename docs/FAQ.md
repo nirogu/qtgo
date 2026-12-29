@@ -90,8 +90,12 @@ You can also do this during a game.
 
 ## How do I continue a game later?
 
-On the main board, choose **Save** (`Ctrl+S`) before you quit. Use
-**Load** (`Ctrl+O`) to open the `.sgf` file. If you saved while the
+Choose **Save** (`Ctrl+S`) during play or when QtGo asks before you
+leave an unfinished game. QtGo skips the save prompt when there are no
+moves or the moves match the last save or load. Save a finished game
+manually if you want to keep the result.
+
+Use **Load** (`Ctrl+O`) to open the `.sgf` file. If you saved while the
 computer was thinking, it takes its turn when you load the game.
 You can also reopen a finished game to review it.
 

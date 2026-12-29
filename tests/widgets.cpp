@@ -395,6 +395,23 @@ static void checkFooterLayout(QSettings &store) {
     assert(status->geometry().right() < coordinates->geometry().left());
 }
 
+static void answerPrompt(QMessageBox::StandardButton answer) {
+  if (answer == QMessageBox::NoButton)
+    return;
+  QTimer::singleShot(0, [answer] {
+    auto box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+    assert(box && box->button(answer));
+    if (answer == QMessageBox::Yes || answer == QMessageBox::No)
+      assert(box->defaultButton() == box->button(QMessageBox::No));
+    else if (answer != QMessageBox::Ok) {
+      assert(box->standardButtons() ==
+             (QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel));
+      assert(box->defaultButton() == box->button(QMessageBox::Cancel));
+    }
+    box->button(answer)->click();
+  });
+}
+
 static void checkGomokuFallback(QSettings &store) {
   ScopedPath missing("/nonexistent");
   store.setValue("game", "go");
@@ -435,7 +452,8 @@ static void checkGomokuFallback(QSettings &store) {
   missing.restore();
   if (!QStandardPaths::findExecutable("gnugo").isEmpty())
     checkDialog(true);
-  window.close();
+  answerPrompt(QMessageBox::Discard);
+  assert(window.close());
   assert(store.value("game") == "go");
 }
 
@@ -464,25 +482,21 @@ struct WindowTest {
   void play() { boardKey(Qt::Key_Space); }
 
   void confirm(QKeySequence shortcut, QMessageBox::StandardButton answer) {
-    QTimer::singleShot(0, [answer, restarting = shortcut == restart] {
-      auto box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
-      assert(box && box->button(answer));
-      if (restarting && answer != QMessageBox::Ok)
-        assert(box->defaultButton() == box->button(QMessageBox::No));
-      box->button(answer)->click();
-    });
+    answerPrompt(answer);
     press(shortcut);
     window.activateWindow();
     QApplication::processEvents();
   }
 
-  void newGame(const QStringList &options) {
-    QTimer::singleShot(0, [options] {
+  void newGame(const QStringList &options,
+               QMessageBox::StandardButton answer = QMessageBox::NoButton) {
+    QTimer::singleShot(0, [options, answer] {
       auto dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
       assert(dialog);
       for (const auto &option : options)
         selectOption(*dialog, option);
       dialog->accept();
+      answerPrompt(answer);
     });
     press(QKeySequence::New);
     window.activateWindow();
@@ -581,11 +595,11 @@ struct WindowTest {
   }
 
   void checkResumeFromHistory() {
-    newGame({"Gomoku", "Two players", "19", "Freestyle"});
+    newGame({"Gomoku", "Two players", "19", "Freestyle"}, QMessageBox::Discard);
     play();
     boardKey(Qt::Key_Right);
     play();
-    confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Yes);
+    confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Discard);
     resumeFrom(2, QMessageBox::No);
     assert(status->text() == "White wins by resignation");
     resumeFrom(2);
@@ -684,7 +698,7 @@ struct WindowTest {
     assert(status->text() == "Black to play");
     press(QKeySequence::Undo);
     assert(status->text() == "White to play");
-    confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Yes);
+    confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Discard);
     confirm(restart, QMessageBox::No);
     assert(status->text() == "Black wins by resignation" &&
            window.focusWidget() == board);
@@ -743,7 +757,7 @@ struct WindowTest {
       } else if (auto box = qobject_cast<QMessageBox *>(modal)) {
         if (box->icon() == QMessageBox::Question) {
           assert(!confirmed && box->button(replace));
-          assert(box->defaultButton() == box->button(QMessageBox::No));
+          assert(box->defaultButton() == box->button(QMessageBox::Cancel));
           confirmed = true;
           box->button(replace)->click();
         } else {
@@ -778,6 +792,103 @@ struct WindowTest {
     assert(a.open(QIODevice::ReadOnly) && b.open(QIODevice::ReadOnly));
     assert(a.readAll() == b.readAll());
     return historyPath;
+  }
+
+  static void chooseSave(const QString &path,
+                         const std::function<void()> &afterSelection = {}) {
+    QTimer::singleShot(0, [path, afterSelection] {
+      auto box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+      assert(box && box->button(QMessageBox::Save));
+      box->button(QMessageBox::Save)->click();
+      QTimer::singleShot(0, [path, afterSelection] {
+        auto file =
+            qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
+        assert(file && file->acceptMode() == QFileDialog::AcceptSave);
+        if (path.isEmpty())
+          return file->reject();
+        file->setFocus();
+        file->selectFile(path);
+        static_cast<QDialog *>(file)->accept();
+        if (afterSelection)
+          afterSelection();
+      });
+    });
+  }
+
+  void checkSaveBeforeLeaving(QSettings &store) {
+    QTemporaryDir directory;
+    assert(directory.isValid());
+    window.show();
+    QApplication::processEvents();
+    newGame({"Gomoku", "Two players", "15"});
+    play();
+    coordinates->setFocus();
+    QTimer::singleShot(0, [] {
+      auto box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+      assert(box && box->defaultButton() == box->button(QMessageBox::Cancel));
+      QKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+      QApplication::sendEvent(box, &escape);
+    });
+    assert(!window.close() && window.isVisible() &&
+           window.focusWidget() == board);
+    assert(!store.contains("geometry"));
+    chooseSave({});
+    assert(!window.close());
+    const auto blocked = directory.filePath("blocked.sgf");
+    chooseSave(blocked, [&] {
+      assert(QDir().mkdir(blocked));
+      answerPrompt(QMessageBox::Ok);
+    });
+    assert(!window.close() && status->text() == "White to play");
+    assert(!store.contains("geometry"));
+
+    window.activateWindow();
+    QApplication::processEvents();
+    confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Cancel);
+    assert(status->text() == "White to play");
+    const auto path = directory.filePath("before-resigning.sgf");
+    chooseSave(path);
+    press(Qt::CTRL | Qt::Key_R);
+    assert(status->text() == "Black wins by resignation");
+    window.activateWindow();
+    QApplication::processEvents();
+    gameFile(QKeySequence::Open, path);
+    assert(status->text() == "White to play");
+    boardKey(Qt::Key_Right);
+    play();
+    press(QKeySequence::Undo);
+    confirm(restart, QMessageBox::Yes); // Back at the saved position.
+    play();
+    confirm(restart, QMessageBox::Cancel); // A fresh game with the same move.
+    reviewGame([&](QDialog &, QListWidget &) {
+      gameFile(QKeySequence::Save, directory.filePath("history.sgf"));
+    });
+    assert(window.close());
+  }
+
+  void checkSaveDuringReply() {
+    QTemporaryDir directory;
+    assert(directory.isValid());
+    window.show();
+    QApplication::processEvents();
+    newGame({"Gomoku", "One player, Black"});
+    play();
+    const auto path = directory.filePath("thinking.sgf");
+    chooseSave(path, [] {
+      waitPastReplyDelay();
+      answerPrompt(QMessageBox::Cancel);
+    });
+    assert(!window.close());
+    assert(status->text() == "Black to play");
+    QFile file(path);
+    assert(file.open(QIODevice::ReadOnly));
+    assert(SgfReader::read(file.readAll()).replay.moves.size() == 1);
+    const auto latest = directory.filePath("latest.sgf");
+    chooseSave(latest);
+    assert(window.close());
+    QFile saved(latest);
+    assert(saved.open(QIODevice::ReadOnly));
+    assert(SgfReader::read(saved.readAll()).replay.moves.size() == 2);
   }
 
   void checkGameFiles(QSettings &store) {
@@ -824,18 +935,25 @@ struct WindowTest {
       assert(list.currentRow() == 1 && QFile::exists(retry));
     });
     gameFile(QKeySequence::Open, {});
-    gameFile(QKeySequence::Open, path, QMessageBox::No);
+    press(QKeySequence::Undo);
+    gameFile(QKeySequence::Open, path, QMessageBox::Cancel);
+    assert(status->text() == "White to play");
+    boardKey(Qt::Key_Left);
+    boardKey(Qt::Key_Left);
+    play(); // Same move count as the last save, different continuation.
     assert(status->text() == "Black to play");
     writeBroken("invalid");
     gameFile(QKeySequence::Open, broken, QMessageBox::NoButton, "Invalid");
     writeBroken("(;FF[4]GM[4]SZ[15]RU[Standard];B[ao];W[ao])");
-    gameFile(QKeySequence::Open, broken, QMessageBox::Yes, "Invalid Gomoku");
+    gameFile(QKeySequence::Open, broken, QMessageBox::Discard,
+             "Invalid Gomoku");
     writeBroken("(;GM[4]RU[Renju])");
     gameFile(QKeySequence::Open, broken, QMessageBox::NoButton,
              "Unsupported Gomoku rules");
     reviewGame([](QDialog &, QListWidget &list) { assert(list.count() == 3); });
     writeBroken("(;GM[4]SZ[15];B[hh]C[note](;W[ig])(;W[ff]))");
-    gameFile(QKeySequence::Open, broken, QMessageBox::Yes, "side variations");
+    gameFile(QKeySequence::Open, broken, QMessageBox::Discard,
+             "side variations");
     reviewGame([](QDialog &, QListWidget &list) {
       assert(list.count() == 3 && list.item(2)->text() == "2. White J9");
     });
@@ -870,7 +988,7 @@ struct WindowTest {
     gameFile(QKeySequence::Open, broken);
     assert(status->text() == "White wins");
     writeBroken("(;GM[4]RE[0];B[hh])");
-    gameFile(QKeySequence::Open, broken, QMessageBox::Yes,
+    gameFile(QKeySequence::Open, broken, QMessageBox::NoButton,
              "disagrees with the board");
     assert(status->text() == "White to play");
 
@@ -887,11 +1005,12 @@ struct WindowTest {
     const auto scored = board->grab().toImage();
     gameFile(QKeySequence::Save, goPath);
     const auto goHistorySave = checkMatchingSave(goPath);
-    gameFile(QKeySequence::Open, path, QMessageBox::Yes);
+    gameFile(QKeySequence::Open, path);
     assert(window.windowTitle() == "QtGo — Gomoku");
-    gameFile(QKeySequence::Open, broken, QMessageBox::Yes, "could not restore");
+    gameFile(QKeySequence::Open, broken, QMessageBox::NoButton,
+             "could not restore");
     assert(status->text() == "White to play");
-    gameFile(QKeySequence::Open, goHistorySave, QMessageBox::Yes);
+    gameFile(QKeySequence::Open, goHistorySave);
     assert(window.windowTitle() == "QtGo — Go");
     assert(status->text() == "Black wins by 3.5 points");
     assert(board->grab().toImage() == scored);
@@ -901,11 +1020,12 @@ struct WindowTest {
     });
     press(QKeySequence::Undo);
     waitForStatus("White to play - Opponent passed");
-    gameFile(QKeySequence::Open, broken, QMessageBox::Yes, "could not restore");
-    confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Yes);
+    gameFile(QKeySequence::Open, broken, QMessageBox::Discard,
+             "could not restore");
+    confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Discard);
     const auto goResigned = directory.filePath("go-resigned.sgf");
     gameFile(QKeySequence::Save, goResigned);
-    gameFile(QKeySequence::Open, goResigned, QMessageBox::Yes);
+    gameFile(QKeySequence::Open, goResigned);
     assert(status->text() == "Black wins by resignation");
     reviewGame([](QDialog &, QListWidget &list) {
       assert(list.count() == 23 && list.item(21)->text() == "21. Black Pass");
@@ -917,7 +1037,7 @@ struct WindowTest {
     waitForStatus("Black wins by 3.5 points");
 
     writeBroken("(;SZ[9]RU[Chinese]RE[?];B[];W[]QS[GNU Go score - unknown])");
-    gameFile(QKeySequence::Open, broken, QMessageBox::Yes);
+    gameFile(QKeySequence::Open, broken);
     assert(status->text() == "Saved GNU Go score - unknown");
     reviewGame([&](QDialog &, QListWidget &) {
       press(QKeySequence::Copy);
@@ -1029,9 +1149,9 @@ struct WindowTest {
     press(QKeySequence::Undo);
     waitForStatus("White to play - Opponent passed");
     assert(window.focusWidget() == board);
-    confirm(restart, QMessageBox::No);
+    confirm(restart, QMessageBox::Cancel);
     assert(status->text() == "White to play - Opponent passed");
-    confirm(restart, QMessageBox::Yes);
+    confirm(restart, QMessageBox::Discard);
     waitForStatus("Black to play");
     confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Yes);
     assert(status->text() == "White wins by resignation");
@@ -1042,6 +1162,16 @@ struct WindowTest {
     assert(window.focusWidget() == board);
     press(Qt::Key_P);
     waitForStatus("White to play - Opponent passed");
+    QTemporaryDir directory;
+    assert(directory.isValid());
+    const auto path = directory.filePath("pass.sgf");
+    chooseSave(path);
+    press(restart);
+    waitForStatus("Black to play");
+    window.activateWindow();
+    QApplication::processEvents();
+    gameFile(QKeySequence::Open, path);
+    assert(status->text() == "White to play - Opponent passed");
   }
 
   void checkGomokuActions() {
@@ -1072,7 +1202,7 @@ struct WindowTest {
     press(Qt::Key_C);
     play();
     assert(status->text().contains("Thinking"));
-    confirm(restart, QMessageBox::Yes);
+    confirm(restart, QMessageBox::Discard);
     waitPastReplyDelay();
     assert(coordinates->isChecked() && window.focusWidget() == board);
     assert(status->text() == "Black to play");
@@ -1123,7 +1253,8 @@ static void checkPreferencesAcrossWindows(const QString &path) {
     first.window.resize(540, 560);
     // The footer's minimum width depends on the controls and system font.
     savedSize = first.window.size();
-    first.window.close();
+    answerPrompt(QMessageBox::Discard);
+    assert(first.window.close());
   }
   {
     QSettings store(path, QSettings::IniFormat);
@@ -1144,7 +1275,8 @@ static void checkPreferencesAcrossWindows(const QString &path) {
       dialog->reject();
     });
     next.press(QKeySequence::New);
-    next.window.close();
+    answerPrompt(QMessageBox::Discard);
+    assert(next.window.close());
   }
   QSettings store(path, QSettings::IniFormat);
   const auto saved = preferences::load(store);
@@ -1174,8 +1306,9 @@ static void checkRestoreOnStart(QSettings &store, bool resizeAfterReset) {
   const auto geometry = test.window.geometry();
   test.play();
 
-  for (bool cancel : {true, false}) {
-    QTimer::singleShot(0, [cancel] {
+  for (auto answer :
+       {QMessageBox::NoButton, QMessageBox::Cancel, QMessageBox::Discard}) {
+    QTimer::singleShot(0, [answer] {
       auto dialog = QApplication::activeModalWidget();
       assert(dialog);
       auto buttons = dialog->findChild<QDialogButtonBox *>();
@@ -1187,14 +1320,17 @@ static void checkRestoreOnStart(QSettings &store, bool resizeAfterReset) {
         QApplication::sendEvent(restore, &space);
       }
       assert(dialog->focusWidget() == buttons->button(QDialogButtonBox::Ok));
-      QKeyEvent key(QEvent::KeyPress, cancel ? Qt::Key_Escape : Qt::Key_Return,
+      QKeyEvent key(QEvent::KeyPress,
+                    answer == QMessageBox::NoButton ? Qt::Key_Escape
+                                                    : Qt::Key_Return,
                     Qt::NoModifier);
       QApplication::sendEvent(dialog, &key);
+      answerPrompt(answer);
     });
     test.press(QKeySequence::New);
     test.window.activateWindow();
     QApplication::processEvents();
-    if (cancel) {
+    if (answer != QMessageBox::Discard) {
       assert(test.window.geometry() == geometry &&
              test.coordinates->isChecked());
       assert(test.status->text() == "White to play");
@@ -1415,6 +1551,9 @@ int main(int argc, char **argv) {
   store.clear();
   WindowTest(store).checkGameSwitchAndUndo();
   WindowTest(store).checkGameFiles(store);
+  store.clear();
+  WindowTest(store).checkSaveBeforeLeaving(store);
+  WindowTest(store).checkSaveDuringReply();
   checkPreferencesAcrossWindows(directory.filePath("reopen.ini"));
   checkRestoreOnStart(store, false);
   {

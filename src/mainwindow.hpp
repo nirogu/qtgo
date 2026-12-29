@@ -8,6 +8,7 @@
 #include "sgf_dialog.hpp"
 #include "shortcuts.hpp"
 #include <QCheckBox>
+#include <QCloseEvent>
 #include <QFileDialog>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -36,6 +37,7 @@ class MainWindow : public QWidget {
   QSettings &store;
   QByteArray geometryAtReset;
   Settings settings;
+  QList<Move> savedMoves;
   std::unique_ptr<Go> go = std::make_unique<Go>();
   GomokuGame gomoku;
 
@@ -85,6 +87,7 @@ class MainWindow : public QWidget {
   }
 
   void startGame() {
+    savedMoves.clear();
     prepareBoard();
     if (settings.game == GameType::Go) {
       gomoku.stop();
@@ -97,6 +100,53 @@ class MainWindow : public QWidget {
 
   const GameHistory &currentHistory() const {
     return settings.game == GameType::Go ? go->history() : gomoku.history();
+  }
+
+  QList<Move> currentMoves() const {
+    const auto &game = currentHistory();
+    return game.replayThrough(game.positions.size() - 1).moves;
+  }
+
+  bool hasUnsavedMoves() const {
+    const auto &game = currentHistory();
+    return game.result.code.isEmpty() && game.positions.size() > 1 &&
+           currentMoves() != savedMoves;
+  }
+
+  bool saveGame() {
+    QWidget *parent = this;
+    if (historyDialog)
+      parent = historyDialog;
+    // Match the snapshot written by saveSgf, even if a reply arrives while
+    // the file dialog is open.
+    const auto moves = currentMoves();
+    if (!saveSgf(parent, GameRecord(currentHistory(), settings)))
+      return false;
+    savedMoves = moves;
+    if (historyDialog)
+      historyDialog->gameSaved();
+    return true;
+  }
+
+  bool confirmLeave(const QString &question, const QString &confirmation = {}) {
+    if (!confirmation.isEmpty() && !hasUnsavedMoves() &&
+        QMessageBox::question(this, "QtGo", confirmation,
+                              QMessageBox::Yes | QMessageBox::No,
+                              QMessageBox::No) != QMessageBox::Yes)
+      return false;
+    QString message = question;
+    while (hasUnsavedMoves()) {
+      const auto answer = QMessageBox::question(
+          this, "QtGo", message,
+          QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel,
+          QMessageBox::Cancel);
+      if (answer == QMessageBox::Discard)
+        return true;
+      if (answer != QMessageBox::Save || !saveGame())
+        return false;
+      message = "The game changed while you were saving. " + question;
+    }
+    return true;
   }
 
   int reviewHistory() {
@@ -169,27 +219,14 @@ class MainWindow : public QWidget {
                            "GNU Go is required to load Go games.");
       return;
     }
-    if (!confirmLoad() ||
+    if (!confirmLeave("Save the current game before loading another game?") ||
         !restoreGame(saved.settings, saved.replay, "Load game"))
       return;
+    savedMoves = saved.replay.moves;
     if (!isGo && !saved.replay.result.code.isEmpty() &&
         saved.replay.result.code != gomoku.history().result.code)
       saved.skipped.append("a result that disagrees with the board");
     showSkipped(saved.skipped);
-  }
-
-  bool confirmLoad() {
-    const bool playing =
-        settings.game == GameType::Go ? go->inProgress() : gomoku.inProgress();
-    const auto &game = currentHistory();
-    if (!playing && game.positions.size() == 1)
-      return true;
-    const auto message =
-        playing ? "Replace the current game? Unsaved moves will be lost."
-                : "Replace this game and its move history?";
-    return QMessageBox::question(this, "Load game", message,
-                                 QMessageBox::Yes | QMessageBox::No,
-                                 QMessageBox::No) == QMessageBox::Yes;
   }
 
   bool restoreGame(const Settings &options, const GameReplay &replay,
@@ -250,7 +287,8 @@ class MainWindow : public QWidget {
 
   void newGame() {
     NewGameDialog dialog(this, settings, hasGnuGo());
-    if (dialog.exec() == QDialog::Accepted) {
+    if (dialog.exec() == QDialog::Accepted &&
+        confirmLeave("Save the current game before starting a new game?")) {
       settings = dialog.collectSettings();
       if (dialog.restoreRequested()) {
         store.clear();
@@ -259,7 +297,8 @@ class MainWindow : public QWidget {
       }
       preferences::save(store, settings);
       startGame();
-    }
+    } else
+      board.setFocus();
   }
 
   void restartGame() {
@@ -268,10 +307,8 @@ class MainWindow : public QWidget {
       board.setFocus();
       return;
     }
-    if (QMessageBox::question(this, "QtGo",
-                              "Restart the game and clear its move history?",
-                              QMessageBox::Yes | QMessageBox::No,
-                              QMessageBox::No) != QMessageBox::Yes) {
+    if (!confirmLeave("Save the current game before restarting?",
+                      "Restart the game and clear its move history?")) {
       board.setFocus();
       return;
     }
@@ -279,8 +316,8 @@ class MainWindow : public QWidget {
   }
 
   void resignGame() {
-    if (QMessageBox::question(this, "QtGo", "Resign the game?") !=
-        QMessageBox::Yes) {
+    if (!confirmLeave("Save the current game before resigning?",
+                      "Resign the game?")) {
       board.setFocus();
       return;
     }
@@ -299,6 +336,11 @@ class MainWindow : public QWidget {
   }
 
   void closeEvent(QCloseEvent *event) override {
+    if (!confirmLeave("Save the current game before closing QtGo?")) {
+      event->ignore();
+      board.setFocus();
+      return;
+    }
     // Keep geometry cleared unless the user changed it after resetting.
     const auto geometry = saveGeometry();
     if (geometry != geometryAtReset)
@@ -357,15 +399,9 @@ public:
     bindShortcut(save, QKeySequence::Save, "Save game as SGF");
     bindShortcut(load, QKeySequence::Open, "Load saved game");
     connect(&save, &QPushButton::clicked, this, [this] {
-      QWidget *parent = this;
-      if (historyDialog)
-        parent = historyDialog;
-      const bool saved =
-          saveSgf(parent, GameRecord(currentHistory(), settings));
+      saveGame();
       if (!historyDialog)
         board.setFocus();
-      else if (saved)
-        historyDialog->gameSaved();
     });
     connect(&load, &QPushButton::clicked, this, [this] {
       loadGame();

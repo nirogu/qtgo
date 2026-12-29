@@ -20,8 +20,10 @@ gets in your way, [report it or ask for help](#reporting-accessibility-issues).
    crosses mark dead stones. In either game, press `Ctrl+R` and confirm
    to resign. Press `Ctrl+Z` to undo and resume play with focus on the board.
 5. From the board, press `Ctrl+S` to save an `.sgf` file or `Ctrl+O` to
-   open one. If QtGo asks to replace the current game, **No** is the
-   default. Choose **Yes** to load the file. Focus returns to the board.
+   open one. If you have unsaved moves in an unfinished game, QtGo asks
+   before you close the window, resign, restart, start a new game or load
+   another game. Tab to **Save** or **Discard** and press `Space` to continue.
+   **Cancel** is the default. Press `Esc` to return to the board.
 6. Press `Ctrl+H` to review either game. Focus starts on the latest
    entry in the move list. Press `Up` or `Down` to step through moves
    and `Home` or `End` to jump to the start or end. Each numbered move
