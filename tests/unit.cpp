@@ -5,9 +5,37 @@
 #include "preferences.hpp"
 #include "sgf_reader.hpp"
 #include <QCoreApplication>
+#include <QProcess>
 #include <QTemporaryDir>
 #include <cassert>
 #include <utility>
+
+static void checkCommandLine() {
+  QProcess qtgo;
+  auto environment = QProcessEnvironment::systemEnvironment();
+  environment.insert("QT_QPA_PLATFORM", "no-display");
+  environment.insert("PATH", "/nonexistent");
+  qtgo.setProcessEnvironment(environment);
+  const auto program = QCoreApplication::applicationDirPath() + "/qtgo";
+  auto run = [&](const QStringList &arguments, bool success) {
+    qtgo.start(program, arguments);
+    assert(qtgo.waitForFinished(5000));
+    assert(qtgo.exitStatus() == QProcess::NormalExit);
+    assert((qtgo.exitCode() == 0) == success);
+    const auto output = qtgo.readAllStandardOutput();
+    const auto error = qtgo.readAllStandardError();
+    assert(success ? error.isEmpty() : output.isEmpty());
+    return success ? output : error;
+  };
+  const auto help = run({"--help"}, true);
+  assert(help.contains("Usage:") && help.contains("[file]") &&
+         help.contains("--version") && help.contains("SGF"));
+  assert(run({"-h"}, true) == help);
+  assert(run({"--version"}, true) == "QtGo " QTGO_VERSION "\n");
+  assert(run({"-v"}, true) == "QtGo " QTGO_VERSION "\n");
+  assert(run({"--unknown"}, false).contains("unknown"));
+  assert(run({"a.sgf", "b.sgf"}, false).contains("at most one"));
+}
 
 static void checkRuleDefaults() {
   GoSettings japanese;
@@ -990,6 +1018,7 @@ static void checkComputerOpeningAndUndo() {
 
 int main(int argc, char **argv) {
   QCoreApplication app(argc, argv);
+  checkCommandLine();
   checkRuleDefaults();
   checkSavedGames();
   checkSgfImport();

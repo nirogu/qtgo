@@ -263,22 +263,20 @@ class MainWindow : public QWidget {
               ". Save to a new file to keep the original intact.");
   }
 
-  void loadGame() {
-    const auto path =
-        QFileDialog::getOpenFileName(this, "Load game", {}, sgfFilter);
+  bool loadGame(const QString &path) {
     auto loaded = loadSgf(this, path);
     if (!loaded)
-      return;
+      return false;
     const bool isGo = loaded->settings.game == GameType::Go;
     if (isGo && !hasGnuGo()) {
       QMessageBox::warning(this, "Load game",
                            "GNU Go is required to load Go games.");
-      return;
+      return false;
     }
     if (!confirmLeave("Save the current game before loading another game?", {},
                       path) ||
         !restoreGame(loaded->settings, loaded->replay, "Load game"))
-      return;
+      return false;
     saved = snapshot();
     if (isGo && !loaded->replay.marks.empty() && go->history().marks.empty() &&
         !loaded->replay.result.code.isEmpty())
@@ -287,6 +285,7 @@ class MainWindow : public QWidget {
         loaded->replay.result.code != saved.result)
       loaded->skipped.append("a result that disagrees with the board");
     showSkipped(loaded->skipped);
+    return true;
   }
 
   bool restoreGame(const Settings &options, const GameReplay &replay,
@@ -477,7 +476,7 @@ class MainWindow : public QWidget {
             &MainWindow::restartGame);
     game->addSeparator();
     command(game, "&Load…", QKeySequence::Open, [this] {
-      loadGame();
+      loadGame(QFileDialog::getOpenFileName(this, "Load game", {}, sgfFilter));
       board.setFocus();
     });
     save = command(game, "&Save…", QKeySequence::Save, [this] {
@@ -596,7 +595,7 @@ class MainWindow : public QWidget {
   }
 
 public:
-  explicit MainWindow(QSettings &preferencesStore)
+  explicit MainWindow(QSettings &preferencesStore, const QString &path = {})
       : store(preferencesStore), settings(preferences::load(store)) {
     buildLayout();
     buildMenus();
@@ -607,6 +606,7 @@ public:
       settings.game = GameType::Gomoku;
     if (!restoreGeometry(store.value("geometry").toByteArray()))
       resize(680, 730);
-    startGame();
+    if (path.isEmpty() || !loadGame(path))
+      startGame();
   }
 };

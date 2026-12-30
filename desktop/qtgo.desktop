@@ -2,7 +2,8 @@
 Type=Application
 Name=QtGo
 Comment=Play Go or Gomoku against the computer or a friend
-Exec=qtgo
+Exec=qtgo -- %f
+MimeType=application/x-go-sgf;
 Icon=qtgo
 Terminal=false
 Categories=Game;BoardGame;

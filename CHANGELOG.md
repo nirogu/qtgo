@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Added
+
+- Open a saved Go or Gomoku game with `qtgo game.sgf`. On Linux, you can
+  also choose QtGo from your file manager’s **Open With** menu for SGF files.
+- Run `qtgo --help` (`-h`) for usage or `qtgo --version` (`-v`) for the
+  version. Both commands work without a display or GNU Go.
+
 ## [1.4] — 2026-12-29
 
 ### Added

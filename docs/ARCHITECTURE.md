@@ -6,10 +6,14 @@ Gomoku runs entirely inside QtGo.
 
 ## Starting a game
 
-[`main.cpp`](../src/main.cpp) creates a per-user `QSettings` store and
+[`main.cpp`](../src/main.cpp) parses arguments with `QCommandLineParser`
+before creating `QApplication` so help, version and usage errors work
+without a display. For graphical launches it creates a per-user `QSettings` store and
 passes it to [`MainWindow`](../src/mainwindow.hpp). The window owns the
 board, controls, game settings and both game controllers. It restores
-the window geometry and coordinates toggle, then starts a fresh game.
+the window geometry and coordinates toggle, then opens the optional SGF path
+with the same loader as **Game → Load**. It starts a fresh game only
+when no file was supplied or loading failed or was canceled.
 If GNU Go is unavailable, the window selects Gomoku for this session
 without writing that fallback to the store.
 

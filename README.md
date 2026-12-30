@@ -32,6 +32,16 @@ Read the **[User Manual](docs/MANUAL.md)** for game settings, scoring,
 move history and keyboard shortcuts. Open it offline with **Help → User
 Manual** or `F1`.
 
+### Command line
+
+Run `qtgo` to start a fresh game with your saved settings or
+`qtgo game.sgf` to open a saved game. Quote paths with spaces, for
+example `qtgo "my game.sgf"`. On Linux, you can also choose QtGo
+from your file manager’s **Open With** menu for SGF files.
+
+Use `qtgo --help` (`-h`) for usage or `qtgo --version` (`-v`) for the
+version. Both work without a display or GNU Go.
+
 ## Run the Linux release (x86-64)
 
 Download the Linux archive and its `.sha256` file from

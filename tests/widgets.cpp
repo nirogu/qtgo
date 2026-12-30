@@ -2063,6 +2063,38 @@ static void checkRestoreOnStart(QSettings &store, bool resizeAfterReset) {
          (resizeAfterReset ? QSize(640, 520) : QSize(680, 730)));
 }
 
+static void checkStartupFile() {
+  QTemporaryDir directory;
+  assert(directory.isValid());
+  QSettings store(directory.filePath("qtgo.ini"), QSettings::IniFormat);
+  const auto path = directory.filePath("saved game.sgf");
+  store.setValue("game", "go");
+  WindowTest::writeFixture(path, "(;GM[4];B[hh])");
+  {
+    MainWindow window(store, path);
+    assert(window.windowTitle() == "QtGo — Gomoku");
+    assert(window.findChild<QLabel *>()->text() == "White to play");
+    assert(window.close());
+    assert(store.value("game") == "go");
+  }
+
+  store.setValue("game", "gomoku");
+  WindowTest::writeFixture(path, "(;GM[1]SZ[9];B[dd])");
+  if (!QStandardPaths::findExecutable("gnugo").isEmpty()) {
+    MainWindow window(store, path);
+    assert(window.windowTitle() == "QtGo — Go");
+    assert(window.findChild<QLabel *>()->text() == "White to play");
+    assert(window.close());
+    assert(store.value("game") == "gomoku");
+  }
+
+  ScopedPath missing("/nonexistent");
+  answerPrompt(QMessageBox::Ok);
+  MainWindow fallback(store, path);
+  assert(fallback.windowTitle() == "QtGo — Gomoku");
+  assert(fallback.findChild<QLabel *>()->text() == "Black to play");
+}
+
 int main(int argc, char **argv) {
   QApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
   QApplication app(argc, argv);
@@ -2089,6 +2121,7 @@ int main(int argc, char **argv) {
   QTemporaryDir directory;
   assert(directory.isValid());
   QSettings store(directory.filePath("qtgo.ini"), QSettings::IniFormat);
+  checkStartupFile();
   checkSgfSaveLimit();
   checkSgfFileFailures();
   checkAboutDialog();

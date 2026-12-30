@@ -3,14 +3,24 @@
 qtgo \- play Go or Gomoku against the computer or a local opponent
 .SH SYNOPSIS
 .B qtgo
+.RI [ options ]
+.RI [ file ]
 .SH DESCRIPTION
-On first launch,
+Supply one SGF file to open a saved game without changing startup settings.
+For example, run
+.B qtgo game.sgf
+or use
+.B qtgo \-\- \-game.sgf
+for a filename starting with a dash.
+If loading fails or you cancel it, QtGo starts a fresh game.
+.PP
+On first launch without a file,
 .B QtGo
 starts a 19 by 19 Go game if it finds GNU Go.
 Otherwise it starts a 15 by 15 Standard Gomoku game.
 By default, you play Black against the computer.
 .PP
-Later launches start a fresh game with the last saved settings.
+Later launches without a file start a fresh game with the last saved settings.
 QtGo restores the window size, position and coordinate labels.
 If GNU Go is missing, QtGo starts Gomoku and keeps your saved game choice.
 .PP
@@ -241,6 +251,14 @@ copies the settings, numbered moves and any result as plain text.
 Press Ctrl+S to save the full game as SGF and keep your place in the list.
 Both actions include the whole game regardless of the selected move.
 Undo removes moves from the record.
+.SH OPTIONS
+These options work without a display or GNU Go.
+.TP
+.BR \-h ", " \-\-help
+Print usage information and exit.
+.TP
+.BR \-v ", " \-\-version
+Print the QtGo version and exit.
 .SH KEYBOARD CONTROLS
 .TP
 .B F1

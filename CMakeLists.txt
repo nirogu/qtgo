@@ -71,6 +71,7 @@ if(BUILD_TESTING)
   endfunction()
 
   qtgo_test(unit Core)
+  add_dependencies(qtgo_unit qtgo)
   qtgo_test(integration Core)
   qtgo_test(widgets Widgets)
   qt_add_resources(qtgo_widgets widget_resources PREFIX "/" FILES ${qtgo_resources})
