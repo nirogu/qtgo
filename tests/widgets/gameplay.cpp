@@ -1,8 +1,130 @@
 #include "checks.hpp"
+#include "fake_gnugo.hpp"
 #include "helpers.hpp"
 #include "history_dialog.hpp"
 #include "window.hpp"
 #include <QTemporaryDir>
+
+void checkMoveAnnouncements() {
+  QTemporaryDir directory;
+  assert(directory.isValid());
+  QSettings store(directory.filePath("moves.ini"), QSettings::IniFormat);
+  store.setValue("game", "gomoku");
+  store.setValue("Gomoku/overlines", "forbidden");
+  store.setValue("computer", "none");
+  {
+    WindowTest game(store);
+    expectAnnouncements({"Black played H8. White to play"},
+                        [&] { game.play(); });
+    assert(game.status->accessibleDescription() == "Black played H8.");
+    expectAnnouncements({"H8 is occupied. White to play"},
+                        [&] { game.play(); });
+    expectAnnouncements({"Move undone. Black to play"},
+                        [&] { game.press(QKeySequence::Undo); });
+    assert(game.status->accessibleDescription() == "Move undone.");
+    for (int i = 0; i < 4; ++i) {
+      game.play();
+      game.boardKey(Qt::Key_Up);
+      game.play();
+      game.boardKey(Qt::Key_Right);
+      game.boardKey(Qt::Key_Down);
+    }
+    // Leave a gap at M8. Filling it would connect six black stones.
+    game.boardKey(Qt::Key_Right);
+    game.play();
+    game.boardKey(Qt::Key_Up);
+    game.play();
+    expectAnnouncements({"N9 is occupied. Black to play"},
+                        [&] { game.play(); });
+    game.boardKey(Qt::Key_Left);
+    game.boardKey(Qt::Key_Down);
+    expectAnnouncements(
+        {"Playing at M8 would make more than five. Black to play"},
+        [&] { game.play(); });
+    game.press(QKeySequence::Undo);
+    game.press(QKeySequence::Undo);
+    expectAnnouncements({"Black played M8. Black wins"}, [&] { game.play(); });
+    assert(game.status->text() == "Black wins");
+  }
+  store.setValue("computer", "black");
+  {
+    WindowTest game(store);
+    game.boardKey(Qt::Key_Left);
+    expectAnnouncements({"Black played H8. White to play"},
+                        [&] { game.waitForStatus("White to play"); });
+    assert(game.board->accessibleDescription() == "G8, empty. White to play");
+  }
+
+  store.setValue("game", "go");
+  store.setValue("computer", "white");
+  {
+    FakeGnuGo engine("play black K10", "? illegal move");
+    WindowTest game(store);
+    game.waitForStatus("Black to play");
+    game.play();
+    game.boardKey(Qt::Key_Right);
+    game.play(); // Ignored while the first placement is pending.
+    expectAnnouncements({"Illegal move at K10. Black to play"}, [&] {
+      game.waitForStatus("Black to play - Illegal move");
+    });
+    assert(game.status->accessibleDescription() == "Illegal move at K10.");
+  }
+  {
+    FakeGnuGo engine("genmove white", "= pass");
+    WindowTest game(store);
+    game.waitForStatus("Black to play");
+    expectAnnouncements({"Black passed. White is thinking",
+                         "White passed. White wins by 6.5 points"},
+                        [&] {
+                          game.press(Qt::Key_P);
+                          game.waitForStatus("White wins by 6.5 points");
+                        });
+    expectAnnouncements({"2 moves undone. Black to play"}, [&] {
+      game.press(QKeySequence::Undo);
+      game.waitForStatus("Black to play");
+    });
+  }
+}
+
+void checkGoCaptureAnnouncements() {
+  QTemporaryDir directory;
+  assert(directory.isValid());
+  QSettings store(directory.filePath("captures.ini"), QSettings::IniFormat);
+  store.setValue("computer", "none");
+  store.setValue("Go/size", 9);
+  WindowTest game(store);
+  game.waitForStatus("Black to play");
+  // Black surrounds two white stones in the bottom left corner.
+  for (int i = 0; i < 4; ++i)
+    game.boardKey(Qt::Key_Left);
+  for (int i = 0; i < 3; ++i)
+    game.boardKey(Qt::Key_Down);
+  for (int i = 0; i < 2; ++i) {
+    game.play();
+    game.waitForStatus("White to play");
+    game.boardKey(Qt::Key_Down);
+    game.play();
+    game.waitForStatus("Black to play");
+    game.boardKey(Qt::Key_Right);
+    if (i == 0) {
+      expectAnnouncements({"Black played B1, capturing 1 stone. White to play"},
+                          [&] {
+                            game.play();
+                            game.waitForStatus("White to play");
+                          });
+      game.press(QKeySequence::Undo);
+      game.waitForStatus("Black to play");
+      game.boardKey(Qt::Key_Up);
+    }
+  }
+  expectAnnouncements({"Black played C1, capturing 2 stones. White to play"},
+                      [&] {
+                        game.play();
+                        game.waitForStatus("White to play");
+                      });
+  assert(game.status->accessibleDescription() ==
+         "Black played C1, capturing 2 stones.");
+}
 
 void checkHistoryFollowsLatestMove() {
   GameHistory game;
@@ -88,6 +210,7 @@ void WindowTest::checkResumeFromHistory() {
   resumeFrom(2);
   assert(status->text() == "Black to play");
   resumeFrom(1);
+  assert(status->accessibleDescription().isEmpty());
   assert(status->text() == "White to play");
   play();
   assert(status->text().contains("Occupied"));
@@ -395,7 +518,8 @@ void WindowTest::checkGoActions() {
   assert(status->text() == "White to play - Opponent passed");
   confirm(restart, QMessageBox::Discard);
   waitForStatus("Black to play");
-  confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Yes);
+  expectAnnouncements({"Black resigned. White wins"},
+                      [&] { confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Yes); });
   assert(status->text() == "White wins by resignation");
   assert(!showsLabel("Estimated score"));
   press(Qt::Key_D);

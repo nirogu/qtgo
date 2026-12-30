@@ -28,6 +28,7 @@
 #include <QVBoxLayout>
 #include <functional>
 #include <memory>
+#include <utility>
 
 class MainWindow : public QWidget {
   Board board;
@@ -49,6 +50,8 @@ class MainWindow : public QWidget {
   QSettings &store;
   QByteArray geometryAtReset;
   Settings settings;
+  qsizetype announcedMoves = 0;
+  QPoint attemptedPoint = noPoint;
   bool useDefaultsForNewGame = false;
   struct Snapshot {
     QList<Move> moves;
@@ -104,7 +107,9 @@ class MainWindow : public QWidget {
     status.setFont(font);
   }
 
-  void prepareBoard() {
+  void prepareBoard(qsizetype existingMoves = 0) {
+    announcedMoves = existingMoves;
+    attemptedPoint = noPoint;
     bool isGo = settings.game == GameType::Go;
     setWindowTitle(isGo ? "QtGo - Go" : "QtGo - Gomoku");
     // A newly loaded score needs its own marks even after another scored game.
@@ -221,6 +226,66 @@ class MainWindow : public QWidget {
     board.setFocus();
   }
 
+  // Compare published positions only. GNU Go can still be validating a
+  // placement or refreshing the captured stones when its busy status arrives.
+  QString moveFeedback(Stone next, bool ready) {
+    const auto &game = currentHistory();
+    const auto count = game.moveCount();
+    const auto previous = std::exchange(announcedMoves, count);
+    const auto attempt = std::exchange(attemptedPoint, noPoint);
+    if (count < previous)
+      return previous - count == 1
+                 ? QString("Move undone.")
+                 : QString("%1 moves undone.").arg(previous - count);
+
+    const auto &after = game.positions.last();
+    const bool isGo = settings.game == GameType::Go;
+    const int size = isGo ? settings.go.size : settings.gomoku.size;
+    if (count == previous) {
+      if (!ready || attempt == noPoint)
+        return {};
+      const auto point = boardCoordinate(size, attempt);
+      if (after.black.contains(attempt) || after.white.contains(attempt))
+        return point + " is occupied.";
+      return isGo ? "Illegal move at " + point + "."
+                  : "Playing at " + point + " would make more than five.";
+    }
+
+    const auto move = after.lastMove;
+    const auto player = playerName(opposite(next));
+    if (move.kind == Move::Pass)
+      return player + " passed.";
+    if (move.kind == Move::Resign)
+      return player + " resigned.";
+    auto text = player + " played " + boardCoordinate(size, move.point);
+    const auto &before = game.positions.at(count - 1);
+    const auto captures = next == Stone::Black
+                              ? before.black.size() - after.black.size()
+                              : before.white.size() - after.white.size();
+    if (captures == 1)
+      text += ", capturing 1 stone";
+    else if (captures > 1)
+      text += QString(", capturing %1 stones").arg(captures);
+    return text + ".";
+  }
+
+  void announceStatus(Stone next, bool ready, bool thinking) {
+    const auto feedback = moveFeedback(next, ready);
+    status.setAccessibleDescription(feedback);
+    auto message = status.text();
+    if (ready && !feedback.isEmpty())
+      message = playerName(next) + " to play";
+    else if (thinking)
+      message = playerName(next) + " is thinking";
+    if (!feedback.isEmpty()) {
+      if (currentHistory().positions.last().lastMove == resignMove)
+        message = playerName(next) + " wins";
+      message = feedback + " " + message;
+    }
+    if (isVisible())
+      board.announce(message);
+  }
+
   void updateStatus(const QString &message, Stone preview, bool canUndo) {
     status.setText(message);
     layoutFooter();
@@ -246,17 +311,24 @@ class MainWindow : public QWidget {
           (phase != Go::Phase::Stopped || go->history().moveCount() > 0));
       pass.setEnabled(ready);
       updateStatus(message, ready ? go->turn() : Stone::Empty, go->canUndo());
+      if (phase == Go::Phase::Busy)
+        status.setAccessibleDescription({});
+      else
+        announceStatus(go->turn(), ready, phase == Go::Phase::Thinking);
     };
   }
 
   void connectGomoku() {
     gomoku.positionChanged = std::bind_front(&Board::setPosition, &board);
     gomoku.status = [this](const QString &message) {
-      updateFooter(!gomoku.history().result.code.isEmpty());
+      const bool finished = !gomoku.history().result.code.isEmpty();
+      const bool ready = gomoku.canPlay();
+      updateFooter(finished);
       history->setEnabled(true);
       save->setEnabled(true);
-      updateStatus(message, gomoku.canPlay() ? gomoku.turn() : Stone::Empty,
+      updateStatus(message, ready ? gomoku.turn() : Stone::Empty,
                    gomoku.canUndo());
+      announceStatus(gomoku.turn(), ready, !ready && !finished);
     };
   }
 
@@ -306,7 +378,7 @@ class MainWindow : public QWidget {
     settings.game = GameType::Gomoku;
     settings.computer = options.computer;
     settings.gomoku = options.gomoku;
-    prepareBoard();
+    prepareBoard(gomoku.history().moveCount());
     gomoku.publishState();
     return true;
   }
@@ -345,7 +417,7 @@ class MainWindow : public QWidget {
     settings.game = GameType::Go;
     settings.computer = options.computer;
     settings.go = options.go;
-    prepareBoard();
+    prepareBoard(go->history().moveCount());
     board.setPosition(go->history().positions.last());
     go->status(statusText, phase);
     return true;
@@ -568,8 +640,10 @@ class MainWindow : public QWidget {
     history = command(view, "&History", Qt::CTRL | Qt::Key_H,
                       &MainWindow::showHistory);
     shareAction(history, historyButton);
-    marks =
-        command(view, "&Score marks", Qt::Key_S, [this] { board.setFocus(); });
+    marks = command(view, "&Score marks", Qt::Key_S, [this] {
+      board.setFocus();
+      board.announceCursor();
+    });
     marks->setCheckable(true);
     connect(marks, &QAction::toggled, this, [this](bool checked) {
       scoreMarks.setChecked(checked);
@@ -662,6 +736,10 @@ class MainWindow : public QWidget {
     bindShortcut(pass, Qt::Key_P, "Pass");
     bindShortcut(undo, QKeySequence::Undo, "Undo");
     board.play = [this](QPoint p) {
+      // Keep the submitted coordinate even if the cursor moves before a reply.
+      if (settings.game == GameType::Go && go->busy())
+        return;
+      attemptedPoint = p;
       if (settings.game == GameType::Go)
         go->play(p);
       else

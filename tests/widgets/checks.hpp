@@ -1,5 +1,11 @@
 #pragma once
 #include <QSettings>
+#include <functional>
+
+void expectAnnouncements(const QStringList &expected,
+                         const std::function<void()> &action);
+void checkMoveAnnouncements();
+void checkGoCaptureAnnouncements();
 
 void checkBoardCoordinates();
 void checkBoardPreview();

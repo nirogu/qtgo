@@ -32,6 +32,7 @@ int main(int argc, char **argv) {
   QTemporaryDir directory;
   assert(directory.isValid());
   QSettings store(directory.filePath("qtgo.ini"), QSettings::IniFormat);
+  checkMoveAnnouncements();
   checkStartupFile();
   checkSgfSaveLimit();
   checkSgfFileFailures();
@@ -52,6 +53,7 @@ int main(int argc, char **argv) {
   WindowTest(store).checkMenus();
   store.clear();
   if (!QStandardPaths::findExecutable("gnugo").isEmpty()) {
+    checkGoCaptureAnnouncements();
     WindowTest(store).checkGoMoveLimit();
     WindowTest(store).checkGoActions();
     WindowTest(store).checkScoreMarks();

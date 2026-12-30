@@ -122,6 +122,32 @@ void checkBoardPreview() {
   assert(move == QPoint(10, 9));
 }
 
+void expectAnnouncements([[maybe_unused]] const QStringList &expected,
+                         const std::function<void()> &action) {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+  const bool active = QAccessible::isActive();
+  QAccessible::setActive(true);
+  static QStringList announcements;
+  announcements.clear();
+  auto previous =
+      QAccessible::installUpdateHandler([](QAccessibleEvent *event) {
+        if (event->type() == QAccessible::Announcement)
+          announcements.append(
+              static_cast<QAccessibleAnnouncementEvent *>(event)->message());
+      });
+#endif
+  action();
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+  QAccessible::installUpdateHandler(previous);
+  // Some Qt platform plugins cannot activate accessibility offscreen.
+  if (QAccessible::isActive() && announcements != expected)
+    qFatal("Expected announcements '%s', got '%s'",
+           qPrintable(expected.join(" | ")),
+           qPrintable(announcements.join(" | ")));
+  QAccessible::setActive(active);
+#endif
+}
+
 void checkAccessibleBoardCursor() {
   Board board;
   board.setFocusPolicy(Qt::StrongFocus);
@@ -153,27 +179,10 @@ void checkAccessibleBoardCursor() {
     press(Qt::Key_Down);
   }
   assert(description() == "A1, empty");
-#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
-  const bool active = QAccessible::isActive();
-  QAccessible::setActive(true);
-  static QStringList announcements;
-  announcements.clear();
-  auto previous =
-      QAccessible::installUpdateHandler([](QAccessibleEvent *event) {
-        if (event->type() == QAccessible::Announcement)
-          announcements.append(
-              static_cast<QAccessibleAnnouncementEvent *>(event)->message());
-      });
-#endif
-  press(Qt::Key_Left); // Already on the edge.
-  press(Qt::Key_Home);
-#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
-  QAccessible::installUpdateHandler(previous);
-  // Some Qt platform plugins cannot activate accessibility offscreen.
-  if (QAccessible::isActive())
-    assert(announcements == QStringList{"E5, empty"});
-  QAccessible::setActive(active);
-#endif
+  expectAnnouncements({"E5, empty"}, [&] {
+    press(Qt::Key_Left); // Already on the edge.
+    press(Qt::Key_Home);
+  });
   assert(description() == "E5, empty");
   Position position;
   position.white.append({4, 4});

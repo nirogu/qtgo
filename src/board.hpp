@@ -57,12 +57,24 @@ public:
   void setPosition(Position position) {
     current = std::move(position);
     marks = {};
-    updateCursor(true);
+    updateCursor();
   }
 
   void setScoreMarks(ScoreMarks scoreMarks) {
     marks = std::move(scoreMarks);
-    updateCursor(true);
+    updateCursor();
+  }
+
+  void announce([[maybe_unused]] const QString &text) {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+    QAccessibleAnnouncementEvent event(this, text);
+    QAccessible::updateAccessibility(&event);
+#endif
+  }
+
+  void announceCursor() {
+    if (hasFocus())
+      announce(intersectionText());
   }
 
   void reset(int size) {
@@ -129,27 +141,21 @@ private:
     return text;
   }
 
-  void updateCursor([[maybe_unused]] bool announce = false) {
+  void updateCursor(bool speak = false) {
     update();
     // History displays a disabled snapshot with no cursor.
     if (!isEnabled()) {
       setAccessibleDescription({});
       return;
     }
-    const auto text = intersectionText();
-    auto description = text;
+    auto description = intersectionText();
     if (previewColor != Stone::Empty)
       description += ". " + playerName(previewColor) + " to play";
     if (description == accessibleDescription())
       return;
     setAccessibleDescription(description);
-#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
-    // Keep navigation brief. The full description includes the turn on focus.
-    if (announce && hasFocus()) {
-      QAccessibleAnnouncementEvent event(this, text);
-      QAccessible::updateAccessibility(&event);
-    }
-#endif
+    if (speak)
+      announceCursor();
   }
 
   void resizeEvent(QResizeEvent *event) override {

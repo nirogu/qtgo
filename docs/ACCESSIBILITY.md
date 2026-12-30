@@ -80,11 +80,28 @@ and rows count up from the bottom. The description also identifies
 points on a winning line in Gomoku. In Go, turn on **Score marks** with
 `S` when available to include territory and dead stones.
 
-With Qt 6.8 or later, QtGo also requests a short announcement when
-you move the keyboard cursor or the contents at the cursor change
-while the board has focus. For example, pressing Right from K10 on an
-otherwise empty board gives “L10, empty”. Moving the mouse updates the
-description without requesting speech.
+With Qt 6.8 or later, QtGo requests a short announcement when you
+move the keyboard cursor. For example, pressing Right from K10 on an
+empty board gives "L10, empty". Moving the mouse updates the description
+without requesting speech.
+
+## Follow moves with a screen reader
+
+The status below the board includes an accessible description of the
+latest move or attempted placement. With Qt 6.8 or later, QtGo also
+requests announcements for both players, including the computer. You
+can leave the cursor in place and follow play elsewhere on the board.
+
+- A placement gives the color and coordinate, any captures and the next
+  turn or result. For example, "Black played C1, capturing 2 stones.
+  White to play".
+- A rejected move identifies the intersection and explains whether it
+  was occupied, illegal in Go or would make a forbidden overline in Gomoku.
+- QtGo reports passes, resignations, how many moves Undo removed, when
+  the computer is thinking and the game result.
+
+Loading a game or resuming from History gives the current status without
+announcing each earlier move.
 
 ## Priorities
 
@@ -92,8 +109,8 @@ description without requesting speech.
   keyboard alone. Keep it clear which control has focus.
 - Make it easy to find the board cursor, identify the last move and
   tell whose turn it is.
-- Keep board exploration accessible and extend screen reader feedback
-  to move results. See [known limitations](#known-limitations).
+- Keep board exploration and move results accessible to screen reader
+  users. See [known limitations](#known-limitations).
 - Explain how to play and contribute in plain language so readers can
   follow the instructions without seeing screenshots.
 
@@ -108,7 +125,9 @@ when controls or shortcuts change.
 Follow the [contributing guide](CONTRIBUTING.md#build-and-test). Add or
 update tests for changed behavior and rebuild and run `ctest --preset dev` for code
 changes. Continuous integration runs the full suite, including offscreen
-tests for keyboard movement and placing stones.
+tests for keyboard movement, placing stones and accessible descriptions.
+On Qt 6.8 and later the widget tests also check announcement events when
+the platform plugin supports accessibility.
 
 In your pull request, describe the task you tried, your environment,
 what worked and any barriers or gaps in testing. Include any assistive
@@ -163,12 +182,12 @@ assistive technologies.
 
 The board is a single control. Use the arrow keys to explore it.
 The History dialog has a move list, but its board has no keyboard cursor.
-QtGo does not announce every opponent move or capture elsewhere on the
-board.
+A capture announcement gives the number of stones removed. Explore the
+board with the arrow keys to check individual intersections.
 
 Automatic speech depends on the platform and screen reader. On Qt 6.4
-through 6.7 the description updates without a separate announcement
-request.
+through 6.7 the board and status descriptions update without a separate
+announcement request.
 
 ## Feedback and improvements
 
