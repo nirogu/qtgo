@@ -30,10 +30,9 @@ screens. On acceptance the window clears the store, hides
 coordinates and saves the selected game options. It records the current
 geometry in memory so closing the window only saves geometry if it
 changed after the reset. Otherwise the next launch uses the defaults.
-New game and Restart both reach
-`MainWindow::startGame()`. It resets the board to the selected size,
-stops the inactive controller and starts the selected game. Restart
-reuses the current settings.
+New game and Restart both reach `MainWindow::startGame()`. It resets the
+board to the selected size, stops the inactive controller and starts the
+selected game. Restart reuses the current settings.
 
 ## Menus and board controls
 

@@ -81,12 +81,6 @@ Under Japanese rules, **Captures** counts stones removed during play.
 intersections also count as territory. Under Chinese rules the table
 counts territory and living stones. Both rulesets apply komi to White.
 
-Black and white squares mark territory. A red x marks a dead stone.
-Unmarked empty points are neutral when the marks are visible. Press
-`S` to compare the position with and without the marks, even with
-**Score details** closed. If the board is empty or the engine cannot
-provide marks, you can still see the result and resume play.
-
 Choose **Undo and resume** or press `Ctrl+Z` to take back the last
 pass or resignation and continue playing. If the computer ended the
 game in reply to your move, this also takes back your move.
