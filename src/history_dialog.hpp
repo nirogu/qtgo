@@ -52,8 +52,8 @@ class HistoryDialog : public QDialog {
 
 public:
   HistoryDialog(QWidget *parent, const GameHistory &game,
-                const Settings &settings)
-      : QDialog(parent), record(game, settings) {
+                const Settings &settings, BoardAppearance appearance = {})
+      : QDialog(parent), record(game, settings), board(appearance) {
     setWindowTitle("Move history");
     resize(760, 620);
     auto layout = new QVBoxLayout(this);

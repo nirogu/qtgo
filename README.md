@@ -29,6 +29,10 @@ choose **Settings → GNU Go executable…** or **Locate GNU Go…** in **New ga
 Choose **Game → New game** to select a game, rules and players.
 Click an intersection to play, or use the arrow keys and press `Space`.
 
+Choose **View → Board theme** for Honey, Maple, Walnut or Slate and
+**View → Stone style** for Shaded or Flat stones. QtGo remembers your
+choices for both games and move history.
+
 Choose **Settings → Restore defaults…** to reset preferences without
 ending the current game.
 

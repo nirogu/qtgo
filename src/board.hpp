@@ -1,5 +1,5 @@
 #pragma once
-#include "game_types.hpp"
+#include "settings.hpp"
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QPainter>
@@ -8,6 +8,16 @@
 #include <utility>
 
 class Board : public QWidget {
+  struct Colors {
+    QColor surface, grid, star, cursor;
+  };
+  inline static const QMap<BoardTheme, Colors> themes{
+      {BoardTheme::Honey, {"#e7bc80", "#674222", "#422919", "#007079"}},
+      {BoardTheme::Maple, {"#f5dfb9", "#795131", "#50321e", "#007079"}},
+      {BoardTheme::Walnut, {"#805139", "#f5d8ae", "#fff0d5", "#63f1ef"}},
+      {BoardTheme::Slate, {"#adbfce", "#31465a", "#162a3c", "#005961"}}};
+  Colors colors;
+  StoneStyle stoneStyle;
   bool showCoordinates = false;
   int boardSize = 19;
   Position current;
@@ -20,7 +30,16 @@ class Board : public QWidget {
 public:
   std::function<void(QPoint)> play;
 
-  Board() { setMouseTracking(true); }
+  explicit Board(BoardAppearance appearance = {}) {
+    setMouseTracking(true);
+    setAppearance(appearance);
+  }
+
+  void setAppearance(BoardAppearance appearance) {
+    colors = themes.value(appearance.theme);
+    stoneStyle = appearance.stones;
+    update();
+  }
 
   void setPreviewColor(Stone color) {
     previewColor = color;
@@ -156,8 +175,8 @@ private:
     const double edge = (boardSize - 1) * s;
     const double padding = margin() * s;
     const double side = edge + 2 * padding;
-    p.fillRect(QRectF(-padding, -padding, side, side), QColor("#e7bc80"));
-    p.setPen(QColor("#674222"));
+    p.fillRect(QRectF(-padding, -padding, side, side), colors.surface);
+    p.setPen(colors.grid);
     for (int i = 0; i < boardSize; ++i) {
       p.drawLine(QPointF(i * s, 0), QPointF(i * s, edge));
       p.drawLine(QPointF(0, i * s), QPointF(edge, i * s));
@@ -180,7 +199,7 @@ private:
   }
 
   void drawStarPoints(QPainter &p, double s) const {
-    p.setBrush(QColor("#422919"));
+    p.setBrush(colors.star);
     int inset = boardSize == 9 ? 2 : 3;
     for (int x : {inset, boardSize / 2, boardSize - 1 - inset})
       for (int y : {inset, boardSize / 2, boardSize - 1 - inset})
@@ -193,11 +212,15 @@ private:
     const bool white = color == Stone::White;
     for (QPoint v : stones) {
       auto center = QPointF(v) * s;
-      QRadialGradient gradient(center, s * .62,
-                               center - QPointF(.16 * s, .2 * s));
-      gradient.setColorAt(0, QColor(white ? "#ffffff" : "#525358"));
-      gradient.setColorAt(1, QColor(white ? "#d6d4ce" : "#101114"));
-      p.setBrush(gradient);
+      if (stoneStyle == StoneStyle::Flat) {
+        p.setBrush(white ? Qt::white : Qt::black);
+      } else {
+        QRadialGradient gradient(center, s * .62,
+                                 center - QPointF(.16 * s, .2 * s));
+        gradient.setColorAt(0, QColor(white ? "#ffffff" : "#525358"));
+        gradient.setColorAt(1, QColor(white ? "#d6d4ce" : "#101114"));
+        p.setBrush(gradient);
+      }
       p.drawEllipse(center, s * .47, s * .47);
       if (v == current.lastMove.point) {
         p.setBrush(white ? Qt::black : Qt::white);
@@ -210,7 +233,7 @@ private:
     const double side = qMax(5.0, s * .28);
     auto territory = [&](const QList<QPoint> &points, QColor fill) {
       p.setBrush(fill);
-      p.setPen(QPen(QColor("#422919"), 1));
+      p.setPen(QPen(colors.star, 1));
       for (QPoint point : points) {
         QRectF square(0, 0, side, side);
         square.moveCenter(QPointF(point) * s);
@@ -251,7 +274,7 @@ private:
       return;
     if (current.black.contains(point) || current.white.contains(point)) {
       p.setBrush(Qt::NoBrush);
-      p.setPen(QPen(QColor("#007079"), 2.5));
+      p.setPen(QPen(colors.cursor, 2.5));
       p.drawEllipse(position(point), s * .48, s * .48);
     } else {
       p.setOpacity(.45);

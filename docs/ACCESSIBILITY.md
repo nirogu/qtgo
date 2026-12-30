@@ -46,6 +46,11 @@ Navigate with the arrow keys, press `Enter` to choose a command or
    keeps History open. Choose **Yes** to discard later moves and any
    result. Focus returns to the board.
 
+To change the board appearance, press `Alt+V` and use the arrow keys
+to select **Board theme** or **Stone style**. Press `Right` to open the
+submenu, then `Up` or `Down` to select an option. Press `Enter` to apply
+it and return to the board.
+
 To select GNU Go, press `Alt+S` and choose **GNU Go executable…**.
 Press `Alt+B` for **Browse…** or `Alt+A` for automatic detection.
 Tab to **OK** and press `Space` to save.

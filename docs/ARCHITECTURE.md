@@ -11,8 +11,9 @@ before creating `QApplication` so help, version and usage errors work
 without a display. For graphical launches it creates a per-user `QSettings` store and
 passes it to [`MainWindow`](../src/mainwindow.hpp). The window owns the
 board, controls, game settings and both game controllers. It restores
-the window geometry and coordinates toggle, then opens the optional SGF path
-with the same loader as **Game → Load**. It starts a fresh game only
+the window geometry, coordinates toggle and board appearance, then opens
+the optional SGF path with the same loader as **Game → Load**.
+It starts a fresh game only
 when no file was supplied or loading failed or was canceled.
 If GNU Go is unavailable, the window selects Gomoku for this session
 without writing that fallback to the store.
@@ -30,16 +31,19 @@ or invalid values. That header also defines the stable names shared by
 preferences and SGF files. `GoSettings` holds one ruleset with separate
 komi values for even and handicap games. Selecting a ruleset resets both
 values and ko. Accepting the dialog saves the game options, including
-the active komi and ko. The window saves the coordinates toggle when
-it changes and the geometry on close.
+the active komi and ko. The window saves changes to coordinates, board
+theme and stone style immediately and saves the geometry on close.
+It passes the same `BoardAppearance` to the live board and History.
+These display preferences stay separate from game settings and SGF.
 
 [`NewGameDialog`](../src/new_game_dialog.hpp) edits a copy of the options.
 A scroll area keeps the settings separate from the buttons so keyboard
 focus can follow fields on small screens.
 
-After confirmation, **Settings → Restore defaults…** clears the store and
-hides coordinates. The window keeps the active game settings for play,
-saving and Restart. It opens New game with a fresh `Settings` until the
+After confirmation, **Settings → Restore defaults…** clears the store,
+hides coordinates and restores the Honey board with Shaded stones.
+The window keeps the active game settings for play, saving and Restart.
+It opens New game with a fresh `Settings` until the
 player starts a new game. The window records its geometry at reset and
 saves it on close only if it changed.
 

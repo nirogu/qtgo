@@ -11,6 +11,7 @@
 #include "score_details.hpp"
 #include "sgf_dialog.hpp"
 #include "shortcuts.hpp"
+#include <QActionGroup>
 #include <QCheckBox>
 #include <QCloseEvent>
 #include <QDesktopServices>
@@ -41,6 +42,8 @@ class MainWindow : public QWidget {
   QPushButton historyButton{"History"}, undo{"Undo"}, pass{"Pass"},
       setup{"New game"};
   QAction *coordinates, *marks, *history, *save, *resign;
+  QAction *defaultTheme, *defaultStones;
+  BoardAppearance appearance;
   HistoryDialog *historyDialog = nullptr;
   ManualDialog *manual = nullptr;
   QSettings &store;
@@ -197,7 +200,7 @@ class MainWindow : public QWidget {
   }
 
   int reviewHistory() {
-    HistoryDialog dialog(this, currentHistory(), settings);
+    HistoryDialog dialog(this, currentHistory(), settings, appearance);
     QShortcut saveShortcut(QKeySequence::Save, &dialog, save,
                            &QAction::trigger);
     saveShortcut.setAutoRepeat(false);
@@ -351,8 +354,9 @@ class MainWindow : public QWidget {
                        QMessageBox::Cancel, this);
     prompt.setInformativeText(
         "Your current game will continue with its existing rules and players. "
-        "GNU Go detection will reset to automatic. Coordinates will be hidden "
-        "now. The window size and position will "
+        "GNU Go detection will reset to automatic. The board will switch to "
+        "Honey with Shaded stones and hide coordinates. The window size and "
+        "position will "
         "reset on the next launch unless you move or resize it first.");
     auto restore =
         prompt.addButton("Restore defaults", QMessageBox::AcceptRole);
@@ -362,6 +366,8 @@ class MainWindow : public QWidget {
       store.clear();
       useDefaultsForNewGame = true;
       coordinates->setChecked(false);
+      defaultTheme->setChecked(true);
+      defaultStones->setChecked(true);
       geometryAtReset = saveGeometry();
     }
     board.setFocus();
@@ -491,6 +497,35 @@ class MainWindow : public QWidget {
     connect(action, &QAction::enabledChanged, &button, &QWidget::setEnabled);
   }
 
+  QAction *appearanceMenu(QMenu *view, const QString &title, const QString &key,
+                          const auto &names, auto &option) {
+    auto menu = view->addMenu(title);
+    auto group = new QActionGroup(menu);
+    const auto fallback = option;
+    const auto selected = names.key(store.value(key).toString(), fallback);
+    QAction *defaultAction = nullptr;
+    for (auto [value, name] : names.asKeyValueRange()) {
+      auto label = "&" + name.left(1).toUpper() + name.mid(1);
+      auto action = command(menu, label, {}, [this, key, name] {
+        store.setValue(key, name);
+        board.setFocus();
+      });
+      group->addAction(action);
+      action->setCheckable(true);
+      connect(action, &QAction::toggled, this,
+              [this, &option, value](bool checked) {
+                if (checked) {
+                  option = value;
+                  board.setAppearance(appearance);
+                }
+              });
+      if (value == fallback)
+        defaultAction = action;
+      action->setChecked(value == selected);
+    }
+    return defaultAction;
+  }
+
   void buildMenus() {
     auto bar = new QMenuBar(this);
     layout()->setMenuBar(bar);
@@ -537,6 +572,12 @@ class MainWindow : public QWidget {
       board.setScoreMarks(checked ? go->history().marks : ScoreMarks{});
     });
     shareAction(marks, scoreMarks);
+    view->addSeparator();
+    defaultTheme = appearanceMenu(view, "&Board theme", "boardTheme",
+                                  settingNames::boardThemes, appearance.theme);
+    defaultStones =
+        appearanceMenu(view, "Stone s&tyle", "stoneStyle",
+                       settingNames::stoneStyles, appearance.stones);
 
     auto preferencesMenu = bar->addMenu("&Settings");
     command(preferencesMenu, "&GNU Go executable…", {}, [this] {

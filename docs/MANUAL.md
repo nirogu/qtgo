@@ -49,6 +49,14 @@ Choose **View → Coordinates** to toggle labels in either game. Columns
 skip I and rows count up from the bottom. QtGo remembers this choice
 between sessions.
 
+Choose **View → Board theme** to change the board color. **Honey** is
+the golden default. **Maple** is lighter, **Walnut** is dark brown with
+light lines, and **Slate** is blue-gray.
+
+Choose **View → Stone style** for **Shaded** stones (the default) or
+**Flat** stones in solid black and white. Both choices take effect
+immediately and carry over to History, new games and later sessions.
+
 **Game → Restart** clears the move history and starts a fresh game
 with the same settings, including player colors and any handicap.
 QtGo asks for confirmation only while the game is unfinished.
@@ -169,8 +177,9 @@ record.
 ## Restoring defaults
 
 Choose **Settings → Restore defaults…** and confirm with **Restore defaults**.
-QtGo restores automatic GNU Go detection, hides coordinates immediately and restores the default options for
-both games the next time you open **New game**. Your current game continues
+QtGo restores automatic GNU Go detection, hides coordinates and switches
+to Honey with Shaded stones immediately. The next time you open **New game**,
+both games have their default options. Your current game continues
 with the same rules and players. The window size and position reset on
 the next launch unless you move or resize the window first. **Cancel**
 keeps all preferences unchanged.

@@ -10,6 +10,7 @@
 #include <QFileDialog>
 #include <QMessageBox>
 #include <QSaveFile>
+#include <QSet>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTextBrowser>
@@ -2108,11 +2109,77 @@ static void checkPreferencesAcrossWindows(const QString &path) {
   assert(saved.gomoku.overlines == Overlines::Freestyle);
 }
 
+static QList<QAction *> viewOptions(QWidget &window, const QString &title) {
+  auto view = window.findChild<QMenuBar *>()->actions().at(1)->menu();
+  for (auto action : view->actions())
+    if (action->menu() && action->text().remove('&') == title)
+      return action->menu()->actions();
+  qFatal("Missing View submenu: %s", qPrintable(title));
+}
+
+static void checkBoardAppearance(QSettings &store) {
+  store.clear();
+  store.setValue("game", "gomoku");
+  store.setValue("computer", "none");
+  store.setValue("boardTheme", "unknown");
+  store.setValue("stoneStyle", "unknown");
+  auto surface = [](const QImage &image) {
+    const int side = qMin(image.width(), image.height());
+    return image.pixelColor((image.width() - side) / 2 + 3,
+                            (image.height() - side) / 2 + 3);
+  };
+  {
+    WindowTest test(store);
+    const auto themes = viewOptions(test.window, "Board theme");
+    const auto styles = viewOptions(test.window, "Stone style");
+    assert(themes.size() == 4 && styles.size() == 2);
+    assert(themes.first()->isChecked() && styles.first()->isChecked());
+    test.play();
+    test.boardKey(Qt::Key_Right);
+    test.play();
+    auto render = [&] { return test.board->grab().toImage(); };
+    const auto honey = render();
+    assert(surface(honey) == QColor("#e7bc80"));
+    QSet<QRgb> colors;
+    for (auto theme : themes) {
+      theme->trigger();
+      for (auto other : themes)
+        assert(other->isChecked() == (other == theme));
+      colors.insert(surface(render()).rgb());
+    }
+    assert(colors.size() == themes.size());
+    const auto shaded = render();
+    styles.last()->trigger();
+    assert(styles.last()->isChecked() && !styles.first()->isChecked());
+    const auto flat = render();
+    assert(flat != shaded && surface(flat) == surface(shaded));
+    assert(flat.pixelColor(flat.rect().center()) == Qt::black);
+    assert(test.window.focusWidget() == test.board);
+    assert(store.value("boardTheme") == "slate");
+    assert(store.value("stoneStyle") == "flat");
+    test.reviewGame([&](QDialog &dialog, QListWidget &list) {
+      assert(list.count() == 3);
+      auto review =
+          dialog.findChild<QWidget *>("reviewBoard")->grab().toImage();
+      assert(surface(review) == surface(flat));
+      assert(review.pixelColor(review.rect().center()) == Qt::black);
+    });
+    answerPrompt(QMessageBox::Discard);
+    assert(test.window.close());
+  }
+  WindowTest next(store);
+  assert(viewOptions(next.window, "Board theme").last()->isChecked());
+  assert(viewOptions(next.window, "Stone style").last()->isChecked());
+  assert(surface(next.board->grab().toImage()) == QColor("#adbfce"));
+}
+
 static void checkRestoreDefaults(QSettings &store, bool resizeAfterReset) {
   store.clear();
   store.setValue("obsolete/option", 42);
   store.setValue("game", "gomoku");
   store.setValue("coordinates", true);
+  store.setValue("boardTheme", "walnut");
+  store.setValue("stoneStyle", "flat");
   store.setValue("computer", "none");
   store.setValue("Gomoku/overlines", "freestyle");
   {
@@ -2162,6 +2229,10 @@ static void checkRestoreDefaults(QSettings &store, bool resizeAfterReset) {
     assert(test.window.focusWidget() == test.board);
     assert(test.status->text() == "White to play");
     assert(test.coordinates->isChecked() == !confirm);
+    assert(viewOptions(test.window, "Board theme").first()->isChecked() ==
+           confirm);
+    assert(viewOptions(test.window, "Stone style").first()->isChecked() ==
+           confirm);
     if (!confirm) {
       assert(preferences::load(store).gomoku.overlines == Overlines::Freestyle);
       assert(preferences::readBool(store, "coordinates"));
@@ -2287,6 +2358,7 @@ int main(int argc, char **argv) {
   WindowTest(store).checkSaveOverLoad();
   WindowTest(store).checkComputerOpeningPrompt();
   checkPreferencesAcrossWindows(directory.filePath("reopen.ini"));
+  checkBoardAppearance(store);
   checkRestoreDefaults(store, false);
   {
     ScopedPath missing("/nonexistent");

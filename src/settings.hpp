@@ -9,9 +9,23 @@ enum class GameType { Go, Gomoku };
 enum class Overlines { Freestyle, ExactFive, Forbidden };
 enum class GomokuLevel { Beginner, Easy, Normal, Hard, Expert };
 enum class Rules { Japanese, Chinese };
+enum class BoardTheme { Honey, Maple, Walnut, Slate };
+enum class StoneStyle { Shaded, Flat };
+
+struct BoardAppearance {
+  BoardTheme theme = BoardTheme::Honey;
+  StoneStyle stones = StoneStyle::Shaded;
+};
 
 namespace settingNames {
 // Keep stored names independent of the dialog labels and enum ordering.
+inline const QMap<BoardTheme, QString> boardThemes{
+    {BoardTheme::Honey, "honey"},
+    {BoardTheme::Maple, "maple"},
+    {BoardTheme::Walnut, "walnut"},
+    {BoardTheme::Slate, "slate"}};
+inline const QMap<StoneStyle, QString> stoneStyles{
+    {StoneStyle::Shaded, "shaded"}, {StoneStyle::Flat, "flat"}};
 inline const QMap<GameType, QString> games{{GameType::Go, "go"},
                                            {GameType::Gomoku, "gomoku"}};
 inline const QMap<Stone, QString> computers{

@@ -11,6 +11,9 @@
 - Choose **Settings → GNU Go executable…** to use GNU Go outside your
   `PATH`. If Go is disabled, choose **Locate GNU Go…** in **New game**
   to enable it without restarting QtGo. QtGo remembers the path.
+- Choose **View → Board theme** for Honey, Maple, Walnut or Slate and
+  **View → Stone style** for Shaded or Flat stones. Changes take effect
+  immediately. QtGo remembers your choices for Go, Gomoku and History.
 
 ### Changed
 
