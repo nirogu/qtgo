@@ -11,8 +11,8 @@ on the same board, with this desktop application.
 
 - **Go:** Choose a 9×9, 13×13 or 19×19 board, Japanese or Chinese rules,
   handicap and computer strength. Review territory after scoring.
-- **Gomoku:** Play Standard, Freestyle or Forbidden overlines on a
-  15×15 or 19×19 board.
+- **Gomoku:** Choose a 15×15 or 19×19 board and one of five computer levels,
+  Beginner to Expert. Play Standard, Freestyle or Forbidden overlines.
 - **Game review and replay:** Step through moves, try a different continuation
   and save or load games in Smart Game Format (SGF).
 - **Keyboard play:** Move around the board and place stones without a mouse.

@@ -87,11 +87,12 @@ static void checkSavedGames() {
        {Overlines::Forbidden, Overlines::Freestyle, Overlines::ExactFive}) {
     for (auto computer : {Stone::Black, Stone::White, Stone::Empty}) {
       settings.computer = computer;
-      settings.gomoku = {19, rule};
+      settings.gomoku = {19, rule, GomokuLevel::Expert};
       auto local = read();
       assert(local.settings.game == GameType::Gomoku &&
              local.settings.computer == computer &&
              local.settings.gomoku.size == 19 &&
+             local.settings.gomoku.level == GomokuLevel::Expert &&
              local.settings.gomoku.overlines == rule);
       assert(local.replay.moves == QList<Move>{board.lastMove});
     }
@@ -101,6 +102,18 @@ static void checkSavedGames() {
 static void checkSgfImport() {
   auto resigned = SgfReader::read("(;GM[4]RE[B+Resign];B[hh])");
   assert(resigned.error.isEmpty() && resigned.skipped.isEmpty());
+  assert(resigned.settings.gomoku.level == GomokuLevel::Normal);
+  assert(SgfReader::read("(;GM[4]QL[10])").settings.gomoku.level ==
+         GomokuLevel::Expert);
+  assert(gomokuLevelFromName("4") == GomokuLevel::Easy);
+  assert(gomokuLevelFromName("5") == GomokuLevel::Normal);
+  assert(gomokuLevelFromName("7") == GomokuLevel::Hard);
+  for (auto input : {"(;GM[4]QL[bad])", "(;GM[4]QL[-1])", "(;GM[4]QL[11])"}) {
+    const auto invalid = SgfReader::read(input);
+    assert(invalid.error.isEmpty() &&
+           invalid.settings.gomoku.level == GomokuLevel::Normal);
+    assert(invalid.skipped.contains("invalid Gomoku level"));
+  }
   assert(resigned.replay.moves ==
          QList<Move>({Move::place({7, 7}), resignMove}));
   auto plain = SgfReader::read("(;SZ[9]PW[GNU Go];B[tt])");
@@ -266,7 +279,8 @@ static void checkSavedPreferences() {
     assert(settings.go.komi() == 6.5);
     settings.game = GameType::Gomoku;
     settings.computer = Stone::Black;
-    settings.gomoku = {19, Overlines::Forbidden};
+    assert(settings.gomoku.level == GomokuLevel::Normal);
+    settings.gomoku = {19, Overlines::Forbidden, GomokuLevel::Expert};
     settings.go = {.size = 13,
                    .level = 0,
                    .handicap = 4,
@@ -279,7 +293,7 @@ static void checkSavedPreferences() {
   QSettings store(path, QSettings::IniFormat);
   auto saved = preferences::load(store);
   assert(saved.game == GameType::Gomoku && saved.computer == Stone::Black);
-  assert(saved.gomoku.size == 19 &&
+  assert(saved.gomoku.size == 19 && saved.gomoku.level == GomokuLevel::Expert &&
          saved.gomoku.overlines == Overlines::Forbidden);
   auto &go = saved.go;
   assert(go.size == 13 && go.level == 0 && go.neverResign);
@@ -289,7 +303,7 @@ static void checkSavedPreferences() {
   assert(go.komi() == 7.5);
 }
 
-static void checkGoPreferenceBounds() {
+static void checkPreferenceBounds() {
   QTemporaryDir directory;
   assert(directory.isValid());
   QSettings store(directory.filePath("bounds.ini"), QSettings::IniFormat);
@@ -303,8 +317,12 @@ static void checkGoPreferenceBounds() {
 
   for (int level : {-1, 11}) {
     store.setValue("Go/level", level);
+    store.setValue("Gomoku/level", level);
     assert(preferences::load(store).go.level == 5);
+    assert(preferences::load(store).gomoku.level == GomokuLevel::Normal);
   }
+  store.setValue("Gomoku/level", 0);
+  assert(preferences::load(store).gomoku.level == GomokuLevel::Beginner);
   store.setValue("Go/handicap", 10);
   assert(preferences::load(store).go.handicap == 0);
 
@@ -332,10 +350,11 @@ static void checkInvalidPreferences() {
   store.setValue("Go/ko", "--unknown");
   store.setValue("Go/komi", "nan");
   store.setValue("Gomoku/size", -1);
+  store.setValue("Gomoku/level", "bad");
   store.setValue("Gomoku/overlines", "unknown");
   auto saved = preferences::load(store);
   assert(saved.game == GameType::Go && saved.computer == Stone::White);
-  assert(saved.gomoku.size == 15 &&
+  assert(saved.gomoku.size == 15 && saved.gomoku.level == GomokuLevel::Normal &&
          saved.gomoku.overlines == Overlines::ExactFive);
   auto &go = saved.go;
   assert(go.size == 19 && go.level == 5 && !go.neverResign);
@@ -442,7 +461,10 @@ static void checkGameRecords() {
   settings.computer = Stone::Black;
   assert(GameRecord(game, settings).sgf() ==
          "(;FF[4]GM[4]CA[UTF-8]SZ[19]RU[Forbidden "
-         "overlines]QC[black]PB[QtGo]RE[W+R])\n");
+         "overlines]QC[black]QL[normal]PB[QtGo]RE[W+R])\n");
+  assert(GameRecord(game, settings)
+             .text()
+             .contains("Computer plays Black · Normal"));
   settings.gomoku.overlines = Overlines::Freestyle;
   assert(GameRecord(game, settings).text().contains("Freestyle"));
 }
@@ -494,6 +516,9 @@ static void checkOverlines() {
       assert(standard.play({i, size - 1}));
     }
     assert(standard.play({3, 0}) && !standard.finished());
+    // Neither five inside a run of six is a scoring opportunity.
+    assert(gomoku_ai::windowValue(standard, {0, 0}, {1, 0}) == 0);
+    assert(gomoku_ai::windowValue(standard, {1, 0}, {1, 0}) == 0);
     assert(standard.play({3, size - 1}) && !standard.finished());
     standard.undo();
     assert(standard.turn() == Stone::White);
@@ -539,6 +564,7 @@ static void checkCrossingLines() {
   }
   assert(!g.play({3, 3}));
   assert(g.at({3, 3}) == Stone::Empty && g.position().winningLine.isNull());
+  assert(gomoku_ai::windowValue(g, {3, 1}, {0, 1}) == 0);
 }
 
 static void checkLargeBoard() {
@@ -594,12 +620,155 @@ static void checkComputerChoice() {
   assert(computerMove(choice).y() == 8);
 }
 
+static void checkGomokuWindowScores() {
+  // At the corner, only one horizontal window contains the row of stones.
+  Gomoku game;
+  int expected = 10;
+  for (int i = 1; i <= 4; ++i) {
+    assert(game.play({i, 0}));
+    assert(gomoku_ai::evaluate(game, {0, 0}).score == expected);
+    assert(game.play({2 * i, 14}));
+    assert(gomoku_ai::evaluate(game, {0, 0}).score == expected);
+    expected *= 10;
+  }
+}
+
+static void checkForbiddenBlockScore() {
+  // White can extend the vertical line at (3, 0) only if the resulting
+  // horizontal six is legal. Only then should Black get credit for blocking.
+  for (auto rule : {Overlines::ExactFive, Overlines::Forbidden}) {
+    Gomoku game(15, rule);
+    for (int x : {0, 1, 2, 4, 5}) {
+      assert(game.play({2 * x, 14}));
+      assert(game.play({x, 0}));
+    }
+    assert(game.play({12, 14}));
+    assert(game.play({3, 1}));
+    const QPoint gap(3, 0);
+    assert(game.legal(gap, Stone::Black));
+    assert(gomoku_ai::windowValue(game, gap, {0, 1}) == -10);
+    const int expected = rule == Overlines::Forbidden ? 0 : 10;
+    assert(gomoku_ai::evaluate(game, gap).score == expected);
+  }
+}
+
+static void checkGomokuLevels() {
+  Gomoku game;
+  const QPoint center(7, 7);
+  assert(computerMove(game) == center);
+  // Ties are ranked in board order. Use a repeatable random sequence.
+  const QPoint opening[] = {center, {7, 6}, {6, 7}, {8, 7}};
+  QRandomGenerator random(17), expected(17);
+  for (int i = 0; i < 10; ++i)
+    assert(computerMove(game, GomokuLevel::Beginner, {},
+                        QDeadlineTimer::Forever,
+                        random) == opening[expected.bounded(4)]);
+
+  for (int x = 0; x < 4; ++x) {
+    assert(game.play({x, 0}));
+    if (x != 3)
+      assert(game.play({x, 7}));
+  }
+  // White can block, but all four candidates remain available to Beginner.
+  const auto choices = gomoku_ai::rankedMoves(game, 4);
+  assert(choices.size() == 4 && choices.front().point == QPoint(4, 0));
+  for (int i = 0; i < 10; ++i)
+    assert(computerMove(game, GomokuLevel::Beginner, {},
+                        QDeadlineTimer::Forever,
+                        random) == choices[expected.bounded(4)].point);
+  assert(computerMove(game, GomokuLevel::Normal, {}, QDeadlineTimer::Forever) ==
+         QPoint(4, 0));
+
+  // Both players now have a four. The block is closer to the center,
+  // but searching the moves reveals that Black can win immediately.
+  assert(game.play({3, 7}));
+  const auto moves = gomoku_ai::rankedMoves(game, 4);
+  assert(moves.size() == 4 && moves[0].score == moves[1].score);
+  assert(gomoku_ai::evaluatePosition(game) < gomoku_ai::winningScore);
+  assert(computerMove(game, GomokuLevel::Easy) == QPoint(4, 7));
+  assert(computerMove(game, GomokuLevel::Normal, {}, QDeadlineTimer::Forever) ==
+         QPoint(4, 0));
+  assert(game.play({4, 0}) &&
+         computerMove(game, GomokuLevel::Expert) == noPoint);
+}
+
+static void checkGomokuLookahead() {
+  // Extending Black's three at (10,7) wins on the third ply, beyond
+  // Normal's horizon. Hard can see the actual winning move.
+  const QPoint points[] = {{7, 7}, {5, 7}, {8, 7}, {6, 8},
+                           {9, 7}, {6, 9}, {0, 0}, {6, 10}};
+  Gomoku game;
+  QList<Move> moves;
+  for (auto p : points) {
+    assert(game.play(p));
+    moves.append(Move::place(p));
+  }
+  assert(computerMove(game, GomokuLevel::Easy) == QPoint(6, 7));
+  assert(computerMove(game, GomokuLevel::Normal, {}, QDeadlineTimer::Forever) ==
+         QPoint(6, 7));
+  assert(computerMove(game, GomokuLevel::Hard, {}, QDeadlineTimer::Forever) ==
+         QPoint(10, 7));
+  assert(computerMove(game, GomokuLevel::Expert, {}, QDeadlineTimer::Forever) ==
+         QPoint(10, 7));
+  assert(game.moveCount() == 8 && game.turn() == Stone::Black &&
+         game.at({10, 7}) == Stone::Empty);
+
+  GomokuGame controller;
+  QEventLoop loop;
+  controller.positionChanged = [&](Position) { loop.quit(); };
+  controller.status = [](QString) {};
+  assert(controller.restore({.level = GomokuLevel::Easy}, Stone::Black, moves));
+  controller.publishState();
+  waitForReply(loop);
+  assert(controller.history().positions.last().lastMove.point == QPoint(6, 7));
+}
+
+static void checkGomokuSearch() {
+  using namespace gomoku_ai;
+  // Compare the pruned value with every reply in the same two-ply tree.
+  Gomoku game(15, Overlines::Forbidden);
+  for (auto point : {QPoint(7, 7), {8, 8}, {6, 8}, {8, 7}})
+    assert(game.play(point));
+  const auto original = game.position();
+  int expected = -infinity;
+  QPoint best;
+  for (auto first : rankedMoves(game, 6)) {
+    assert(game.play(first.point));
+    int worst = infinity;
+    for (auto second : rankedMoves(game, 6)) {
+      assert(game.play(second.point));
+      worst = std::min(worst, evaluatePosition(game));
+      game.undo();
+    }
+    game.undo();
+    if (worst > expected) {
+      expected = worst;
+      best = first.point;
+    }
+  }
+  Search search{6, QDeadlineTimer::Forever, {}};
+  QPoint choice;
+  assert(search.negamax(game, 2, -infinity, infinity, choice) == expected);
+  assert(choice == best && !search.interrupted);
+  assert(original.black == game.position().black &&
+         original.white == game.position().white);
+  assert(game.legal(computerMove(game, GomokuLevel::Hard), game.turn()));
+
+  std::stop_source cancelled;
+  cancelled.request_stop();
+  assert(computerMove(game, GomokuLevel::Expert, cancelled.get_token()) ==
+         computerMove(game, GomokuLevel::Easy));
+}
+
 static void checkDraw() {
   Gomoku g;
   for (auto move : drawMoves(g.boardSize()))
     assert(g.play(move));
   assert(g.finished() && g.winner() == Stone::Empty);
   assert(!g.play(resignMove));
+  g.undo();
+  g.undo();
+  assert(g.legal(computerMove(g, GomokuLevel::Expert), g.turn()));
 }
 
 static void checkForbiddenDraw() {
@@ -696,7 +865,7 @@ static void checkRestartDuringReply() {
   Position board;
   game.positionChanged = [&](Position p) { board = std::move(p); };
   game.status = [](QString) {};
-  game.start({}, Stone::White);
+  game.start({.size = 19, .level = GomokuLevel::Expert}, Stone::White);
   game.play({7, 7});
   assert(board.black.size() == 1);
   game.play({8, 7});
@@ -785,7 +954,7 @@ int main(int argc, char **argv) {
   checkImportedScores();
   checkScoreMarkConsistency();
   checkSavedPreferences();
-  checkGoPreferenceBounds();
+  checkPreferenceBounds();
   checkInvalidPreferences();
   checkCoordinates();
   checkScoreMarks();
@@ -799,6 +968,11 @@ int main(int argc, char **argv) {
   checkLargeBoard();
   checkWins();
   checkComputerChoice();
+  checkGomokuWindowScores();
+  checkForbiddenBlockScore();
+  checkGomokuLevels();
+  checkGomokuLookahead();
+  checkGomokuSearch();
   checkDraw();
   checkLocalResignation();
   checkRejectedMoves();

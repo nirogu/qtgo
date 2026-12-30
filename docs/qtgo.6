@@ -141,6 +141,14 @@ A move that makes a longer line is illegal.
 .PP
 If the next player has no legal move, the game is a draw.
 Gomoku includes a computer opponent and works without GNU Go.
+.PP
+In a one-player game, set
+.B Gomoku level
+to Beginner, Easy, Normal (default), Hard or Expert.
+Beginner varies its choice among promising moves.
+Easy plays the highest-rated move.
+Normal, Hard and Expert look ahead to anticipate replies.
+QtGo remembers the Go and Gomoku levels separately.
 .SS Saving and loading
 From the Game menu, choose
 .B Save

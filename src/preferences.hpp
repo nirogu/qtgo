@@ -37,6 +37,8 @@ inline Settings load(const QSettings &store) {
     go.setKomi(komi);
 
   auto &gomoku = settings.gomoku;
+  gomoku.level = gomokuLevelFromName(store.value("Gomoku/level").toString())
+                     .value_or(gomoku.level);
   const int gomokuSize = store.value("Gomoku/size").toString().toInt();
   if (validGomokuSize(gomokuSize))
     gomoku.size = gomokuSize;
@@ -56,6 +58,8 @@ inline void save(QSettings &store, const Settings &settings) {
   store.setValue("Go/rules", settingNames::rules.value(go.rules));
   store.setValue("Go/ko", settingNames::koNames.value(go.ko));
   store.setValue("Go/komi", go.komi());
+  store.setValue("Gomoku/level",
+                 settingNames::gomokuLevels.value(settings.gomoku.level));
   store.setValue("Gomoku/size", settings.gomoku.size);
   store.setValue("Gomoku/overlines",
                  settingNames::variants.value(settings.gomoku.overlines));

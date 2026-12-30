@@ -3,9 +3,11 @@
 #include <QMap>
 #include <QString>
 #include <cmath>
+#include <optional>
 
 enum class GameType { Go, Gomoku };
 enum class Overlines { Freestyle, ExactFive, Forbidden };
+enum class GomokuLevel { Beginner, Easy, Normal, Hard, Expert };
 enum class Rules { Japanese, Chinese };
 
 namespace settingNames {
@@ -26,7 +28,36 @@ inline const QMap<Overlines, QString> variants{
     {Overlines::ExactFive, "standard"},
     {Overlines::Forbidden, "forbidden"}};
 
+inline const QMap<GomokuLevel, QString> gomokuLevels{
+    {GomokuLevel::Beginner, "beginner"},
+    {GomokuLevel::Easy, "easy"},
+    {GomokuLevel::Normal, "normal"},
+    {GomokuLevel::Hard, "hard"},
+    {GomokuLevel::Expert, "expert"}};
 } // namespace settingNames
+
+inline QString levelLabel(GomokuLevel level) {
+  auto name = settingNames::gomokuLevels.value(level);
+  return name.left(1).toUpper() + name.mid(1);
+}
+
+inline std::optional<GomokuLevel> gomokuLevelFromName(const QString &name) {
+  for (auto [level, key] : settingNames::gomokuLevels.asKeyValueRange())
+    if (key == name)
+      return level;
+  // Accept numeric levels saved by the earlier 0–10 selector.
+  bool ok;
+  const int number = name.toInt(&ok);
+  if (!ok || number < 0 || number > 10)
+    return std::nullopt;
+  if (number <= 2)
+    return GomokuLevel::Beginner;
+  if (number <= 4)
+    return GomokuLevel::Easy;
+  if (number <= 6)
+    return GomokuLevel::Normal;
+  return number <= 8 ? GomokuLevel::Hard : GomokuLevel::Expert;
+}
 
 inline bool validGoSize(int size) {
   return size == 9 || size == 13 || size == 19;
@@ -60,6 +91,7 @@ struct GoSettings {
 struct GomokuSettings {
   int size = 15;
   Overlines overlines = Overlines::ExactFive;
+  GomokuLevel level = GomokuLevel::Normal;
 };
 
 struct Settings {

@@ -22,15 +22,15 @@ class NewGameDialog : public QDialog {
   QScrollArea scroll;
   QWidget fields;
   QFormLayout form{&fields};
-  QComboBox gameType, players, goSize, gomokuSize, overlines, rules, ko,
-      handicap;
+  QComboBox gameType, players, goSize, gomokuSize, gomokuLevel, overlines,
+      rules, ko, handicap;
   QDoubleSpinBox komi;
   QLabel rulesHeading{"<b>Rules</b>"}, computerHeading{"<b>Computer</b>"};
   QToolButton advanced, about;
   QLabel summary, explanation;
   QLabel resetNotice{"Start will also hide coordinates. The window size and "
                      "position will reset next time you open QtGo."};
-  QSpinBox level;
+  QSpinBox goLevel;
   QCheckBox noResign{"GNU Go never resigns"};
   QDialogButtonBox buttons{QDialogButtonBox::Ok | QDialogButtonBox::Cancel |
                            QDialogButtonBox::RestoreDefaults};
@@ -51,9 +51,10 @@ public:
     options.go.size = goSize.currentText().toInt();
     options.go.setKomi(komi.value());
     options.go.ko = ko.currentData().toString();
-    options.go.level = level.value();
+    options.go.level = goLevel.value();
     options.go.neverResign = noResign.isChecked();
     options.gomoku.size = gomokuSize.currentText().toInt();
+    options.gomoku.level = gomokuLevel.currentData().value<GomokuLevel>();
     options.gomoku.overlines = overlines.currentData().value<Overlines>();
     options.game = gameType.currentData().value<GameType>();
     options.computer = players.currentData().value<Stone>();
@@ -105,7 +106,9 @@ private:
     resetNotice.setWordWrap(true);
     resetNotice.hide();
 
-    level.setRange(minLevel, maxLevel);
+    goLevel.setRange(minLevel, maxLevel);
+    for (auto level : settingNames::gomokuLevels.keys())
+      gomokuLevel.addItem(levelLabel(level), QVariant::fromValue(level));
     buttons.button(QDialogButtonBox::Ok)->setText("Start");
     auto restore = buttons.button(QDialogButtonBox::RestoreDefaults);
     restore->setText("Restore defaults");
@@ -128,7 +131,8 @@ private:
     const QSignalBlocker blocker(handicap);
     select(handicap, options.go.handicap);
     komi.setValue(options.go.komi());
-    level.setValue(options.go.level);
+    goLevel.setValue(options.go.level);
+    select(gomokuLevel, options.gomoku.level);
     noResign.setChecked(options.go.neverResign);
     updateHelp();
     updateVisibility();
@@ -151,6 +155,7 @@ private:
     form.addRow("Players", &players);
     form.addRow("Board size", &goSize);
     form.addRow("Board size", &gomokuSize);
+    form.addRow("Gomoku level", &gomokuLevel);
     form.addRow("Variant", &overlines);
     form.addRow(&rulesHeading);
     form.addRow("Ruleset", &rules);
@@ -162,7 +167,7 @@ private:
     form.addRow(&about);
     form.addRow(&explanation);
     form.addRow(&computerHeading);
-    form.addRow("GNU Go level", &level);
+    form.addRow("GNU Go level", &goLevel);
     form.addRow(&noResign);
 
     QWidget *previous = &noResign;
@@ -252,13 +257,13 @@ private:
     form.setRowVisible(&ko, isGo && advanced.isChecked());
     form.setRowVisible(&komi, isGo && advanced.isChecked());
     form.setRowVisible(&explanation, !isGo || about.isChecked());
+    const bool computer = players.currentData().value<Stone>() != Stone::Empty;
     form.setRowVisible(&gomokuSize, !isGo);
+    form.setRowVisible(&gomokuLevel, computer && !isGo);
     form.setRowVisible(&overlines, !isGo);
-    const bool computer =
-        isGo && players.currentData().value<Stone>() != Stone::Empty;
-    form.setRowVisible(&computerHeading, computer);
-    form.setRowVisible(&level, computer);
-    form.setRowVisible(&noResign, computer);
+    form.setRowVisible(&computerHeading, computer && isGo);
+    form.setRowVisible(&goLevel, computer && isGo);
+    form.setRowVisible(&noResign, computer && isGo);
     fitToScreen();
   }
 

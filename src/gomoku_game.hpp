@@ -2,6 +2,7 @@
 #include "gomoku_ai.hpp"
 #include <QTimer>
 #include <functional>
+#include <thread>
 #include <utility>
 
 class GomokuGame : public QObject {
@@ -9,7 +10,36 @@ class GomokuGame : public QObject {
   Gomoku game;
   GameHistory record;
   Stone computer = Stone::Empty;
+  GomokuLevel level = GomokuLevel::Normal;
   QTimer reply;
+  QPoint pending = noPoint;
+  std::jthread worker;
+
+  // Run the search during the usual pause between turns. Only the GUI
+  // thread can publish a move, once both the timer and search have finished.
+  void scheduleReply() {
+    stop();
+    reply.start(replyDelayMs);
+    worker = std::jthread(
+        [this, board = game, skill = level](std::stop_token token) mutable {
+          const auto point = computerMove(std::move(board), skill, token);
+          QMetaObject::invokeMethod(
+              this,
+              [this, token, point] {
+                if (token.stop_requested())
+                  return;
+                pending = point;
+                playReply();
+              },
+              Qt::QueuedConnection);
+        });
+  }
+
+  void playReply() {
+    if (!reply.isActive() && pending != noPoint &&
+        game.play(std::exchange(pending, noPoint)))
+      updateGame();
+  }
 
   void updateGame() {
     record.setPositionAt(game.moveCount(), game.position());
@@ -22,13 +52,14 @@ public:
 
   GomokuGame() {
     reply.setSingleShot(true);
-    connect(&reply, &QTimer::timeout, this, [this] {
-      game.play(computerMove(game));
-      updateGame();
-    });
+    connect(&reply, &QTimer::timeout, this, &GomokuGame::playReply);
   }
 
-  void stop() { reply.stop(); }
+  void stop() {
+    worker.request_stop();
+    reply.stop();
+    pending = noPoint;
+  }
 
   void start(const GomokuSettings &settings, Stone opponent) {
     restore(settings, opponent, {});
@@ -48,6 +79,7 @@ public:
     }
     stop();
     computer = opponent;
+    level = settings.level;
     game = std::move(restored);
     record = std::move(history);
     return true;
@@ -67,7 +99,7 @@ public:
                          winner == Stone::Black ? "B+" : "W+"};
       status(record.result.text);
     } else if (game.turn() == computer) {
-      reply.start(replyDelayMs);
+      scheduleReply();
       status(playerName(computer) + " - Thinking…");
     } else
       status(playerName(game.turn()) + " to play");
@@ -102,7 +134,7 @@ public:
   void undo() {
     if (!canUndo())
       return;
-    reply.stop();
+    stop();
     game.undo();
     if (game.turn() == computer)
       game.undo();

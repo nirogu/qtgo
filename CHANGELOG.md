@@ -8,6 +8,9 @@
   offline guide while playing. Choose a topic or press `Ctrl+F` to search.
 - Choose **Help → Report issue** to open QtGo’s GitHub issue templates
   in your browser.
+- In **New game**, set **Gomoku level** to Beginner, Easy, Normal
+  (default), Hard or Expert. QtGo remembers the Go and Gomoku levels
+  separately and saves the selected level in SGF files.
 
 ### Changed
 

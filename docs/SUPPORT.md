@@ -21,7 +21,8 @@ restart QtGo from the updated environment. Gomoku works without GNU Go.
 Open **Game** (`Alt+G`) for New game, Restart, Load, Save, Resign and
 Quit. Open **View** (`Alt+V`) for Coordinates and History. Score marks
 appear there after Go scoring when GNU Go provides marks. In **New game**,
-choose a one-player Go game to see the GNU Go level and resignation options.
+choose a one-player option to see **Gomoku level** or **GNU Go level**.
+Only Go offers **GNU Go never resigns**.
 
 ## Why did QtGo keep my game open?
 

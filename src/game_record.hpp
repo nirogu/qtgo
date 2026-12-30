@@ -43,6 +43,10 @@ public:
             QString(" --level %1 ").arg(options.level) +
             (options.neverResign ? "--never-resign" : "--resign-allowed");
     } else {
+      properties += QString("QL[%1]").arg(
+          settingNames::gomokuLevels.value(settings.gomoku.level));
+      if (computer != Stone::Empty)
+        details = QString(" · %1").arg(levelLabel(settings.gomoku.level));
       switch (settings.gomoku.overlines) {
       case Overlines::Freestyle:
         rules = "Freestyle";
@@ -82,9 +86,11 @@ public:
 
   QString text() const {
     QString out = title() + "\n";
-    out += computer == Stone::Empty
-               ? "Two players\n"
-               : "Computer plays " + playerName(computer) + "\n";
+    out += computer == Stone::Empty ? "Two players"
+                                    : "Computer plays " + playerName(computer);
+    if (!go)
+      out += details;
+    out += "\n";
     if (go) {
       out += QString("Komi %1 · GNU Go %2\n").arg(komi).arg(details);
       const auto &stones = history.positions.first().black;

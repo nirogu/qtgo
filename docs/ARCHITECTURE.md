@@ -114,10 +114,27 @@ whose board refresh failed is excluded from the saved file.
 [`Gomoku`](../src/gomoku.hpp) implements legal moves, overline rules and
 win detection. A resignation gives the opponent a win without placing a
 stone or creating a winning line. [`GomokuGame`](../src/gomoku_game.hpp)
-manages turns and schedules computer replies with a Qt timer. The
-[built-in opponent](../src/gomoku_ai.hpp) scores candidate moves using
-five-point lines for attack and defense. When changing overline rules,
-check both move legality and how the opponent evaluates longer lines.
+manages turns and starts a single worker on a copy of the board. The
+280 ms reply timer runs alongside the search. The GUI thread plays the
+move once both finish. Undo, restart and successful restore cancel the
+old worker and discard pending or queued replies.
+
+The [built-in opponent](../src/gomoku_ai.hpp) scores five-point windows
+equally for attack and defense. An unopposed window with one to four
+stones contributes 10, 100, 1,000 or 10,000 points. Candidate ranking
+adds the values of all such windows through the move. Distance to the
+center breaks ties. A four has the same weight for either player.
+
+Beginner samples the best four moves and Easy plays the highest-ranked
+move. Normal, Hard and Expert use selective
+negamax with alpha-beta pruning. They search up to two, three and four
+moves ahead, considering up to six, eight and ten candidates per turn,
+respectively. Negamax checks for a win, loss or draw after each move.
+At the depth limit, it adds the current player's window values and
+subtracts the opponent's.
+Iterative deepening keeps the best move from the last completed depth
+if the search reaches its 180 ms budget. When changing overline rules,
+check both legality and how the opponent scores longer lines.
 
 ## Move history and review
 
@@ -175,7 +192,7 @@ QtGo adds the following private properties.
 | --- | --- |
 | `QC` | Computer color (`black`, `white` or `none`) in either game |
 | `QK` | Go ko rule (`simple`, `positional`, `situational` or `disabled`) |
-| `QL` | GNU Go level from 0 to 10 |
+| `QL` | GNU Go level (0 to 10) or Gomoku level (`beginner`, `easy`, `normal`, `hard`, `expert`) |
 | `QN` | GNU Go never resigns (`1` on, `0` off) |
 | `QD` | Dead stones on the final node, alongside `TB` and `TW` territory |
 | `QS` | GNU Go score text when the result code is `?` |

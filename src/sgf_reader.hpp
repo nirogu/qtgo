@@ -200,6 +200,12 @@ class SgfReader {
       return goOptions(node);
     auto &gomoku = game.settings.gomoku;
     gomoku.size = size;
+    if (node.contains("QL")) {
+      if (const auto level = gomokuLevelFromName(field(node, "QL")))
+        gomoku.level = *level;
+      else
+        skip("invalid Gomoku level");
+    }
     const auto rules = field(node, "RU", "Standard").toLower();
     if (rules == "forbidden overlines")
       gomoku.overlines = Overlines::Forbidden;

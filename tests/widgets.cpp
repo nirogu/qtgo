@@ -334,6 +334,14 @@ static void checkRuleChanges() {
   assert(settings.go.ko == "--simple-ko");
 }
 
+template <class Control = QSpinBox>
+static Control *setupControl(NewGameDialog &dialog, const QString &label) {
+  for (auto field : dialog.findChildren<QLabel *>())
+    if (field->text() == label)
+      return qobject_cast<Control *>(field->buddy());
+  qFatal("Missing setup control: %s", qPrintable(label));
+}
+
 static void checkSetupSections() {
   NewGameDialog dialog(nullptr, {}, true);
   dialog.show();
@@ -343,7 +351,9 @@ static void checkSetupSections() {
   auto advanced = sections.first();
   auto about = sections.last();
   auto komi = dialog.findChild<QDoubleSpinBox *>();
-  auto level = dialog.findChild<QSpinBox *>();
+  auto level = setupControl(dialog, "GNU Go level");
+  auto gomokuLevel = setupControl<QComboBox>(dialog, "Gomoku level");
+  assert(level->isVisible() && gomokuLevel->isHidden());
   auto neverResign = dialog.findChild<QCheckBox *>();
   auto visibleText = [&](const QString &text) {
     for (auto label : dialog.findChildren<QLabel *>())
@@ -388,11 +398,24 @@ static void checkSetupSections() {
   selectOption(dialog, "Gomoku");
   assert(advanced->isHidden() && about->isHidden() &&
          visibleText("exactly five"));
+  assert(gomokuLevel->isHidden() && !visibleText("Computer"));
   selectOption(dialog, "One player, White");
-  assert(level->isHidden());
+  assert(level->isHidden() && neverResign->isHidden());
+  assert(gomokuLevel->isVisible() && !visibleText("Computer"));
+  assert(gomokuLevel->count() == 5 && gomokuLevel->currentText() == "Normal");
+  assert(gomokuLevel->itemText(0) == "Beginner" &&
+         gomokuLevel->itemText(4) == "Expert");
+  gomokuLevel->setFocus();
+  QKeyEvent down(QEvent::KeyPress, Qt::Key_Down, Qt::NoModifier);
+  QApplication::sendEvent(dialog.focusWidget(), &down);
+  assert(dialog.collectSettings().gomoku.level == GomokuLevel::Hard);
   selectOption(dialog, "Go");
+  assert(gomokuLevel->isHidden());
   assert(level->isVisible() && level->value() == 8);
   assert(neverResign->isVisible() && neverResign->isChecked());
+  selectOption(dialog, "Gomoku");
+  assert(gomokuLevel->currentText() == "Hard" &&
+         dialog.collectSettings().go.level == 8);
 }
 
 static void checkScrollableSetup() {
@@ -419,7 +442,7 @@ static void checkScrollableSetup() {
   assert(dialog.rect().contains(controls) && buttons->isVisible());
   scroll->verticalScrollBar()->setValue(0);
   auto last = dialog.findChild<QCheckBox *>();
-  dialog.findChild<QSpinBox *>()->setFocus();
+  setupControl(dialog, "GNU Go level")->setFocus();
   QKeyEvent tab(QEvent::KeyPress, Qt::Key_Tab, Qt::NoModifier);
   QApplication::sendEvent(dialog.focusWidget(), &tab);
   QApplication::processEvents();
@@ -439,16 +462,21 @@ static void checkNewGameButtonOrder() {
       return box->isRightToLeft() ? a->x() > b->x() : a->x() < b->x();
     });
 
-    QWidget *lastSetting = dialog.findChild<QCheckBox *>();
-    if (!goAvailable)
-      for (auto combo : dialog.findChildren<QComboBox *>())
-        if (combo->findText("Freestyle") >= 0)
-          lastSetting = combo;
-    lastSetting->setFocus();
     auto tab = [&](Qt::KeyboardModifiers modifiers) {
       QKeyEvent key(QEvent::KeyPress, Qt::Key_Tab, modifiers);
       QApplication::sendEvent(dialog.focusWidget(), &key);
     };
+    QWidget *lastSetting = dialog.findChild<QCheckBox *>();
+    if (goAvailable) {
+      lastSetting->setFocus();
+    } else {
+      auto level = setupControl<QComboBox>(dialog, "Gomoku level");
+      lastSetting = setupControl<QComboBox>(dialog, "Variant");
+      assert(level->geometry().bottom() < lastSetting->y());
+      level->setFocus();
+      tab(Qt::NoModifier);
+      assert(dialog.focusWidget() == lastSetting);
+    }
     for (auto button : buttons) {
       tab(Qt::NoModifier);
       assert(dialog.focusWidget() == button);
@@ -465,7 +493,7 @@ static void checkRestoreDefaults() {
   Settings initial;
   initial.game = GameType::Gomoku;
   initial.computer = Stone::Empty;
-  initial.gomoku = {19, Overlines::Forbidden};
+  initial.gomoku = {19, Overlines::Forbidden, GomokuLevel::Expert};
   initial.go = {.size = 9,
                 .level = 1,
                 .handicap = 3,
@@ -474,13 +502,14 @@ static void checkRestoreDefaults() {
   initial.go.ko = "--no-ko";
   initial.go.setKomi(2.5);
   NewGameDialog dialog(nullptr, initial, true);
+  assert(dialog.collectSettings().gomoku.level == GomokuLevel::Expert);
   auto buttons = dialog.findChild<QDialogButtonBox *>();
   assert(!dialog.restoreRequested());
   buttons->button(QDialogButtonBox::RestoreDefaults)->click();
   assert(dialog.restoreRequested());
   auto saved = dialog.collectSettings();
   assert(saved.game == GameType::Go && saved.computer == Stone::White);
-  assert(saved.gomoku.size == 15 &&
+  assert(saved.gomoku.size == 15 && saved.gomoku.level == GomokuLevel::Normal &&
          saved.gomoku.overlines == Overlines::ExactFive);
   auto &go = saved.go;
   assert(go.size == 19 && go.level == 5 && !go.neverResign);
