@@ -6,17 +6,15 @@ gets in your way, [report it or ask for help](#reporting-accessibility-issues).
 
 ## Play with the keyboard
 
-From the board, press `Alt+G` for **Game**, `Alt+V` for **View** or
-`Alt+H` for **Help**.
+From the board, press `Alt+G` for **Game**, `Alt+V` for **View**, `Alt+S` for
+**Settings** or `Alt+H` for **Help**.
 Navigate with the arrow keys, press `Enter` to choose a command or
 `Esc` to dismiss the menu. Use `Ctrl+Q` to quit.
 
 1. Press `Ctrl+N` to open **New game**. Use `Tab` and `Shift+Tab` to move
    between settings and the arrow keys to change a selection. For Go,
    press `Space` on **Advanced rules** to show or hide Ko and Komi.
-   **About these rules** expands the same way. To reset
-   preferences, tab to **Restore defaults** and press `Space`. Focus
-   moves to **Start**. Press `Enter` to apply or `Esc` to cancel.
+   **About these rules** expands the same way.
 2. Activate **Start** to focus the board. Press `C` for coordinate labels
    and `Home` to center the cursor.
 3. Move one intersection at a time with the arrow keys. Press `Space`
@@ -47,6 +45,10 @@ Navigate with the arrow keys, press `Enter` to choose a command or
    **Resume from here** and press `Space`. **No** is the default and
    keeps History open. Choose **Yes** to discard later moves and any
    result. Focus returns to the board.
+
+To reset preferences, press `Alt+S` and choose **Restore defaults…**.
+**Cancel** is the default. Tab to **Restore defaults** and press `Space`
+to confirm, or press `Esc` to cancel. Focus returns to the board.
 
 Press `F1` from the board to open the **User Manual**. Use `Tab` to reach
 the topic list or press `Ctrl+F` to find text. Press `Enter` for the next

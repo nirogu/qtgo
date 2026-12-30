@@ -9,6 +9,12 @@
 - Run `qtgo --help` (`-h`) for usage or `qtgo --version` (`-v`) for the
   version. Both commands work without a display or GNU Go.
 
+### Changed
+
+- **Restore defaults…** moved from **New game** to **Settings** (`Alt+S`).
+  QtGo now asks for confirmation before resetting preferences. Your current
+  game continues with the same rules and players.
+
 ## [1.4] — 2026-12-29
 
 ### Added

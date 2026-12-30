@@ -46,6 +46,7 @@ class MainWindow : public QWidget {
   QSettings &store;
   QByteArray geometryAtReset;
   Settings settings;
+  bool useDefaultsForNewGame = false;
   struct Snapshot {
     QList<Move> moves;
     QString result;
@@ -344,16 +345,34 @@ class MainWindow : public QWidget {
     return true;
   }
 
+  void restoreDefaults() {
+    QMessageBox prompt(QMessageBox::Question, "Restore defaults",
+                       "Restore default settings for Go and Gomoku?",
+                       QMessageBox::Cancel, this);
+    prompt.setInformativeText(
+        "Your current game will continue with its existing rules and players. "
+        "Coordinates will be hidden now. The window size and position will "
+        "reset on the next launch unless you move or resize it first.");
+    auto restore =
+        prompt.addButton("Restore defaults", QMessageBox::AcceptRole);
+    prompt.setDefaultButton(QMessageBox::Cancel);
+    prompt.exec();
+    if (prompt.clickedButton() == restore) {
+      store.clear();
+      useDefaultsForNewGame = true;
+      coordinates->setChecked(false);
+      geometryAtReset = saveGeometry();
+    }
+    board.setFocus();
+  }
+
   void newGame() {
-    NewGameDialog dialog(this, settings, hasGnuGo());
+    NewGameDialog dialog(this, useDefaultsForNewGame ? Settings{} : settings,
+                         hasGnuGo());
     if (dialog.exec() == QDialog::Accepted &&
         confirmLeave("Save the current game before starting a new game?")) {
       settings = dialog.collectSettings();
-      if (dialog.restoreRequested()) {
-        store.clear();
-        coordinates->setChecked(false);
-        geometryAtReset = saveGeometry();
-      }
+      useDefaultsForNewGame = false;
       preferences::save(store, settings);
       startGame();
     } else
@@ -511,6 +530,10 @@ class MainWindow : public QWidget {
       board.setScoreMarks(checked ? go->history().marks : ScoreMarks{});
     });
     shareAction(marks, scoreMarks);
+
+    auto preferencesMenu = bar->addMenu("&Settings");
+    command(preferencesMenu, "&Restore defaults…", {},
+            &MainWindow::restoreDefaults);
 
     auto help = bar->addMenu("&Help");
     command(help, "&User Manual", Qt::Key_F1, [this] {

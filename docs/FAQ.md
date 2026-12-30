@@ -25,7 +25,8 @@ board and Black to play.
 In **New game**, select **Japanese** or **Chinese** under **Ruleset**,
 even if it is already selected. This restores the default ko and the
 komi for your handicap. Choose **Start** to save the new setup.
-To reset both games and the window, see
+To reset all preferences while keeping your current game, choose
+**Settings → Restore defaults…**. See
 [How do I reset all preferences?](SUPPORT.md#how-do-i-reset-all-preferences).
 
 ## What do the Ko options mean?

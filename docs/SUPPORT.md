@@ -21,6 +21,7 @@ restart QtGo from the updated environment. Gomoku works without GNU Go.
 Open **Game** (`Alt+G`) for New game, Restart, Load, Save, Resign and
 Quit. Open **View** (`Alt+V`) for Coordinates and History. Score marks
 appear there after two passes or a resignation when marks are available.
+Open **Settings** (`Alt+S`) to restore defaults.
 In **New game**, choose a one-player option to see **Gomoku level** or
 **GNU Go level**.
 Only Go offers **GNU Go never resigns**.
@@ -58,11 +59,12 @@ resignations. Files are limited to 1 MiB and 128 levels of variation nesting.
 
 ## How do I reset all preferences?
 
-Open **Game → New game** (`Ctrl+N`) and choose **Restore defaults**. Review
-the settings and choose **Start** to replace the current game. This
-resets both games and hides coordinates. The window size and position
-reset on the next launch unless you move or resize the window first.
-**Cancel** keeps your game and preferences.
+Choose **Settings → Restore defaults…** and confirm with **Restore defaults**.
+QtGo hides coordinates immediately and restores the default options for
+both games the next time you open **New game**. Your current game continues
+with the same rules and players. The window size and position reset on
+the next launch unless you move or resize the window first. **Cancel**
+keeps all preferences unchanged.
 
 ## Still need help?
 

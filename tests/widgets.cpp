@@ -427,7 +427,8 @@ static void checkScrollableSetup() {
   for (auto section : dialog.findChildren<QToolButton *>())
     section->click();
   auto buttons = dialog.findChild<QDialogButtonBox *>();
-  buttons->button(QDialogButtonBox::RestoreDefaults)->click();
+  assert(buttons->standardButtons() ==
+         (QDialogButtonBox::Ok | QDialogButtonBox::Cancel));
   QApplication::processEvents();
   const auto available = dialog.screen()->availableGeometry();
   assert(dialog.frameGeometry().height() <= available.height());
@@ -487,36 +488,6 @@ static void checkNewGameButtonOrder() {
     }
     assert(dialog.focusWidget() == lastSetting);
   }
-}
-
-static void checkRestoreDefaults() {
-  Settings initial;
-  initial.game = GameType::Gomoku;
-  initial.computer = Stone::Empty;
-  initial.gomoku = {19, Overlines::Forbidden, GomokuLevel::Expert};
-  initial.go = {.size = 9,
-                .level = 1,
-                .handicap = 3,
-                .neverResign = true,
-                .rules = Rules::Chinese};
-  initial.go.ko = "--no-ko";
-  initial.go.setKomi(2.5);
-  NewGameDialog dialog(nullptr, initial, true);
-  assert(dialog.collectSettings().gomoku.level == GomokuLevel::Expert);
-  auto buttons = dialog.findChild<QDialogButtonBox *>();
-  assert(!dialog.restoreRequested());
-  buttons->button(QDialogButtonBox::RestoreDefaults)->click();
-  assert(dialog.restoreRequested());
-  auto saved = dialog.collectSettings();
-  assert(saved.game == GameType::Go && saved.computer == Stone::White);
-  assert(saved.gomoku.size == 15 && saved.gomoku.level == GomokuLevel::Normal &&
-         saved.gomoku.overlines == Overlines::ExactFive);
-  auto &go = saved.go;
-  assert(go.size == 19 && go.level == 5 && !go.neverResign);
-  assert(go.rules == Rules::Japanese && go.handicap == 0);
-  assert(go.ko == "--simple-ko" && go.komi() == 6.5);
-  selectOption(dialog, "2 black stones");
-  assert(dialog.collectSettings().go.komi() == 0.5);
 }
 
 static QAction *menuCommand(QWidget &window, QKeySequence key) {
@@ -1754,7 +1725,7 @@ struct WindowTest {
       }
     }
     auto bar = window.findChild<QMenuBar *>();
-    assert(bar && bar->actions().size() == 3);
+    assert(bar && bar->actions().size() == 4);
     auto game = bar->actions().first()->menu();
     auto view = bar->actions().at(1)->menu();
     auto help = bar->actions().last()->menu();
@@ -1990,7 +1961,7 @@ static void checkPreferencesAcrossWindows(const QString &path) {
   assert(saved.gomoku.overlines == Overlines::Freestyle);
 }
 
-static void checkRestoreOnStart(QSettings &store, bool resizeAfterReset) {
+static void checkRestoreDefaults(QSettings &store, bool resizeAfterReset) {
   store.clear();
   store.setValue("obsolete/option", 42);
   store.setValue("game", "gomoku");
@@ -2010,50 +1981,61 @@ static void checkRestoreOnStart(QSettings &store, bool resizeAfterReset) {
   const auto geometry = test.window.geometry();
   test.play();
 
-  for (auto answer :
-       {QMessageBox::NoButton, QMessageBox::Cancel, QMessageBox::Discard}) {
-    QTimer::singleShot(0, [answer] {
-      auto dialog = QApplication::activeModalWidget();
-      assert(dialog);
-      auto buttons = dialog->findChild<QDialogButtonBox *>();
-      auto restore = buttons->button(QDialogButtonBox::RestoreDefaults);
-      assert(restore->isVisible() && restore->focusPolicy() != Qt::NoFocus);
-      restore->setFocus();
-      for (auto type : {QEvent::KeyPress, QEvent::KeyRelease}) {
-        QKeyEvent space(type, Qt::Key_Space, Qt::NoModifier);
-        QApplication::sendEvent(restore, &space);
+  auto menu = test.window.findChild<QMenuBar *>()->actions().at(2)->menu();
+  assert(menu->title() == "&Settings");
+  auto restore = menu->actions().first();
+  assert(restore->text() == "&Restore defaults…");
+  for (bool confirm : {false, true}) {
+    QTimer::singleShot(0, [confirm] {
+      auto prompt =
+          qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+      assert(prompt &&
+             prompt->defaultButton() == prompt->button(QMessageBox::Cancel));
+      if (!confirm) {
+        QKeyEvent enter(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
+        QApplication::sendEvent(prompt, &enter);
+        return;
       }
-      assert(dialog->focusWidget() == buttons->button(QDialogButtonBox::Ok));
-      QKeyEvent key(QEvent::KeyPress,
-                    answer == QMessageBox::NoButton ? Qt::Key_Escape
-                                                    : Qt::Key_Return,
-                    Qt::NoModifier);
-      QApplication::sendEvent(dialog, &key);
-      answerPrompt(answer);
+      for (auto button : prompt->buttons()) {
+        if (button->text() == "Restore defaults") {
+          button->setFocus();
+          for (auto type : {QEvent::KeyPress, QEvent::KeyRelease}) {
+            QKeyEvent space(type, Qt::Key_Space, Qt::NoModifier);
+            QApplication::sendEvent(button, &space);
+          }
+          return;
+        }
+      }
+      assert(false);
     });
-    test.press(QKeySequence::New);
+    restore->trigger();
     test.window.activateWindow();
     QApplication::processEvents();
-    if (answer != QMessageBox::Discard) {
-      assert(test.window.geometry() == geometry &&
-             test.coordinates->isChecked());
-      assert(test.status->text() == "White to play");
+    assert(test.window.geometry() == geometry);
+    assert(test.window.focusWidget() == test.board);
+    assert(test.status->text() == "White to play");
+    assert(test.coordinates->isChecked() == !confirm);
+    if (!confirm) {
       assert(preferences::load(store).gomoku.overlines == Overlines::Freestyle);
       assert(preferences::readBool(store, "coordinates"));
       assert(store.contains("obsolete/option"));
     }
   }
-  assert(!store.contains("obsolete/option"));
-  assert(!test.coordinates->isChecked() && !store.contains("coordinates"));
-  test.waitForStatus("Black to play");
-  QApplication::processEvents();
-  assert(test.window.geometry() == geometry);
-  assert(test.window.focusWidget() == test.board);
-  const auto saved = preferences::load(store);
-  const bool hasGo = !QStandardPaths::findExecutable("gnugo").isEmpty();
-  assert(saved.game == (hasGo ? GameType::Go : GameType::Gomoku));
-  assert(saved.computer == Stone::White);
-  assert(saved.gomoku.overlines == Overlines::ExactFive);
+  assert(store.allKeys().isEmpty());
+  QTimer::singleShot(0, [] {
+    auto dialog =
+        dynamic_cast<NewGameDialog *>(QApplication::activeModalWidget());
+    assert(dialog);
+    const auto options = dialog->collectSettings();
+    const bool hasGo = !QStandardPaths::findExecutable("gnugo").isEmpty();
+    assert(options.game == (hasGo ? GameType::Go : GameType::Gomoku));
+    assert(options.computer == Stone::White);
+    assert(options.gomoku.overlines == Overlines::ExactFive);
+    dialog->reject();
+  });
+  menuCommand(test.window, QKeySequence::New)->trigger();
+  assert(store.allKeys().isEmpty());
+  answerPrompt(QMessageBox::Discard);
   if (resizeAfterReset)
     test.window.resize(640, 520);
   test.window.close();
@@ -2106,7 +2088,6 @@ int main(int argc, char **argv) {
   checkSetupSections();
   checkNewGameButtonOrder();
   checkScrollableSetup();
-  checkRestoreDefaults();
   // Qt's offscreen plugin cannot propagate dialog size changes.
   static QtMessageHandler previous;
   const bool offscreen = QApplication::platformName() == "offscreen";
@@ -2157,10 +2138,10 @@ int main(int argc, char **argv) {
   WindowTest(store).checkSaveOverLoad();
   WindowTest(store).checkComputerOpeningPrompt();
   checkPreferencesAcrossWindows(directory.filePath("reopen.ini"));
-  checkRestoreOnStart(store, false);
+  checkRestoreDefaults(store, false);
   {
     ScopedPath missing("/nonexistent");
-    checkRestoreOnStart(store, true);
+    checkRestoreDefaults(store, true);
   }
   if (offscreen)
     qInstallMessageHandler(previous);

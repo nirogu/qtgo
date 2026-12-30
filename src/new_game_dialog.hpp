@@ -11,7 +11,6 @@
 #include <QScreen>
 #include <QScrollArea>
 #include <QScrollBar>
-#include <QSignalBlocker>
 #include <QSpinBox>
 #include <QStandardItemModel>
 #include <QToolButton>
@@ -28,12 +27,9 @@ class NewGameDialog : public QDialog {
   QLabel rulesHeading{"<b>Rules</b>"}, computerHeading{"<b>Computer</b>"};
   QToolButton advanced, about;
   QLabel summary, explanation;
-  QLabel resetNotice{"Start will also hide coordinates. The window size and "
-                     "position will reset next time you open QtGo."};
   QSpinBox goLevel;
   QCheckBox noResign{"GNU Go never resigns"};
-  QDialogButtonBox buttons{QDialogButtonBox::Ok | QDialogButtonBox::Cancel |
-                           QDialogButtonBox::RestoreDefaults};
+  QDialogButtonBox buttons{QDialogButtonBox::Ok | QDialogButtonBox::Cancel};
 
 public:
   NewGameDialog(QWidget *parent, const Settings &initial, bool goAvailable)
@@ -42,10 +38,8 @@ public:
     initializeControls(goAvailable);
     buildLayout(goAvailable);
     showSettings(goAvailable);
-    connectControls(goAvailable);
+    connectControls();
   }
-
-  bool restoreRequested() const { return !resetNotice.isHidden(); }
 
   Settings collectSettings() {
     options.go.size = goSize.currentText().toInt();
@@ -103,18 +97,10 @@ private:
     summary.setWordWrap(true);
     explanation.setWordWrap(true);
     explanation.setMargin(4);
-    resetNotice.setWordWrap(true);
-    resetNotice.hide();
-
     goLevel.setRange(minLevel, maxLevel);
     for (auto level : settingNames::gomokuLevels.keys())
       gomokuLevel.addItem(levelLabel(level), QVariant::fromValue(level));
     buttons.button(QDialogButtonBox::Ok)->setText("Start");
-    auto restore = buttons.button(QDialogButtonBox::RestoreDefaults);
-    restore->setText("Restore defaults");
-    restore->setAccessibleDescription(
-        "Reset both games and hide coordinates on Start. Reset the window "
-        "size and position on the next launch.");
   }
 
   void showSettings(bool goAvailable) {
@@ -127,8 +113,6 @@ private:
     select(overlines, options.gomoku.overlines);
     select(rules, options.go.rules);
     select(ko, options.go.ko);
-    // Don't copy the previous komi into the new settings.
-    const QSignalBlocker blocker(handicap);
     select(handicap, options.go.handicap);
     komi.setValue(options.go.komi());
     goLevel.setValue(options.go.level);
@@ -145,7 +129,6 @@ private:
     scroll.setWidgetResizable(true);
     scroll.setWidget(&fields);
     layout->addWidget(&scroll);
-    layout->addWidget(&resetNotice);
     layout->addWidget(&buttons);
     form.setContentsMargins(0, 0, 0, 0);
     form.setSizeConstraint(QLayout::SetMinAndMaxSize);
@@ -180,7 +163,7 @@ private:
     }
   }
 
-  void connectControls(bool goAvailable) {
+  void connectControls() {
     // Selecting the current rules again also restores the preset.
     connect(&rules, &QComboBox::activated, this, &NewGameDialog::selectRules);
     connect(&handicap, &QComboBox::currentIndexChanged, this,
@@ -199,14 +182,6 @@ private:
               &NewGameDialog::updateVisibility);
     connect(&buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(&buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
-    connect(buttons.button(QDialogButtonBox::RestoreDefaults),
-            &QPushButton::clicked, this, [this, goAvailable] {
-              options = Settings{};
-              showSettings(goAvailable);
-              resetNotice.show();
-              fitToScreen();
-              buttons.button(QDialogButtonBox::Ok)->setFocus();
-            });
   }
 
   void selectRules() {
@@ -273,10 +248,8 @@ private:
     const int width = qMax(form.sizeHint().width(), buttons.sizeHint().width());
     const int height = form.hasHeightForWidth() ? form.heightForWidth(width)
                                                 : form.sizeHint().height();
-    int extra = margins.top() + margins.bottom() + buttons.sizeHint().height() +
-                layout()->spacing();
-    if (!resetNotice.isHidden())
-      extra += resetNotice.heightForWidth(width) + layout()->spacing();
+    const int extra = margins.top() + margins.bottom() +
+                      buttons.sizeHint().height() + layout()->spacing();
     // Reserve room for the window frame. Only the options can scroll.
     const int limit =
         qMax(1, available.height() - extra - 2 * fontMetrics().height());

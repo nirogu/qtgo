@@ -160,11 +160,12 @@ record.
 
 ## Restoring defaults
 
-Choose **Restore defaults** in **New game** to reset the options for
-both games. You can adjust them before choosing **Start**, which also
-hides coordinates. The window keeps its current size and position until
-you quit. QtGo uses the defaults on the next launch unless you move or
-resize the window first. **Cancel** discards the reset.
+Choose **Settings → Restore defaults…** and confirm with **Restore defaults**.
+QtGo hides coordinates immediately and restores the default options for
+both games the next time you open **New game**. Your current game continues
+with the same rules and players. The window size and position reset on
+the next launch unless you move or resize the window first. **Cancel**
+keeps all preferences unchanged.
 
 ## Keyboard shortcuts
 
@@ -199,6 +200,7 @@ the board to see its shortcut.
 | `Alt+V` | Open the View menu |
 | `F1` | Open the User Manual |
 | `Ctrl+F` in the manual | Find text |
+| `Alt+S` | Open the Settings menu |
 | `Alt+H` | Open the Help menu |
 
 ## Getting help

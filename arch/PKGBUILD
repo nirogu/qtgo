@@ -10,7 +10,7 @@ optdepends=('gnugo: required to play Go')
 checkdepends=(gnugo)
 makedepends=(cmake ninja)
 source=("$pkgname.tar")
-sha256sums=('990103d42777d84ce808ddd7e1f0bdcd4c2756ea380e953b61e98f1229248d4d')
+sha256sums=('3a54a2e3878d1f30c022033754418c88a5bf25b0ff7e689f803b1d162ac9daab')
 
 build() {
     cmake -S . -B build -G Ninja -DCMAKE_INSTALL_PREFIX=/usr \

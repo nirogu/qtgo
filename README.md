@@ -28,6 +28,9 @@ require [GNU Go](https://github.com/nirogu/qtgo/blob/main/docs/SUPPORT.md#why-is
 Choose **Game → New game** to select a game, rules and players.
 Click an intersection to play, or use the arrow keys and press `Space`.
 
+Choose **Settings → Restore defaults…** to reset preferences without
+ending the current game.
+
 Read the **[User Manual](docs/MANUAL.md)** for game settings, scoring,
 move history and keyboard shortcuts. Open it offline with **Help → User
 Manual** or `F1`.

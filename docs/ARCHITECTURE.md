@@ -27,21 +27,24 @@ the active komi and ko. The window saves the coordinates toggle when
 it changes and the geometry on close.
 
 [`NewGameDialog`](../src/new_game_dialog.hpp) edits a copy of the options.
-Restore defaults replaces that copy with a fresh `Settings` and
-previews the reset. A scroll area keeps the settings separate from the
-reset notice and buttons so keyboard focus can follow fields on small
-screens. On acceptance the window clears the store, hides
-coordinates and saves the selected game options. It records the current
-geometry in memory so closing the window only saves geometry if it
-changed after the reset. Otherwise the next launch uses the defaults.
+A scroll area keeps the settings separate from the buttons so keyboard
+focus can follow fields on small screens.
+
+After confirmation, **Settings → Restore defaults…** clears the store and
+hides coordinates. The window keeps the active game settings for play,
+saving and Restart. It opens New game with a fresh `Settings` until the
+player starts a new game. The window records its geometry at reset and
+saves it on close only if it changed.
+
 New game and Restart both reach `MainWindow::startGame()`. It resets the
 board to the selected size, stops the inactive controller and starts the
 selected game. Restart reuses the current settings.
 
 ## Menus and board controls
 
-`MainWindow` creates the **Game**, **View** and **Help** menus. Each menu command
-owns its shortcut through a `QAction`. History, New game and Score marks
+`MainWindow` creates the **Game**, **View**, **Settings** and **Help** menus.
+Each menu command owns its shortcut through a `QAction`.
+History, New game and Score marks
 share those actions with controls below the board. Pass and Undo use
 button shortcuts. Quit closes the window through the same save prompt
 as the window manager.
