@@ -9,11 +9,11 @@ on the same board, with this desktop application.
 
 ![Go game](docs/screenshots/go.jpg)
 
-- **Go:** Choose a 9×9, 13×13 or 19×19 board, Japanese or Chinese rules,
+- **Go:** Choose a 9x9, 13x13 or 19x19 board, Japanese or Chinese rules,
   handicap and computer strength. After two passes or a resignation,
   press `D` for **Score details** to review game settings, moves played
   and each player's points when available.
-- **Gomoku:** Choose a 15×15 or 19×19 board and one of five computer levels,
+- **Gomoku:** Choose a 15x15 or 19x19 board and one of five computer levels,
   Beginner to Expert. Play Standard, Freestyle or Forbidden overlines.
 - **Game review and replay:** Step through moves, try a different continuation
   and save or load games in Smart Game Format (SGF).
@@ -21,23 +21,23 @@ on the same board, with this desktop application.
 
 Gomoku has a built-in opponent. Both single-player and two-player Go
 require [GNU Go](https://github.com/nirogu/qtgo/blob/main/docs/SUPPORT.md#why-is-go-disabled).
-QtGo looks for `gnugo` on your `PATH` by default. If it’s installed elsewhere,
-choose **Settings → GNU Go executable…** or **Locate GNU Go…** in **New game**.
+QtGo looks for `gnugo` on your `PATH` by default. If it's installed elsewhere,
+choose **Settings -> GNU Go executable...** or **Locate GNU Go...** in **New game**.
 
 ## Getting started
 
-Choose **Game → New game** to select a game, rules and players.
+Choose **Game -> New game** to select a game, rules and players.
 Click an intersection to play, or use the arrow keys and press `Space`.
 
-Choose **View → Board theme** for Honey, Maple, Walnut or Slate and
-**View → Stone style** for Shaded or Flat stones. QtGo remembers your
+Choose **View -> Board theme** for Honey, Maple, Walnut or Slate and
+**View -> Stone style** for Shaded or Flat stones. QtGo remembers your
 choices for both games and move history.
 
-Choose **Settings → Restore defaults…** to reset preferences without
+Choose **Settings -> Restore defaults...** to reset preferences without
 ending the current game.
 
 Read the **[User Manual](docs/MANUAL.md)** for game settings, scoring,
-move history and keyboard shortcuts. Open it offline with **Help → User
+move history and keyboard shortcuts. Open it offline with **Help -> User
 Manual** or `F1`.
 
 ### Command line
@@ -45,7 +45,7 @@ Manual** or `F1`.
 Run `qtgo` to start a fresh game with your saved settings or
 `qtgo game.sgf` to open a saved game. Quote paths with spaces, for
 example `qtgo "my game.sgf"`. On Linux, you can also choose QtGo
-from your file manager’s **Open With** menu for SGF files.
+from your file manager's **Open With** menu for SGF files.
 
 Use `qtgo --help` (`-h`) for usage or `qtgo --version` (`-v`) for the
 version. Both work without a display or GNU Go.

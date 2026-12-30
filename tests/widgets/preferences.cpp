@@ -38,7 +38,7 @@ void checkPreferencesAcrossWindows(const QString &path) {
     QSettings store(path, QSettings::IniFormat);
     WindowTest next(store);
     assert(next.window.size() == savedSize);
-    assert(next.window.windowTitle() == "QtGo — Gomoku");
+    assert(next.window.windowTitle() == "QtGo - Gomoku");
     assert(next.coordinates->isChecked());
     assert(next.status->text() == "Black to play");
     next.play();
@@ -142,14 +142,14 @@ void checkRestoreDefaults(QSettings &store, bool resizeAfterReset) {
     first.close();
   }
   WindowTest test(store);
-  assert(test.window.windowTitle() == "QtGo — Gomoku");
+  assert(test.window.windowTitle() == "QtGo - Gomoku");
   const auto geometry = test.window.geometry();
   test.play();
 
   auto menu = test.window.findChild<QMenuBar *>()->actions().at(2)->menu();
   assert(menu->title() == "&Settings");
   auto restore = menu->actions().last();
-  assert(restore->text() == "&Restore defaults…");
+  assert(restore->text() == "&Restore defaults...");
   for (bool confirm : {false, true}) {
     QTimer::singleShot(0, [confirm] {
       auto prompt =

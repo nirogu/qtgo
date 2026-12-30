@@ -12,7 +12,7 @@ without a display. For graphical launches it creates a per-user `QSettings` stor
 passes it to [`MainWindow`](../src/mainwindow.hpp). The window owns the
 board, controls, game settings and both game controllers. It restores
 the window geometry, coordinates toggle and board appearance, then opens
-the optional SGF path with the same loader as **Game → Load**.
+the optional SGF path with the same loader as **Game -> Load**.
 It starts a fresh game only
 when no file was supplied or loading failed or was canceled.
 If GNU Go is unavailable, the window selects Gomoku for this session
@@ -40,7 +40,7 @@ These display preferences stay separate from game settings and SGF.
 A scroll area keeps the settings separate from the buttons so keyboard
 focus can follow fields on small screens.
 
-After confirmation, **Settings → Restore defaults…** clears the store,
+After confirmation, **Settings -> Restore defaults...** clears the store,
 hides coordinates and restores the Honey board with Shaded stones.
 The window keeps the active game settings for play, saving and Restart.
 It opens New game with a fresh `Settings` until the
@@ -60,11 +60,11 @@ share those actions with controls below the board. Pass and Undo use
 button shortcuts. Quit closes the window through the same save prompt
 as the window manager.
 
-**Help → User Manual** opens a modeless [manual viewer](../src/manual_dialog.hpp).
+**Help -> User Manual** opens a modeless [manual viewer](../src/manual_dialog.hpp).
 Qt resources embed the [Markdown manual](MANUAL.md) and its screenshots.
 The viewer uses the document headings for topic navigation.
 
-**Help → About** opens [`AboutDialog`](../src/about_dialog.hpp). It owns
+**Help -> About** opens [`AboutDialog`](../src/about_dialog.hpp). It owns
 the project and email links and copies system information on request.
 It runs `gnugo --version` in a separate process with a two-second timeout
 so the check leaves the current game alone.
@@ -211,7 +211,7 @@ the same controller replay as loading an SGF file, without writing a file.
 
 ## Saving and loading
 
-The `Ctrl+S` shortcut in History activates the main window’s **Save**
+The `Ctrl+S` shortcut in History activates the main window's **Save**
 action. [`saveSgf`](../src/sgf_dialog.hpp) captures the full `GameRecord`
 before opening the file dialog and writes it with `QSaveFile`.
 `MainWindow` retains the selected load path while `loadSgf` checks the

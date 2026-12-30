@@ -140,7 +140,7 @@ private:
       auto hint = new QLabel(
           "GNU Go was not found. Install it or select an executable.");
       hint->setWordWrap(true);
-      auto button = new QPushButton("Locate GNU Go…");
+      auto button = new QPushButton("Locate GNU Go...");
       form.addRow(hint);
       form.addRow(button);
       connect(button, &QPushButton::clicked, this, [this, hint, button] {
@@ -222,7 +222,7 @@ private:
 
   void updateSummary() {
     summary.setText(
-        QString("Ko: %1  ·  Komi: %2").arg(ko.currentText(), komi.text()));
+        QString("Ko: %1  -  Komi: %2").arg(ko.currentText(), komi.text()));
     advanced.setAccessibleDescription(summary.text());
   }
 
@@ -231,7 +231,7 @@ private:
     if (gameType.currentData().value<GameType>() == GameType::Gomoku) {
       const auto &option = variants[overlines.currentIndex()];
       explanation.setText(
-          QString("<b>%1</b> — %2").arg(option.name, option.description));
+          QString("<b>%1</b> - %2").arg(option.name, option.description));
     } else {
       explanation.setText(goExplanation());
     }
@@ -293,9 +293,9 @@ private:
       {Overlines::ExactFive, "Standard",
        "You win with exactly five stones in a row. A row of six or more is "
        "allowed but "
-       "doesn’t count as a win."},
+       "doesn't count as a win."},
       {Overlines::Forbidden, "Forbidden overlines",
-       "You win with exactly five stones in a row. You can’t place a stone "
+       "You win with exactly five stones in a row. You can't place a stone "
        "that would make a "
        "row of six or more."}};
 
@@ -304,12 +304,12 @@ private:
   };
   static constexpr KoOption koOptions[] = {
       {"Simple", "--simple-ko",
-       "You can’t immediately recapture a stone if it would restore the "
+       "You can't immediately recapture a stone if it would restore the "
        "previous board."},
       {"Positional superko", "--positional-superko",
-       "You can’t play a stone that recreates any earlier board position."},
+       "You can't play a stone that recreates any earlier board position."},
       {"Situational superko", "--situational-superko",
-       "You can’t recreate an earlier board position with the same player to "
+       "You can't recreate an earlier board position with the same player to "
        "move."},
       {"Disabled", "--no-ko",
        "Immediate recaptures are allowed. The same position can repeat."},
@@ -325,10 +325,10 @@ private:
                           : QString("Black starts with %1 stones on the board. "
                                     "White plays first.")
                                 .arg(options.go.handicap);
-    return QString("<b>%1 rules</b> — %2<br>"
-                   "<b>Ko</b> — %3<br>"
-                   "<b>Handicap</b> — %4<br>"
-                   "<b>Komi</b> — Adjusts White’s score. A half point prevents "
+    return QString("<b>%1 rules</b> - %2<br>"
+                   "<b>Ko</b> - %3<br>"
+                   "<b>Handicap</b> - %4<br>"
+                   "<b>Komi</b> - Adjusts White's score. A half point prevents "
                    "a tie.")
         .arg(rules.currentText(), scoring,
              koOptions[ko.currentIndex()].description, opening);

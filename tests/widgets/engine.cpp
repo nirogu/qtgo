@@ -41,7 +41,7 @@ void checkGomokuFallback(QSettings &store) {
   ScopedPath missing("/nonexistent");
   store.setValue("game", "go");
   MainWindow window(store);
-  assert(window.windowTitle() == "QtGo — Gomoku");
+  assert(window.windowTitle() == "QtGo - Gomoku");
   auto status = window.findChild<QLabel *>();
   assert(status->text() == "Black to play");
   QKeyEvent play(QEvent::KeyPress, Qt::Key_Space, Qt::NoModifier);
@@ -119,7 +119,7 @@ void checkGnuGoSelection() {
   assert(path->text().isEmpty() && !ok->isEnabled());
   assert(shows("Choose a trusted GNU Go executable"));
 
-  auto browse = mainButton(picker, "&Browse…");
+  auto browse = mainButton(picker, "&Browse...");
   for (bool choose : {false, true}) {
     QTimer::singleShot(0, [&, choose] {
       auto dialog =
@@ -183,7 +183,7 @@ void checkCustomGnuGo() {
       assert(gnugo::executable(store).isEmpty());
       ok->click();
     });
-    auto locate = mainButton(*dialog, "Locate GNU Go…");
+    auto locate = mainButton(*dialog, "Locate GNU Go...");
     locate->setFocus();
     for (auto type : {QEvent::KeyPress, QEvent::KeyRelease}) {
       QKeyEvent space(type, Qt::Key_Space, Qt::NoModifier);
@@ -205,7 +205,7 @@ void checkCustomGnuGo() {
   assert(QFile::remove(program));
   assert(gnugo::executable(store).isEmpty());
   MainWindow fallback(store);
-  assert(fallback.windowTitle() == "QtGo — Gomoku");
+  assert(fallback.windowTitle() == "QtGo - Gomoku");
   auto menu = fallback.findChild<QMenuBar *>()->actions().at(2)->menu();
   for (bool save : {false, true}) {
     QTimer::singleShot(0, [save] {
@@ -275,12 +275,12 @@ void checkChineseScoreDetails() {
          !test.showsLabel("Chinese rules"));
   test.press(Qt::Key_D);
   assert(test.showsLabel(
-      "Estimated score at resignation  ·  White +4.2  ·  1 move"));
-  assert(test.showsLabel("Chinese rules  ·  0.5 komi  ·  2 handicap stones  ·  "
+      "Estimated score at resignation  -  White +4.2  -  1 move"));
+  assert(test.showsLabel("Chinese rules  -  0.5 komi  -  2 handicap stones  -  "
                          "GNU Go plays White at level 0"));
   assert(test.showsLabel("Living stones") && !test.showsLabel("Captures") &&
          !test.showsLabel("Dead opposing stones") &&
-         test.showsLabel("The marks differ from GNU Go’s estimate") &&
+         test.showsLabel("The marks differ from GNU Go's estimate") &&
          !test.showsLabel("Total"));
 }
 

@@ -502,7 +502,7 @@ void WindowTest::checkGoSaveAndLoad() {
   press(QKeySequence::Open);
   window.activateWindow();
   QApplication::processEvents();
-  assert(window.windowTitle() == "QtGo — Gomoku" &&
+  assert(window.windowTitle() == "QtGo - Gomoku" &&
          status->text() == "Black to play");
   writeFixture(broken, "(;SZ[9]KM[6.5]RE[B+5];B[];W[]TB[aa]TW[aa]QD[cc])");
   gameFile(QKeySequence::Open, broken, QMessageBox::NoButton,
@@ -512,7 +512,7 @@ void WindowTest::checkGoSaveAndLoad() {
   writeFixture(broken, "(;SZ[9]RE[W+1];B[aa];W[];B[]QD[bb])");
   gameFile(QKeySequence::Open, broken, QMessageBox::NoButton,
            "score marks that disagree with the board");
-  assert(status->text() == "Saved score · White wins by 1 point");
+  assert(status->text() == "Saved score - White wins by 1 point");
   assert(!menuCommand(window, Qt::Key_S)->isVisible());
   auto details = mainButton(window, "Score details");
   assert(details->isVisible() && !details->isChecked());
@@ -527,7 +527,7 @@ void WindowTest::checkGoSaveAndLoad() {
                ";B[ed];W[fd];B[ee];W[fe];B[ef];W[ff];B[eg];W[fg]"
                ";B[eh];W[fh];B[ei];W[fi];B[];W[be];B[];W[]TB[aa]TW[ii]QD[be])");
   gameFile(QKeySequence::Open, fixture);
-  assert(status->text() == "Saved score · Black wins by 3.5 points");
+  assert(status->text() == "Saved score - Black wins by 3.5 points");
   assert(!details->isChecked() && !showsLabel("Japanese rules"));
   press(Qt::Key_D);
   assert(details->isChecked() &&
@@ -541,14 +541,14 @@ void WindowTest::checkGoSaveAndLoad() {
   gameFile(QKeySequence::Open, goPath);
   assert(board->grab().toImage() == scored);
   gameFile(QKeySequence::Open, path);
-  assert(window.windowTitle() == "QtGo — Gomoku");
+  assert(window.windowTitle() == "QtGo - Gomoku");
   assert(details->isHidden());
   gameFile(QKeySequence::Open, broken, QMessageBox::NoButton,
            "could not restore");
   assert(status->text() == "White to play");
   gameFile(QKeySequence::Open, goHistorySave);
-  assert(window.windowTitle() == "QtGo — Go");
-  assert(status->text() == "Saved score · Black wins by 3.5 points");
+  assert(window.windowTitle() == "QtGo - Go");
+  assert(status->text() == "Saved score - Black wins by 3.5 points");
   assert(board->grab().toImage() == scored);
   reviewGame([](QDialog &, QListWidget &list) {
     assert(list.count() == 23 && list.item(1)->text() == "1. Black E9");
@@ -566,7 +566,7 @@ void WindowTest::checkGoSaveAndLoad() {
   assert(status->text() == "Black wins by resignation");
   assert(!showsLabel("Estimated score"));
   press(Qt::Key_D);
-  assert(showsLabel("Estimated score at resignation  ·  Black +"));
+  assert(showsLabel("Estimated score at resignation  -  Black +"));
   assert(menuCommand(window, Qt::Key_S)->isChecked());
   reviewGame([](QDialog &, QListWidget &list) {
     assert(list.count() == 23 && list.item(21)->text() == "21. Black Pass");
@@ -580,7 +580,7 @@ void WindowTest::checkGoSaveAndLoad() {
   writeFixture(broken, "(;SZ[9]RU[Chinese]RE[?];B[dd];W[gg];B[];W[]QS[GNU Go "
                        "score - unknown])");
   gameFile(QKeySequence::Open, broken);
-  assert(status->text() == "Saved score · GNU Go score - unknown");
+  assert(status->text() == "Saved score - GNU Go score - unknown");
   reviewGame([&](QDialog &, QListWidget &) {
     press(QKeySequence::Copy);
     assert(QApplication::clipboard()->text().endsWith(status->text() + "\n"));
@@ -596,7 +596,7 @@ void checkStartupFile() {
   WindowTest::writeFixture(path, "(;GM[4];B[hh])");
   {
     MainWindow window(store, path);
-    assert(window.windowTitle() == "QtGo — Gomoku");
+    assert(window.windowTitle() == "QtGo - Gomoku");
     assert(window.findChild<QLabel *>()->text() == "White to play");
     assert(window.close());
     assert(store.value("game") == "go");
@@ -606,7 +606,7 @@ void checkStartupFile() {
   WindowTest::writeFixture(path, "(;GM[1]SZ[9];B[dd])");
   if (!QStandardPaths::findExecutable("gnugo").isEmpty()) {
     MainWindow window(store, path);
-    assert(window.windowTitle() == "QtGo — Go");
+    assert(window.windowTitle() == "QtGo - Go");
     assert(window.findChild<QLabel *>()->text() == "White to play");
     assert(window.close());
     assert(store.value("game") == "gomoku");
@@ -615,6 +615,6 @@ void checkStartupFile() {
   ScopedPath missing("/nonexistent");
   answerPrompt(QMessageBox::Ok);
   MainWindow fallback(store, path);
-  assert(fallback.windowTitle() == "QtGo — Gomoku");
+  assert(fallback.windowTitle() == "QtGo - Gomoku");
   assert(fallback.findChild<QLabel *>()->text() == "Black to play");
 }

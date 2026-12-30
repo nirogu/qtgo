@@ -13,7 +13,7 @@ class GnuGoDialog : public QDialog {
   QRadioButton automatic{"Detect &automatically (PATH)"};
   QRadioButton custom{"Use a &custom executable"};
   QLineEdit path;
-  QPushButton browse{"&Browse…"};
+  QPushButton browse{"&Browse..."};
   QLabel status;
   QDialogButtonBox buttons{QDialogButtonBox::Ok | QDialogButtonBox::Cancel};
   QString selected;
@@ -35,7 +35,7 @@ class GnuGoDialog : public QDialog {
               : "File missing or not executable. Choose another file.");
       return;
     }
-    status.setText("Checking GNU Go version…");
+    status.setText("Checking GNU Go version...");
     gnugo::probe(this, program, [this, current, ok](const QString &version) {
       if (current != revision)
         return;

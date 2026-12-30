@@ -11,7 +11,7 @@
    - If the interface changed, refresh the screenshots in `docs/screenshots/`
      and point the AppStream image URLs at the new tag.
    - Add a dated entry and comparison link to the [changelog](../CHANGELOG.md).
-2. Review the changelog entry under `## [VERSION] — YYYY-MM-DD`. The release
+2. Review the changelog entry under `## [VERSION] - YYYY-MM-DD`. The release
    workflow uses its contents as the GitHub release notes and stops if the
    entry is missing or empty. Use absolute URLs for links in the entry.
 3. Preview the release notes with `bash .github/scripts/check-release-metadata.sh vX.Y`,

@@ -72,7 +72,7 @@ class MainWindow : public QWidget {
       pass.setVisible(settings.game == GameType::Go);
     const bool review = !goSummary.isEmpty();
     if (review) {
-      QStringList context{QString("%1 rules  ·  %2 komi")
+      QStringList context{QString("%1 rules  -  %2 komi")
                               .arg(settings.go.rules == Rules::Japanese
                                        ? "Japanese"
                                        : "Chinese")
@@ -84,7 +84,7 @@ class MainWindow : public QWidget {
                        .arg(playerName(settings.computer))
                        .arg(settings.go.level);
       summary.setText(goSummary);
-      rules.setText(context.join("  ·  "));
+      rules.setText(context.join("  -  "));
     }
     showDetails.setChecked(false);
     showDetails.setVisible(review);
@@ -106,7 +106,7 @@ class MainWindow : public QWidget {
 
   void prepareBoard() {
     bool isGo = settings.game == GameType::Go;
-    setWindowTitle(isGo ? "QtGo — Go" : "QtGo — Gomoku");
+    setWindowTitle(isGo ? "QtGo - Go" : "QtGo - Gomoku");
     // A newly loaded score needs its own marks even after another scored game.
     marks->setChecked(false);
     board.reset(isGo ? settings.go.size : settings.gomoku.size);
@@ -166,7 +166,7 @@ class MainWindow : public QWidget {
     if (settings.game != GameType::Go || !go->busy())
       return true;
     // Wait for validation, board refresh or scoring before comparing snapshots.
-    QProgressDialog progress("Waiting for GNU Go…", "Cancel", 0, 0, this);
+    QProgressDialog progress("Waiting for GNU Go...", "Cancel", 0, 0, this);
     waitingForGo = &progress;
     const auto result = progress.exec();
     waitingForGo = nullptr;
@@ -273,7 +273,7 @@ class MainWindow : public QWidget {
     if (isGo && !hasGnuGo()) {
       QMessageBox::warning(this, "Load game",
                            "GNU Go is required to load Go games. Check "
-                           "Settings → GNU Go executable.");
+                           "Settings -> GNU Go executable.");
       return false;
     }
     if (!confirmLeave("Save the current game before loading another game?", {},
@@ -312,7 +312,7 @@ class MainWindow : public QWidget {
                  const QString &title) {
     // Keep the current controller alive until GNU Go accepts the whole game.
     auto restored = std::make_unique<Go>();
-    QProgressDialog progress("Restoring Go moves…", "Cancel", 0, 0, this);
+    QProgressDialog progress("Restoring Go moves...", "Cancel", 0, 0, this);
     progress.setWindowTitle(title);
     QString statusText;
     Go::Phase phase = Go::Phase::Busy;
@@ -392,9 +392,10 @@ class MainWindow : public QWidget {
 
   void restartGame() {
     if (settings.game == GameType::Go && !hasGnuGo()) {
-      QMessageBox::warning(this, "QtGo",
-                           "GNU Go is required to restart Go. Check Settings → "
-                           "GNU Go executable.");
+      QMessageBox::warning(
+          this, "QtGo",
+          "GNU Go is required to restart Go. Check Settings -> "
+          "GNU Go executable.");
       board.setFocus();
       return;
     }
@@ -531,16 +532,16 @@ class MainWindow : public QWidget {
     layout()->setMenuBar(bar);
     auto game = bar->addMenu("&Game");
     auto start =
-        command(game, "&New game…", QKeySequence::New, &MainWindow::newGame);
+        command(game, "&New game...", QKeySequence::New, &MainWindow::newGame);
     shareAction(start, setup);
     command(game, "&Restart", Qt::CTRL | Qt::SHIFT | Qt::Key_N,
             &MainWindow::restartGame);
     game->addSeparator();
-    command(game, "&Load…", QKeySequence::Open, [this] {
+    command(game, "&Load...", QKeySequence::Open, [this] {
       loadGame(QFileDialog::getOpenFileName(this, "Load game", {}, sgfFilter));
       board.setFocus();
     });
-    save = command(game, "&Save…", QKeySequence::Save, [this] {
+    save = command(game, "&Save...", QKeySequence::Save, [this] {
       saveGame();
       if (!historyDialog)
         board.setFocus();
@@ -580,12 +581,12 @@ class MainWindow : public QWidget {
                        settingNames::stoneStyles, appearance.stones);
 
     auto preferencesMenu = bar->addMenu("&Settings");
-    command(preferencesMenu, "&GNU Go executable…", {}, [this] {
+    command(preferencesMenu, "&GNU Go executable...", {}, [this] {
       GnuGoDialog dialog(this, store);
       dialog.exec();
       board.setFocus();
     });
-    command(preferencesMenu, "&Restore defaults…", {},
+    command(preferencesMenu, "&Restore defaults...", {},
             &MainWindow::restoreDefaults);
 
     auto help = bar->addMenu("&Help");

@@ -100,7 +100,7 @@ public:
       status(record.result.text);
     } else if (game.turn() == computer) {
       scheduleReply();
-      status(playerName(computer) + " - Thinking…");
+      status(playerName(computer) + " - Thinking...");
     } else
       status(playerName(game.turn()) + " to play");
   }

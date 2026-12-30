@@ -51,11 +51,11 @@ to select **Board theme** or **Stone style**. Press `Right` to open the
 submenu, then `Up` or `Down` to select an option. Press `Enter` to apply
 it and return to the board.
 
-To select GNU Go, press `Alt+S` and choose **GNU Go executable…**.
-Press `Alt+B` for **Browse…** or `Alt+A` for automatic detection.
+To select GNU Go, press `Alt+S` and choose **GNU Go executable...**.
+Press `Alt+B` for **Browse...** or `Alt+A` for automatic detection.
 Tab to **OK** and press `Space` to save.
 
-To reset preferences, press `Alt+S` and choose **Restore defaults…**.
+To reset preferences, press `Alt+S` and choose **Restore defaults...**.
 **Cancel** is the default. Tab to **Restore defaults** and press `Space`
 to confirm, or press `Esc` to cancel. Focus returns to the board.
 
@@ -142,7 +142,7 @@ assistive technologies.
 ## Known limitations
 
 QtGo draws the board as a single control. A screen reader may not
-announce the cursor’s coordinates or whether an intersection is empty
+announce the cursor's coordinates or whether an intersection is empty
 or occupied by a black or white stone. This can make it difficult to
 review the position independently.
 

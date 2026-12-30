@@ -8,34 +8,34 @@
   saved. Use Undo or History to continue from an earlier position.
 - Undo now works even when GNU Go has discarded older moves in a long game.
 
-## [1.5] — 2026-12-30
+## [1.5] - 2026-12-30
 
 ### Added
 
 - Open a saved Go or Gomoku game with `qtgo game.sgf`. On Linux, you can
-  also choose QtGo from your file manager’s **Open With** menu for SGF files.
+  also choose QtGo from your file manager's **Open With** menu for SGF files.
 - Run `qtgo --help` (`-h`) for usage or `qtgo --version` (`-v`) for the
   version. Both commands work without a display or GNU Go.
-- Choose **Settings → GNU Go executable…** to use GNU Go outside your
-  `PATH`. If Go is disabled, choose **Locate GNU Go…** in **New game**
+- Choose **Settings -> GNU Go executable...** to use GNU Go outside your
+  `PATH`. If Go is disabled, choose **Locate GNU Go...** in **New game**
   to enable it without restarting QtGo. QtGo remembers the path.
-- Choose **View → Board theme** for Honey, Maple, Walnut or Slate and
-  **View → Stone style** for Shaded or Flat stones. Changes take effect
+- Choose **View -> Board theme** for Honey, Maple, Walnut or Slate and
+  **View -> Stone style** for Shaded or Flat stones. Changes take effect
   immediately. QtGo remembers your choices for Go, Gomoku and History.
 
 ### Changed
 
-- **Restore defaults…** moved from **New game** to **Settings** (`Alt+S`).
+- **Restore defaults...** moved from **New game** to **Settings** (`Alt+S`).
   QtGo now asks for confirmation before resetting preferences. Your current
   game continues with the same rules and players.
 
-## [1.4] — 2026-12-29
+## [1.4] - 2026-12-29
 
 ### Added
 
-- Open **Help → User Manual** or press `F1` from the board to read the
+- Open **Help -> User Manual** or press `F1` from the board to read the
   offline guide while playing. Choose a topic or press `Ctrl+F` to search.
-- Choose **Help → Report issue** to open QtGo’s GitHub issue templates
+- Choose **Help -> Report issue** to open QtGo's GitHub issue templates
   in your browser.
 - In **New game**, set **Gomoku level** to Beginner, Easy, Normal
   (default), Hard or Expert. QtGo remembers the Go and Gomoku levels
@@ -51,19 +51,19 @@
 - The README now focuses on features, installation and getting started.
   Find detailed gameplay instructions, screenshots and keyboard shortcuts
   in the [User Manual](https://github.com/nirogu/qtgo/blob/v1.4/docs/MANUAL.md).
-- After a Go or Gomoku game ends, **Game → Restart** (`Ctrl+Shift+N`)
+- After a Go or Gomoku game ends, **Game -> Restart** (`Ctrl+Shift+N`)
   starts a rematch without asking for confirmation. Press `Ctrl+S` first
   to keep the result.
 - The Go endgame view now shows just the result and controls below the
   board. Find the rules, komi and **Score marks** toggle in **Score details**.
   Press `S` to toggle marks even with the panel closed.
 
-## [1.3] — 2026-12-29
+## [1.3] - 2026-12-29
 
 ### Added
 
 - Save Go and Gomoku games as SGF files with `Ctrl+S` and load them with
-  `Ctrl+O`. For external files, QtGo follows the first game’s main line
+  `Ctrl+O`. For external files, QtGo follows the first game's main line
   and reports skipped comments and variations.
 - Open **History** with `Ctrl+H` during or after a game to step through
   moves. Press `Ctrl+C` to copy the full game as plain text or `Ctrl+S`
@@ -74,7 +74,7 @@
 - QtGo remembers game settings, player choices, coordinate visibility
   and window size and position between sessions. Choose **Restore defaults**
   in **New game** to reset these preferences.
-- Open **Help → About** to check the QtGo and Qt versions, see the
+- Open **Help -> About** to check the QtGo and Qt versions, see the
   license name, visit the GitHub repository or email the author.
 - For bug reports, choose **Copy system info** in the About dialog.
   This copies version and platform details to the clipboard, including
@@ -84,7 +84,7 @@
 
 - QtGo offers to save unfinished games with unsaved moves before you
   replace them, resign or quit. It skips the prompt if the only move
-  is the computer’s opening move.
+  is the computer's opening move.
 - **Save and resign** saves the position before resignation. Save again
   after the game ends to keep the result.
 - Loaded Go scores are labeled **Saved score**. QtGo reports skipped
@@ -117,7 +117,7 @@
 - Limit the CMake uninstall target to files installed locally from
   the same build directory.
 
-## [1.2] — 2026-12-27
+## [1.2] - 2026-12-27
 
 ### Added
 
@@ -133,7 +133,7 @@
 - Score an empty Go board using komi alone when both players pass at
   the start of the game.
 
-## [1.1] — 2026-12-26
+## [1.1] - 2026-12-26
 
 ### Added
 
@@ -148,7 +148,7 @@
   a 15x15 Standard Gomoku game and disables Go in **New game**.
 - Go results now display the score in plain language.
 
-## [1.0] — 2026-12-26
+## [1.0] - 2026-12-26
 
 Initial release with Go and Gomoku against the computer or a local opponent.
 

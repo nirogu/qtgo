@@ -108,7 +108,7 @@ static void checkSavedGames() {
   game.result = parseGoScore("odd ] score \\");
   const auto imported = read().replay.result;
   assert(imported.text == game.result.text);
-  assert(imported.displayText() == "Saved score · " + game.result.text);
+  assert(imported.displayText() == "Saved score - " + game.result.text);
 
   settings.game = GameType::Gomoku;
   game = {};
@@ -492,8 +492,8 @@ static void checkGameRecords() {
   game.result = parseGoScore("B+12.5");
   GameRecord record(game, settings);
   assert(record.text() ==
-         "Go · 9×9 · Chinese\nComputer plays White\n"
-         "Komi -1.5 · GNU Go --positional-superko --level 5 --never-resign\n"
+         "Go - 9x9 - Chinese\nComputer plays White\n"
+         "Komi -1.5 - GNU Go --positional-superko --level 5 --never-resign\n"
          "Black handicap (2) G7 C3\n1. White J9\n2. Black Pass\n3. White Pass\n"
          "Black wins by 12.5 points\n");
   assert(record.sgf() == "(;FF[4]GM[1]CA[UTF-8]SZ[9]RU[Chinese]QC[white]"
@@ -532,7 +532,7 @@ static void checkGameRecords() {
          "overlines]QC[black]QL[normal]PB[QtGo]RE[W+R])\n");
   assert(GameRecord(game, settings)
              .text()
-             .contains("Computer plays Black · Normal"));
+             .contains("Computer plays Black - Normal"));
   settings.gomoku.overlines = Overlines::Freestyle;
   assert(GameRecord(game, settings).text().contains("Freestyle"));
 }

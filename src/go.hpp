@@ -141,7 +141,7 @@ private:
   }
 
   void requestComputerMove() {
-    if (setState(playerName(turn()) + " - Thinking…", Phase::Thinking))
+    if (setState(playerName(turn()) + " - Thinking...", Phase::Thinking))
       engine.send("genmove " + gtp::color(turn()),
                   [this](QString v) { computerMoved(v); });
   }
@@ -153,7 +153,7 @@ private:
       estimateCode = goResult(settings.komi()).code;
       return showResult(result, true);
     }
-    if (!setState(result.text + " · Estimating score…"))
+    if (!setState(result.text + " - Estimating score..."))
       return;
     // The resignation stands even if GNU Go exits during the estimate.
     pendingResult = result;
@@ -189,7 +189,7 @@ private:
       return showResult(std::exchange(pendingReplay.result, {}),
                         !record.marks.empty());
     }
-    if (!setState("Scoring…"))
+    if (!setState("Scoring..."))
       return;
     engine.send("final_score", [this](QString score) {
       pendingResult = parseGoScore(score);
@@ -319,7 +319,7 @@ private:
   void sendMove(Move move) {
     if (phase != Phase::Ready)
       return;
-    if (!setState(playerName(turn()) + "…"))
+    if (!setState(playerName(turn()) + "..."))
       return;
     applyMove(move);
   }
@@ -340,15 +340,15 @@ public:
                            ? QString("1 move")
                            : QString("%1 moves").arg(record.moveCount());
     if (turns.passed())
-      return "Both players passed  ·  " + moves;
+      return "Both players passed  -  " + moves;
     if (estimateCode.isEmpty() || estimateCode == "?")
-      return "Score estimate unavailable  ·  " + moves;
+      return "Score estimate unavailable  -  " + moves;
     const auto color =
         estimateCode.startsWith('B') ? Stone::Black : Stone::White;
     const auto lead = estimateCode == "0"
                           ? QString("Draw")
                           : playerName(color) + " " + estimateCode.mid(1);
-    return "Estimated score at resignation  ·  " + lead + "  ·  " + moves;
+    return "Estimated score at resignation  -  " + lead + "  -  " + moves;
   }
 
   bool canUndo() const {
@@ -362,7 +362,7 @@ public:
       return;
     const bool thinking = phase == Phase::Thinking;
     const int count = undoCount();
-    if (!setState("Undoing…"))
+    if (!setState("Undoing..."))
       return;
     // GNU Go can discard old moves from its undo history in long games.
     auto replayUndo = [this, count] {
@@ -409,7 +409,7 @@ public:
     turns = {};
     record = {};
     pendingReplay = std::move(replay);
-    if (setState("Starting GNU Go…"))
+    if (setState("Starting GNU Go..."))
       startEngine(false);
   }
 

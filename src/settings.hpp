@@ -59,7 +59,7 @@ inline std::optional<GomokuLevel> gomokuLevelFromName(const QString &name) {
   for (auto [level, key] : settingNames::gomokuLevels.asKeyValueRange())
     if (key == name)
       return level;
-  // Accept numeric levels saved by the earlier 0–10 selector.
+  // Accept numeric levels saved by the earlier 0-10 selector.
   bool ok;
   const int number = name.toInt(&ok);
   if (!ok || number < 0 || number > 10)

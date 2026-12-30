@@ -46,7 +46,7 @@ public:
       properties += QString("QL[%1]").arg(
           settingNames::gomokuLevels.value(settings.gomoku.level));
       if (computer != Stone::Empty)
-        details = QString(" · %1").arg(levelLabel(settings.gomoku.level));
+        details = QString(" - %1").arg(levelLabel(settings.gomoku.level));
       switch (settings.gomoku.overlines) {
       case Overlines::Freestyle:
         rules = "Freestyle";
@@ -62,7 +62,7 @@ public:
   }
 
   QString title() const {
-    return QString("%1 · %2×%2 · %3")
+    return QString("%1 - %2x%2 - %3")
         .arg(go ? "Go" : "Gomoku")
         .arg(size)
         .arg(rules);
@@ -92,7 +92,7 @@ public:
       out += details;
     out += "\n";
     if (go) {
-      out += QString("Komi %1 · GNU Go %2\n").arg(komi).arg(details);
+      out += QString("Komi %1 - GNU Go %2\n").arg(komi).arg(details);
       const auto &stones = history.positions.first().black;
       if (!stones.empty()) {
         out += QString("Black handicap (%1)").arg(stones.size());

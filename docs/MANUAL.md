@@ -1,13 +1,13 @@
 # QtGo User Manual
 
-Open **Help → User Manual** or press `F1` from the board. Choose a topic
+Open **Help -> User Manual** or press `F1` from the board. Choose a topic
 from the list or press `Ctrl+F` to search. Press `Enter` to find the next
 match and `Esc` to close the manual.
 
 ## Getting started
 
-On first launch, QtGo starts a 19×19 Go game if it finds GNU Go.
-Otherwise it starts a 15×15 Standard Gomoku game. You play Black
+On first launch, QtGo starts a 19x19 Go game if it finds GNU Go.
+Otherwise it starts a 15x15 Standard Gomoku game. You play Black
 against the computer and move first. On later launches, QtGo starts
 a fresh game with your last settings.
 
@@ -15,14 +15,14 @@ Go uses GNU Go to check moves and score games, even with two human
 players. If GNU Go is missing, QtGo opens Gomoku and keeps your saved
 Go settings.
 
-Use **Game → New game** to switch between Go and Gomoku. QtGo checks
+Use **Game -> New game** to switch between Go and Gomoku. QtGo checks
 for GNU Go each time you open the dialog. If Go is disabled, install
-GNU Go and reopen the dialog, or choose **Locate GNU Go…** and **Browse…**
+GNU Go and reopen the dialog, or choose **Locate GNU Go...** and **Browse...**
 to select an existing executable. Choose only a trusted file. QtGo runs
 it with `--version` and shows the detected version. Choose **OK** to save
 the path and enable Go immediately.
 
-Use **Settings → GNU Go executable…** to change the path or return to
+Use **Settings -> GNU Go executable...** to change the path or return to
 **Detect automatically (PATH)**. Changes apply the next time you start,
 restart, load or resume a Go game. The path stays on this computer and
 is saved even if you cancel **New game**.
@@ -45,30 +45,30 @@ review moves, **Undo** to take back a move or **Pass** to skip a turn
 in Go. When the game ends, the result and a **New game** button appear
 below the board.
 
-Choose **View → Coordinates** to toggle labels in either game. Columns
+Choose **View -> Coordinates** to toggle labels in either game. Columns
 skip I and rows count up from the bottom. QtGo remembers this choice
 between sessions.
 
-Choose **View → Board theme** to change the board color. **Honey** is
+Choose **View -> Board theme** to change the board color. **Honey** is
 the golden default. **Maple** is lighter, **Walnut** is dark brown with
 light lines, and **Slate** is blue-gray.
 
-Choose **View → Stone style** for **Shaded** stones (the default) or
+Choose **View -> Stone style** for **Shaded** stones (the default) or
 **Flat** stones in solid black and white. Both choices take effect
 immediately and carry over to History, new games and later sessions.
 
-**Game → Restart** clears the move history and starts a fresh game
+**Game -> Restart** clears the move history and starts a fresh game
 with the same settings, including player colors and any handicap.
 QtGo asks for confirmation only while the game is unfinished.
 After the game ends, save the result before restarting if you want to keep it.
 
-Choose **Game → Resign** on your turn and confirm to give your opponent
+Choose **Game -> Resign** on your turn and confirm to give your opponent
 the win. **Undo** takes back one move in local play or your last move
 and any computer reply. Passes and resignations count as moves.
 
 ## Go
 
-Choose a 9×9, 13×13 or 19×19 board in **Game → New game**.
+Choose a 9x9, 13x13 or 19x19 board in **Game -> New game**.
 Expand **Advanced rules** to change **Ko** and **Komi**. Their values
 remain visible when you collapse the section. Expand **About these rules**
 for an explanation of your current setup.
@@ -79,12 +79,12 @@ for an explanation of your current setup.
 - **Ko** limits repeated positions. Japanese rules default to Simple ko
   and Chinese rules to Positional superko. Situational
   superko also considers whose turn it is. Disabled allows repeated positions.
-- **Handicap** places 2–9 black stones before White plays first. With
+- **Handicap** places 2-9 black stones before White plays first. With
   **None** (default), Black plays first on an empty board.
-- **Komi** adjusts White’s score. It defaults to 6.5 under Japanese rules
+- **Komi** adjusts White's score. It defaults to 6.5 under Japanese rules
   and 7.5 under Chinese rules, or 0.5 with a handicap. QtGo saves the
   ko and komi from your last Go setup.
-- **GNU Go level** sets the computer’s strength from 0 to 10 (default 5).
+- **GNU Go level** sets the computer's strength from 0 to 10 (default 5).
   Check **GNU Go never resigns** to play out a game even when the engine
   expects to lose. Both options appear only against the computer.
 
@@ -127,13 +127,13 @@ Choose **Undo and resume** to continue playing from before the last turn.
 
 ## Gomoku
 
-Choose a 15×15 (default) or 19×19 board. Five consecutive stones
+Choose a 15x15 (default) or 19x19 board. Five consecutive stones
 horizontally, vertically or diagonally win. **Variant** controls what
 happens when either player makes a line of six or more stones.
 
-- **Freestyle** — the longer line wins too.
-- **Standard** (default) — the move is legal. Only a line of exactly five wins.
-- **Forbidden overlines** — the player must choose another move.
+- **Freestyle** - the longer line wins too.
+- **Standard** (default) - the move is legal. Only a line of exactly five wins.
+- **Forbidden overlines** - the player must choose another move.
 
 If the next player has no legal move, the game is a draw.
 Gomoku uses a built-in opponent and works without GNU Go.
@@ -142,20 +142,20 @@ Gomoku uses a built-in opponent and works without GNU Go.
 
 ## Saving and loading games
 
-Choose **Game → Save** to save the game in Smart Game Format (`.sgf`).
-Choose **Game → Load** to reopen the file. If an unfinished game has
+Choose **Game -> Save** to save the game in Smart Game Format (`.sgf`).
+Choose **Game -> Load** to reopen the file. If an unfinished game has
 unsaved moves, QtGo offers to save before you replace it, resign or quit.
 **Cancel** keeps the current game open. Save finished games manually to
 keep the result.
 
-When opening an external SGF file, QtGo follows the first game’s main
+When opening an external SGF file, QtGo follows the first game's main
 line and tells you about skipped information such as comments and side
-variations. Save to a new file to keep the original intact. Files without QtGo’s
+variations. Save to a new file to keep the original intact. Files without QtGo's
 computer player setting open as two-player games.
 
 ## Reviewing games
 
-Choose **History** below the board or **View → History** during play or
+Choose **History** below the board or **View -> History** during play or
 after the game ends. Select a move to see the board just after it,
 or choose **First** to see the starting position, including any handicap
 stones. Use **Previous** and **Next** to step through moves and **Last**
@@ -176,7 +176,7 @@ record.
 
 ## Restoring defaults
 
-Choose **Settings → Restore defaults…** and confirm with **Restore defaults**.
+Choose **Settings -> Restore defaults...** and confirm with **Restore defaults**.
 QtGo restores automatic GNU Go detection, hides coordinates and switches
 to Honey with Shaded stones immediately. The next time you open **New game**,
 both games have their default options. Your current game continues
@@ -222,10 +222,10 @@ the board to see its shortcut.
 
 ## Getting help
 
-Choose **Help → Report issue** to open GitHub in your browser and select
+Choose **Help -> Report issue** to open GitHub in your browser and select
 an issue template.
 
-Choose **Help → About** to check the QtGo and Qt versions. Select **QtGo on GitHub**
+Choose **Help -> About** to check the QtGo and Qt versions. Select **QtGo on GitHub**
 to open the project repository or right-click the link to copy its URL.
 For bug reports, choose **Copy system info** and paste the details
 into the issue.

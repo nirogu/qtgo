@@ -5,14 +5,14 @@
 QtGo opens Gomoku if you chose it last time or if it cannot find GNU Go.
 The automatic switch keeps your saved Go preference. Even with two human
 players, Go uses the engine to check moves and calculate the final score.
-If you already have GNU Go, open **Game → New game** and choose
-**Locate GNU Go…** to select it. Otherwise, follow the [GNU Go setup instructions](SUPPORT.md#why-is-go-disabled),
-then reopen **Game → New game**. Gomoku works on its own.
+If you already have GNU Go, open **Game -> New game** and choose
+**Locate GNU Go...** to select it. Otherwise, follow the [GNU Go setup instructions](SUPPORT.md#why-is-go-disabled),
+then reopen **Game -> New game**. Gomoku works on its own.
 
 ## How do I play with a friend?
 
 Open **New game** with `Ctrl+N`, choose two human players and take turns
-on the same device. Use **Game → Restart** (`Ctrl+Shift+N`) for a rematch
+on the same device. Use **Game -> Restart** (`Ctrl+Shift+N`) for a rematch
 with the same settings.
 
 ## Why did White get the first turn?
@@ -27,12 +27,12 @@ In **New game**, select **Japanese** or **Chinese** under **Ruleset**,
 even if it is already selected. This restores the default ko and the
 komi for your handicap. Choose **Start** to save the new setup.
 To reset all preferences while keeping your current game, choose
-**Settings → Restore defaults…**. See
+**Settings -> Restore defaults...**. See
 [How do I reset all preferences?](SUPPORT.md#how-do-i-reset-all-preferences).
 
 ## What do the Ko options mean?
 
-In **Game → New game**, select Go and expand **Advanced rules** to
+In **Game -> New game**, select Go and expand **Advanced rules** to
 change **Ko**. Expand **About these rules** to see how the selected
 option affects play.
 
@@ -53,7 +53,7 @@ overlines**. Choose the variant in **New game**.
 
 Against the computer, Undo takes back your last move and the computer's
 reply, if it has played one. With two human players, Undo takes back
-one move. The computer’s opening move stays on the board.
+one move. The computer's opening move stays on the board.
 
 Passes and resignations count as moves. If you resign, **Undo** gives
 you the same turn back. If GNU Go resigns in reply to your move,
@@ -106,14 +106,14 @@ You can also do this during a game.
 
 ## How do I continue a game later?
 
-Choose **Game → Save** (`Ctrl+S`) during play or **Save** when QtGo asks
+Choose **Game -> Save** (`Ctrl+S`) during play or **Save** when QtGo asks
 before you leave an unfinished game. QtGo skips the save prompt if the
 game is unchanged since the last save or load, the board has no moves
 or only the computer has played its opening move. **Save and resign**
 saves the position before resignation. Save a finished game manually
 if you want to keep the result.
 
-Use **Game → Load** (`Ctrl+O`) to open the `.sgf` file. If you saved
+Use **Game -> Load** (`Ctrl+O`) to open the `.sgf` file. If you saved
 while the computer was thinking, it takes its turn when you load the game.
 You can also reopen a finished game to review it. If GNU Go stops
 unexpectedly, you can still save the moves shown in **History**.
@@ -125,7 +125,7 @@ saving edits, so keep the original file if you want to resume in QtGo.
 
 ## How do I describe a move in a bug report?
 
-First choose **Help → About → Copy system info** and paste the
+First choose **Help -> About -> Copy system info** and paste the
 details into the issue. Then open **History**, choose **Copy moves** and
 paste the record separately.
 It includes the setup, all moves still in the game and the result if

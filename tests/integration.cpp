@@ -56,14 +56,14 @@ static void checkComputerResignation(Stone computer) {
   assert(board.lastMove == resignMove);
   if (computer == Stone::Black) {
     assert(go.scoreSummary() ==
-           "Estimated score at resignation  ·  White +6.5  ·  1 move");
+           "Estimated score at resignation  -  White +6.5  -  1 move");
     assert(go.scoreDetails() && go.scoreDetails()->matches);
     assert(history.marks.empty());
     assert(!go.canUndo() && history.positions.size() == 2);
     return;
   }
   assert(go.scoreSummary() ==
-         "Estimated score at resignation  ·  White +4.2  ·  2 moves");
+         "Estimated score at resignation  -  White +4.2  -  2 moves");
   assert(go.scoreDetails() && go.scoreDetails()->estimated &&
          !go.scoreDetails()->matches);
   assert(!history.marks.empty() && go.canUndo() &&
@@ -96,7 +96,7 @@ static void checkResignationEstimate(const QByteArray &command,
   const auto &history = go.history();
   assert(phase == Go::Phase::Finished && go.canUndo());
   assert(history.result.code == "B+R" && !history.marks.empty() == expectMarks);
-  assert(go.scoreSummary() == expected + "  ·  1 move");
+  assert(go.scoreSummary() == expected + "  -  1 move");
   assert(go.scoreDetails().has_value() == expectMarks);
   go.undo();
   assert(go.scoreSummary().isEmpty() && !go.scoreDetails());
@@ -244,8 +244,8 @@ static void checkRestartFromStatus() {
   // A status callback can replace the game while an operation is starting.
   // The interrupted operation must never send a command to the new engine.
   for (const QString &interrupt :
-       {QString("Starting GNU Go…"), QString("White…"), QString("Undoing…"),
-        QString("Scoring…")}) {
+       {QString("Starting GNU Go..."), QString("White..."),
+        QString("Undoing..."), QString("Scoring...")}) {
     QEventLoop loop;
     Go go;
     bool restarted = false;
@@ -267,7 +267,7 @@ static void checkRestartFromStatus() {
       waitForReply(loop);
     }
     if (!restarted) {
-      if (interrupt == "Undoing…")
+      if (interrupt == "Undoing...")
         go.undo();
       else
         go.pass();
@@ -383,7 +383,7 @@ static void checkScoringAndUndo() {
   assert(currentPhase == Go::Phase::Finished &&
          status == "White wins by resignation");
   assert(go.scoreSummary().startsWith(
-      "Estimated score at resignation  ·  Black +"));
+      "Estimated score at resignation  -  Black +"));
   assert(marks.dead.contains({1, 4}));
   assert(details && details->estimated);
   assert(go.canUndo() && !go.history().inProgress());
@@ -834,7 +834,7 @@ static void checkMissingEngine() {
     waitForReply(loop);
   // A resignation confirmed after engine failure must preserve the error.
   go.resign();
-  assert(error.contains("Check Settings → GNU Go executable"));
+  assert(error.contains("Check Settings -> GNU Go executable"));
 }
 
 static void checkOpening(Go &go, int handicap, Stone computer, Stone expected) {
@@ -920,9 +920,9 @@ int main(int argc, char **argv) {
     checkResignationEstimate("estimate_score", reply,
                              "Score estimate unavailable");
   checkResignationEstimate("final_status_list white_territory", "",
-                           "Estimated score at resignation  ·  White +4.2");
+                           "Estimated score at resignation  -  White +4.2");
   checkResignationEstimate("estimate_score", "= W+0.0",
-                           "Estimated score at resignation  ·  Draw", true);
+                           "Estimated score at resignation  -  Draw", true);
   checkComputerPass();
   for (auto computer : {Stone::Black, Stone::White}) {
     checkThinkingUndo(computer, 0);

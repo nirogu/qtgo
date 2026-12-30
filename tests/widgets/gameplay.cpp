@@ -91,7 +91,7 @@ void WindowTest::checkResumeFromHistory() {
     assert(list.count() == 3);
     press(QKeySequence::Copy);
     assert(QApplication::clipboard()->text() ==
-           "Gomoku · 19×19 · Freestyle\nTwo players\n"
+           "Gomoku - 19x19 - Freestyle\nTwo players\n"
            "1. Black K10\n2. White J10\n");
   });
   press(QKeySequence::Undo);
@@ -166,7 +166,7 @@ void WindowTest::checkHistory() {
     key(Qt::Key_C, Qt::ControlModifier);
     assert(
         QApplication::clipboard()->text() ==
-        "Gomoku · 15×15 · Standard\nTwo players\n1. Black H8\n2. White J8\n");
+        "Gomoku - 15x15 - Standard\nTwo players\n1. Black H8\n2. White J8\n");
     button("Close")->click();
   });
   assert(status->text() == "Black to play");
@@ -243,8 +243,8 @@ void WindowTest::checkScoreMarks() {
   assert(!showsLabel("Both players passed") && !showsLabel("Japanese rules") &&
          !showsLabel("Squares mark") && !marks->isVisible());
   press(Qt::Key_D);
-  assert(showsLabel("Both players passed  ·  22 moves"));
-  assert(showsLabel("Japanese rules  ·  6.5 komi"));
+  assert(showsLabel("Both players passed  -  22 moves"));
+  assert(showsLabel("Japanese rules  -  6.5 komi"));
   assert(details->isChecked() && showsLabel("Territory") &&
          showsLabel("Captures") && showsLabel("Dead opposing stones") &&
          showsLabel("37") && showsLabel("33.5"));
@@ -305,8 +305,8 @@ void WindowTest::checkScoreMarks() {
     QApplication::sendEvent(details, &space);
   }
   assert(details->isChecked() && showsLabel("Estimated points"));
-  assert(showsLabel("Estimated score at resignation  ·  Black +"));
-  assert(showsLabel("Japanese rules  ·  6.5 komi"));
+  assert(showsLabel("Estimated score at resignation  -  Black +"));
+  assert(showsLabel("Japanese rules  -  6.5 komi"));
   assert(marks->isVisible() && marks->isChecked());
   const auto size = window.size();
   window.resize(window.minimumSizeHint());
@@ -341,7 +341,7 @@ void WindowTest::checkScoreMarks() {
 }
 
 void WindowTest::checkGoActions() {
-  assert(window.windowTitle() == "QtGo — Go");
+  assert(window.windowTitle() == "QtGo - Go");
   newGame({"Two players"});
   waitForStatus("Black to play");
   play();
@@ -390,7 +390,7 @@ void WindowTest::checkGoActions() {
   assert(status->text() == "White wins by resignation");
   assert(!showsLabel("Estimated score"));
   press(Qt::Key_D);
-  assert(showsLabel("Estimated score at resignation  ·  White +6.5"));
+  assert(showsLabel("Estimated score at resignation  -  White +6.5"));
   assert(showsLabel("Estimated points") && showsLabel("Total"));
   assert(!menuCommand(window, Qt::Key_S)->isVisible());
   play();

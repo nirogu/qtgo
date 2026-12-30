@@ -6,10 +6,10 @@ for game settings and shortcuts. Press `F1` from the board for the offline manua
 ## Why is Go disabled?
 
 Both single-player and two-player Go require GNU Go. QtGo normally looks
-for `gnugo` on its `PATH`, which may differ from your terminal’s.
+for `gnugo` on its `PATH`, which may differ from your terminal's.
 
-If you have GNU Go, open **Settings → GNU Go executable…** and choose
-**Browse…**. Select the trusted executable itself, such as `/usr/games/gnugo`.
+If you have GNU Go, open **Settings -> GNU Go executable...** and choose
+**Browse...**. Select the trusted executable itself, such as `/usr/games/gnugo`.
 QtGo runs `--version` to check it. If verification fails, check that you
 selected an executable file with permission to run, rather than an archive
 or source folder. Choose **OK** when the version appears.
@@ -24,7 +24,7 @@ You can also install GNU Go with your package manager.
   `/usr/games` and the shell cannot find it, run
   `export PATH="$PATH:/usr/games"` and launch QtGo from that terminal.
 
-Reopen **Game → New game** after installing GNU Go. If you changed `PATH`,
+Reopen **Game -> New game** after installing GNU Go. If you changed `PATH`,
 restart QtGo from the updated environment. Gomoku works without GNU Go.
 
 ## Where are the game and display controls?
@@ -48,14 +48,14 @@ QtGo omits the table.
 
 ## Why won't my game load?
 
-Use **Game → Load** or `Ctrl+O` to open a saved SGF file.
+Use **Game -> Load** or `Ctrl+O` to open a saved SGF file.
 For Go, [check that GNU Go is available](#why-is-go-disabled).
 
 QtGo reads SGF FF[4] games with supported rules and board sizes.
 
-- Go supports 9×9, 13×13 and 19×19, Japanese or Chinese rules and
-  GNU Go’s fixed handicap placements.
-- Gomoku supports 15×15 and 19×19 with Standard, Freestyle or Forbidden
+- Go supports 9x9, 13x13 and 19x19, Japanese or Chinese rules and
+  GNU Go's fixed handicap placements.
+- Gomoku supports 15x15 and 19x19 with Standard, Freestyle or Forbidden
   overlines rules.
 
 QtGo follows the first branch of the first game. It reports skipped
@@ -63,7 +63,7 @@ details such as other games, variations, annotations and player names.
 Save under a new name to preserve those details in the original file.
 **Saved score** identifies a Go score read from the file. QtGo skips
 territory and dead stone marks that conflict with the final position.
-If QtGo can’t replay the moves or reproduce the setup, it explains the
+If QtGo can't replay the moves or reproduce the setup, it explains the
 problem and keeps the current game open.
 
 QtGo saves and loads up to 1,000 moves per game, including passes and
@@ -71,7 +71,7 @@ resignations. Files are limited to 1 MiB and 128 levels of variation nesting.
 
 ## How do I reset all preferences?
 
-Choose **Settings → Restore defaults…** and confirm with **Restore defaults**.
+Choose **Settings -> Restore defaults...** and confirm with **Restore defaults**.
 QtGo hides coordinates and switches to Honey with Shaded stones immediately.
 The next time you open **New game**, both games have their default
 options. Your current game continues with the same rules and players.
@@ -82,9 +82,9 @@ keeps all preferences unchanged.
 ## Still need help?
 
 Search [existing issues](https://github.com/nirogu/qtgo/issues) first.
-To report a bug or suggest a feature, choose **Help → Report issue**
+To report a bug or suggest a feature, choose **Help -> Report issue**
 or [open an issue](https://github.com/nirogu/qtgo/issues/new/choose).
-For bugs, choose **Help → About → Copy system info** and paste
+For bugs, choose **Help -> About -> Copy system info** and paste
 the details into the issue. This includes the QtGo, Qt and GNU Go versions,
 operating system, CPU architecture and display platform. If QtGo won't open,
 list the versions you know and your operating system. Include the installation

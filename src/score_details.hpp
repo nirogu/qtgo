@@ -68,14 +68,14 @@ public:
                  QString::number(white.living));
     }
     dead.setVisible(japanese);
-    komi.set("Komi", "—", QString::number(white.komi));
+    komi.set("Komi", "-", QString::number(white.komi));
     total.set("Total", QString::number(black.total(score.rules)),
               QString::number(white.total(score.rules)));
     total.setVisible(score.matches);
     note.setVisible(!score.matches);
     note.setText(
         score.estimated
-            ? "The marks differ from GNU Go’s estimate, so totals are hidden."
+            ? "The marks differ from GNU Go's estimate, so totals are hidden."
             : "The marks differ from the recorded score, so totals are "
               "hidden.");
   }

@@ -52,7 +52,7 @@ inline Response takeResponse(QByteArray &buffer) {
 
 class Gtp : public QObject {
   static constexpr auto startError =
-      "Cannot run GNU Go - Check Settings → GNU Go executable";
+      "Cannot run GNU Go - Check Settings -> GNU Go executable";
   static constexpr int defaultResponseTimeoutMs = 120000;
   static constexpr int optionalResponseTimeoutMs = 3000;
   static constexpr int shutdownTimeoutMs = 250;

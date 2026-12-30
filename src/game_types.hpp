@@ -47,7 +47,7 @@ struct GameResult {
   bool imported = false;
 
   QString displayText() const {
-    return imported ? "Saved score · " + text : text;
+    return imported ? "Saved score - " + text : text;
   }
 
   static GameResult resignation(Stone winner) {
