@@ -74,6 +74,17 @@ if(BUILD_TESTING)
   add_dependencies(qtgo_unit qtgo)
   qtgo_test(integration Core)
   qtgo_test(widgets Widgets)
+  target_include_directories(qtgo_widgets PRIVATE tests)
+  target_sources(qtgo_widgets PRIVATE
+    tests/widgets/board.cpp
+    tests/widgets/checks.hpp
+    tests/widgets/dialogs.cpp
+    tests/widgets/engine.cpp
+    tests/widgets/gameplay.cpp
+    tests/widgets/preferences.cpp
+    tests/widgets/sgf.cpp
+    tests/widgets/window.hpp
+  )
   qt_add_resources(qtgo_widgets widget_resources PREFIX "/" FILES ${qtgo_resources})
   set_tests_properties(widgets PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 

@@ -36,7 +36,7 @@ when configuring.
 | --- | --- |
 | `ctest --preset dev -R '^unit$'` | [Gomoku rules and controller, SGF, GTP parsing and settings](../tests/unit.cpp) |
 | `ctest --preset dev -R '^integration$'` | [Go gameplay with GNU Go](../tests/integration.cpp) |
-| `ctest --preset dev -R '^widgets$'` | [Qt widgets](../tests/widgets.cpp) using the offscreen platform |
+| `ctest --preset dev -R '^widgets$'` | [Qt widgets](../tests/widgets/) with a [shared runner](../tests/widgets.cpp) using the offscreen platform |
 
 ## Install or remove a local build
 

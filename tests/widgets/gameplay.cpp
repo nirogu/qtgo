@@ -1,0 +1,453 @@
+#include "checks.hpp"
+#include "helpers.hpp"
+#include "history_dialog.hpp"
+#include "window.hpp"
+#include <QTemporaryDir>
+
+void checkHistoryFollowsLatestMove() {
+  GameHistory game;
+  HistoryDialog dialog(nullptr, game, {});
+  auto list = dialog.findChild<QListWidget *>();
+  assert(list && list->currentRow() == 0);
+
+  Position board;
+  board.lastMove = Move::place({3, 15});
+  board.black.append(board.lastMove.point);
+  game.setPositionAt(1, board);
+  dialog.refresh();
+  assert(list->currentRow() == 1 &&
+         list->currentItem()->text() == "1. Black D4");
+  const auto labels = dialog.findChildren<QLabel *>();
+  assert(std::none_of(labels.begin(), labels.end(), [](const QLabel *label) {
+    return label->text().contains("wins");
+  }));
+
+  board.lastMove = resignMove;
+  game.setPositionAt(2, board);
+  game.result = GameResult::resignation(Stone::Black);
+  dialog.refresh();
+  assert(list->count() == 3 && list->currentRow() == 2);
+  assert(list->currentItem()->text() == "2. White Resign");
+  assert(std::any_of(labels.begin(), labels.end(), [](const QLabel *label) {
+    return label->text() == "Black wins by resignation";
+  }));
+  // A save started before the reply should not claim the final game was saved.
+  dialog.gameSaved(false);
+  const auto notice =
+      std::find_if(labels.begin(), labels.end(), [](const QLabel *label) {
+        return label->text() == "Saved before the latest change";
+      });
+  assert(notice != labels.end());
+  dialog.refresh();
+  assert((*notice)->text().isEmpty());
+  assert(list->count() == 3 && list->currentRow() == 2);
+}
+
+void WindowTest::resumeFrom(int move, QMessageBox::StandardButton answer) {
+  reviewGame([=](QDialog &dialog, QListWidget &list) {
+    list.setCurrentRow(move);
+    // Reach the action from the list using only the keyboard.
+    QPushButton *button = nullptr;
+    do {
+      QKeyEvent tab(QEvent::KeyPress, Qt::Key_Tab, Qt::NoModifier);
+      QApplication::sendEvent(dialog.focusWidget(), &tab);
+      assert(dialog.focusWidget() != &list);
+      button = qobject_cast<QPushButton *>(dialog.focusWidget());
+    } while (!button || button->text() != "Resume from here");
+
+    QTimer::singleShot(0, [=] {
+      auto box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+      assert(box && box->defaultButton() == box->button(QMessageBox::No));
+      assert(box->text().contains(move ? QString("move %1?").arg(move)
+                                       : QString("starting position?")));
+      box->button(answer)->click();
+    });
+    for (auto type : {QEvent::KeyPress, QEvent::KeyRelease}) {
+      QKeyEvent space(type, Qt::Key_Space, Qt::NoModifier);
+      QApplication::sendEvent(button, &space);
+    }
+    assert(dialog.isVisible() == (answer == QMessageBox::No));
+    assert(list.currentRow() == move);
+  });
+}
+
+void WindowTest::checkResumeFromHistory() {
+  newGame({"Gomoku", "Two players", "19", "Freestyle"});
+  play();
+  boardKey(Qt::Key_Right);
+  play();
+  confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Discard);
+  resumeFrom(2, QMessageBox::No);
+  assert(status->text() == "White wins by resignation");
+  resumeFrom(2);
+  assert(status->text() == "Black to play");
+  resumeFrom(1);
+  assert(status->text() == "White to play");
+  play();
+  assert(status->text().contains("Occupied"));
+  boardKey(Qt::Key_Left);
+  play();
+  reviewGame([&](QDialog &, QListWidget &list) {
+    assert(list.count() == 3);
+    press(QKeySequence::Copy);
+    assert(QApplication::clipboard()->text() ==
+           "Gomoku · 19×19 · Freestyle\nTwo players\n"
+           "1. Black K10\n2. White J10\n");
+  });
+  press(QKeySequence::Undo);
+  assert(status->text() == "White to play");
+  resumeFrom(0);
+  assert(status->text() == "Black to play");
+  reviewGame([](QDialog &, QListWidget &list) { assert(list.count() == 1); });
+
+  newGame({"One player, Black", "15"});
+  play();
+  waitForStatus("Black to play");
+  resumeFrom(1);
+  waitForStatus("Black to play");
+  reviewGame([](QDialog &, QListWidget &list) { assert(list.count() == 3); });
+  press(QKeySequence::Undo);
+  play();
+  assert(status->text().contains("Thinking"));
+  resumeFrom(0);
+  waitPastReplyDelay();
+  reviewGame([](QDialog &, QListWidget &list) { assert(list.count() == 1); });
+}
+
+void WindowTest::checkHistory() {
+  newGame({"Gomoku", "Two players", "Standard"});
+  play();
+  play(); // Occupied
+  boardKey(Qt::Key_Right);
+  play();
+  reviewGame([](QDialog &dialog, QListWidget &list) {
+    assert(list.count() == 3 && list.currentRow() == 2);
+    assert(list.item(0)->text() == "Start");
+    assert(list.item(1)->text() == "1. Black H8");
+    assert(list.item(2)->text() == "2. White J8");
+    auto button = [&](const QString &name) -> QPushButton * {
+      for (auto b : dialog.findChildren<QPushButton *>())
+        if (b->text() == name)
+          return b;
+      qFatal("Missing history button");
+    };
+    auto key = [&](Qt::Key code,
+                   Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+      QKeyEvent event(QEvent::KeyPress, code, modifiers);
+      QApplication::sendEvent(&list, &event);
+    };
+    auto view = dialog.findChild<QWidget *>("reviewBoard");
+    assert(view && !view->isEnabled());
+    const auto final = view->grab().toImage();
+    assert(!button("Next")->isEnabled() && !button("Last")->isEnabled());
+    assert(!button("Resume from here")->isEnabled());
+    key(Qt::Key_Up);
+    assert(button("Resume from here")->isEnabled());
+    assert(list.currentRow() == 1 && view->grab().toImage() != final);
+    list.setCurrentRow(-1);
+    assert(!button("Resume from here")->isEnabled());
+    key(Qt::Key_Home);
+    assert(list.currentRow() == 0 && !button("First")->isEnabled());
+    assert(!button("Previous")->isEnabled());
+    key(Qt::Key_Down);
+    assert(list.currentRow() == 1);
+    key(Qt::Key_End);
+    assert(!button("Resume from here")->isEnabled());
+    assert(list.currentRow() == 2 && view->grab().toImage() == final);
+    button("Previous")->click();
+    assert(list.currentRow() == 1);
+    button("Next")->click();
+    assert(list.currentRow() == 2);
+    button("First")->click();
+    assert(list.currentRow() == 0);
+    button("Last")->click();
+    assert(list.currentRow() == 2);
+    list.setCurrentRow(1);
+    key(Qt::Key_C, Qt::ControlModifier);
+    assert(
+        QApplication::clipboard()->text() ==
+        "Gomoku · 15×15 · Standard\nTwo players\n1. Black H8\n2. White J8\n");
+    button("Close")->click();
+  });
+  assert(status->text() == "Black to play");
+  press(QKeySequence::Undo);
+  assert(status->text() == "White to play");
+  confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Discard);
+  assert(status->text() == "Black wins by resignation" &&
+         window.focusWidget() == board);
+  reviewGame([](QDialog &, QListWidget &list) {
+    assert(list.count() == 3 && list.item(2)->text() == "2. White Resign");
+    QKeyEvent copy(QEvent::KeyPress, Qt::Key_C, Qt::ControlModifier);
+    QApplication::sendEvent(&list, &copy);
+    assert(QApplication::clipboard()->text().endsWith(
+        "1. Black H8\n2. White Resign\nBlack wins by resignation\n"));
+  });
+  press(restart);
+  reviewGame([](QDialog &, QListWidget &list) {
+    assert(list.count() == 1 && list.currentRow() == 0);
+  });
+  newGame({"One player, Black"});
+  play();
+  reviewGame([this](QDialog &, QListWidget &list) {
+    assert(list.count() == 2);
+    list.setCurrentRow(0);
+    waitForStatus("Black to play");
+    assert(list.count() == 3 && list.currentRow() == 0);
+  });
+  assert(status->text() == "Black to play");
+}
+
+void WindowTest::scoreGoGame() {
+  newGame({"Go", "Two players", "9"});
+  waitForStatus("Black to play");
+  boardKey(Qt::Key_Home);
+  for (int i = 0; i < 4; ++i)
+    boardKey(Qt::Key_Up);
+  // Fill E and F, then leave a dead white stone at B5.
+  for (int row = 9; row >= 1; --row) {
+    play();
+    waitForStatus("White to play");
+    boardKey(Qt::Key_Right);
+    play();
+    waitForStatus("Black to play");
+    boardKey(Qt::Key_Left);
+    boardKey(Qt::Key_Down);
+  }
+  press(Qt::Key_P);
+  waitForStatus("White to play - Opponent passed");
+  boardKey(Qt::Key_Home);
+  for (int i = 0; i < 3; ++i)
+    boardKey(Qt::Key_Left);
+  play();
+  waitForStatus("Black to play");
+  press(Qt::Key_P);
+  waitForStatus("White to play - Opponent passed");
+  press(Qt::Key_P);
+  waitForStatus("Black wins by 3.5 points");
+  QApplication::processEvents();
+}
+
+void WindowTest::checkScoreMarks() {
+  QCheckBox *marks = nullptr;
+  for (auto box : window.findChildren<QCheckBox *>())
+    if (box->text() == "Score marks")
+      marks = box;
+  auto toggle = menuCommand(window, Qt::Key_S);
+  auto pass = mainButton(window, "Pass");
+  auto setup = mainButton(window, "New game");
+  auto details = mainButton(window, "Score details");
+  assert(details->isHidden());
+  assert(marks && marks->isHidden() && !toggle->isVisible());
+  scoreGoGame();
+  assert(details->isVisible() && !details->isChecked());
+  assert(!showsLabel("Both players passed") && !showsLabel("Japanese rules") &&
+         !showsLabel("Squares mark") && !marks->isVisible());
+  press(Qt::Key_D);
+  assert(showsLabel("Both players passed  ·  22 moves"));
+  assert(showsLabel("Japanese rules  ·  6.5 komi"));
+  assert(details->isChecked() && showsLabel("Territory") &&
+         showsLabel("Captures") && showsLabel("Dead opposing stones") &&
+         showsLabel("37") && showsLabel("33.5"));
+  press(Qt::Key_D, true);
+  assert(details->isChecked());
+  assert(marks->isVisible() && marks->isChecked());
+  assert(pass->isHidden() && setup->isVisible());
+  assert(toggle->isVisible() && toggle->isChecked());
+  marks->click();
+  assert(!toggle->isChecked() && !marks->isChecked());
+  toggle->trigger();
+  assert(marks->isChecked());
+  press(Qt::Key_D);
+  assert(!details->isChecked() && !showsLabel("Territory") &&
+         !showsLabel("Both players passed") && !showsLabel("Japanese rules") &&
+         !marks->isVisible() && toggle->isChecked());
+  QApplication::processEvents();
+  QPushButton *button = nullptr;
+  for (auto action : window.findChildren<QPushButton *>())
+    if (action->text() == "Undo and resume")
+      button = action;
+  assert(button && button->isEnabled());
+  auto marked = board->grab().toImage();
+  reviewGame([](QDialog &dialog, QListWidget &list) {
+    assert(list.count() == 23 && list.currentRow() == 22);
+    assert(list.item(21)->text() == "21. Black Pass");
+    assert(list.item(22)->text() == "22. White Pass");
+    list.setCurrentRow(0);
+    const auto labels = dialog.findChildren<QLabel *>();
+    assert(std::any_of(labels.begin(), labels.end(), [](const QLabel *label) {
+      return label->isVisible() && label->text() == "Black wins by 3.5 points";
+    }));
+  });
+  assert(marks->isChecked() && board->grab().toImage() == marked);
+  press(Qt::Key_S);
+  assert(!marks->isChecked() && board->grab().toImage() != marked);
+  press(Qt::Key_S, true);
+  assert(!marks->isChecked());
+  press(Qt::Key_S);
+  assert(marks->isChecked() && board->grab().toImage() == marked);
+  press(Qt::Key_D);
+  marks->setFocus();
+  press(QKeySequence::Undo);
+  waitForStatus("White to play - Opponent passed");
+  assert(window.focusWidget() == board && button->text() == "Undo");
+  assert(marks->isHidden() && !marks->isChecked());
+  assert(!toggle->isVisible() && pass->isVisible() && setup->isHidden());
+  assert(!showsLabel("Both players passed"));
+  press(Qt::Key_S);
+  assert(!marks->isChecked());
+  confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Discard);
+  waitForStatus("Black wins by resignation");
+  assert(!showsLabel("Estimated score") && !showsLabel("Japanese rules"));
+  assert(button->text() == "Undo and resume" && button->isEnabled());
+  details->setFocus();
+  for (auto type : {QEvent::KeyPress, QEvent::KeyRelease}) {
+    QKeyEvent space(type, Qt::Key_Space, Qt::NoModifier);
+    QApplication::sendEvent(details, &space);
+  }
+  assert(details->isChecked() && showsLabel("Estimated points"));
+  assert(showsLabel("Estimated score at resignation  ·  Black +"));
+  assert(showsLabel("Japanese rules  ·  6.5 komi"));
+  assert(marks->isVisible() && marks->isChecked());
+  const auto size = window.size();
+  window.resize(window.minimumSizeHint());
+  QApplication::processEvents();
+  assert(board->geometry().bottom() < status->geometry().top());
+  window.resize(size);
+  press(Qt::Key_S);
+  assert(!marks->isChecked());
+  assert(details->isChecked());
+  press(QKeySequence::Undo);
+  waitForStatus("White to play - Opponent passed");
+  assert(window.focusWidget() == board && marks->isHidden());
+  assert(!showsLabel("Estimated score"));
+  assert(details->isHidden() && !details->isChecked());
+  press(Qt::Key_P);
+  waitForStatus("Black wins by 3.5 points");
+  QApplication::processEvents(); // Let the board finish resizing.
+  assert(marks->isChecked() && board->grab().toImage() == marked);
+  resumeFrom(19);
+  assert(status->text() == "White to play - Opponent passed");
+  assert(marks->isHidden() && !marks->isChecked() && button->text() == "Undo");
+  reviewGame([](QDialog &, QListWidget &list) {
+    assert(list.count() == 20 &&
+           list.currentItem()->text() == "19. Black Pass");
+  });
+  press(Qt::Key_P);
+  waitForStatus("Black wins by 2.5 points");
+  assert(marks->isChecked());
+  press(restart);
+  waitForStatus("Black to play");
+  assert(marks->isHidden() && !marks->isChecked());
+}
+
+void WindowTest::checkGoActions() {
+  assert(window.windowTitle() == "QtGo — Go");
+  newGame({"Two players"});
+  waitForStatus("Black to play");
+  play();
+  waitForStatus("White to play");
+  {
+    ScopedPath missing("/nonexistent");
+    history->setFocus();
+    confirm(restart, QMessageBox::Ok);
+    // Starting a replacement engine can fail while the original still works.
+    QTimer warning;
+    QObject::connect(&warning, &QTimer::timeout, [&] {
+      auto box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+      if (box && box->icon() == QMessageBox::Warning) {
+        assert(box->windowTitle() == "Resume from here");
+        assert(box->text().contains("could not restore"));
+        warning.stop();
+        box->accept();
+      }
+    });
+    warning.start(5);
+    resumeFrom(0);
+    assert(!warning.isActive());
+  }
+  assert(window.focusWidget() == board && status->text() == "White to play");
+  press(QKeySequence::Undo);
+  waitForStatus("Black to play");
+  history->setFocus();
+  press(Qt::Key_P);
+  assert(window.focusWidget() == board);
+  waitForStatus("White to play - Opponent passed");
+  press(Qt::Key_P, true);
+  assert(status->text() == "White to play - Opponent passed");
+  press(Qt::Key_P);
+  waitForStatus("White wins by 6.5 points");
+  play();
+  press(Qt::Key_P);
+  assert(status->text() == "White wins by 6.5 points");
+  press(QKeySequence::Undo);
+  waitForStatus("White to play - Opponent passed");
+  assert(window.focusWidget() == board);
+  confirm(restart, QMessageBox::Cancel);
+  assert(status->text() == "White to play - Opponent passed");
+  confirm(restart, QMessageBox::Discard);
+  waitForStatus("Black to play");
+  confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Yes);
+  assert(status->text() == "White wins by resignation");
+  assert(!showsLabel("Estimated score"));
+  press(Qt::Key_D);
+  assert(showsLabel("Estimated score at resignation  ·  White +6.5"));
+  assert(showsLabel("Estimated points") && showsLabel("Total"));
+  assert(!menuCommand(window, Qt::Key_S)->isVisible());
+  play();
+  assert(status->text() == "White wins by resignation");
+  press(QKeySequence::Undo);
+  waitForStatus("Black to play");
+  assert(window.focusWidget() == board);
+  press(Qt::Key_P);
+  waitForStatus("White to play - Opponent passed");
+  QTemporaryDir directory;
+  assert(directory.isValid());
+  const auto path = directory.filePath("pass.sgf");
+  chooseSave(path);
+  press(restart);
+  waitForStatus("Black to play");
+  window.activateWindow();
+  QApplication::processEvents();
+  gameFile(QKeySequence::Open, path);
+  assert(status->text() == "White to play - Opponent passed");
+}
+
+void WindowTest::checkGomokuActions() {
+  press(Qt::Key_C);
+  assert(coordinates->isChecked());
+  newGame({"Gomoku", "One player, Black"});
+  assert(coordinates->isChecked());
+  coordinates->trigger();
+  assert(!coordinates->isChecked());
+  press(Qt::Key_P);
+  assert(status->text() == "Black to play");
+  auto resign = menuCommand(window, Qt::CTRL | Qt::Key_R);
+  assert(resign->isVisible() && resign->isEnabled());
+  history->setFocus();
+  confirm(Qt::CTRL | Qt::Key_R, QMessageBox::No);
+  assert(status->text() == "Black to play");
+  assert(window.focusWidget() == board);
+  play();
+  assert(status->text().contains("Thinking"));
+  assert(!resign->isEnabled());
+  press(QKeySequence::Undo);
+  waitPastReplyDelay();
+  assert(status->text() == "Black to play");
+  assert(resign->isEnabled());
+  press(Qt::Key_C);
+  play();
+  assert(status->text().contains("Thinking"));
+  confirm(restart, QMessageBox::Discard);
+  waitPastReplyDelay();
+  assert(coordinates->isChecked() && window.focusWidget() == board);
+  assert(status->text() == "Black to play");
+  play();
+  assert(status->text().contains("Thinking"));
+  press(QKeySequence::Undo);
+  confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Yes);
+  assert(status->text() == "White wins by resignation" && !resign->isEnabled());
+  press(restart);
+  assert(status->text() == "Black to play" && resign->isEnabled());
+  confirm(restart, QMessageBox::No);
+  assert(window.focusWidget() == board && status->text() == "Black to play");
+}
