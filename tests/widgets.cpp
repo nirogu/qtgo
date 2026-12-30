@@ -951,7 +951,6 @@ struct WindowTest {
     press(QKeySequence::Undo);
     assert(status->text() == "White to play");
     confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Discard);
-    confirm(restart, QMessageBox::No);
     assert(status->text() == "Black wins by resignation" &&
            window.focusWidget() == board);
     reviewGame([](QDialog &, QListWidget &list) {
@@ -961,7 +960,7 @@ struct WindowTest {
       assert(QApplication::clipboard()->text().endsWith(
           "1. Black H8\n2. White Resign\nBlack wins by resignation\n"));
     });
-    confirm(restart, QMessageBox::Yes);
+    press(restart);
     reviewGame([](QDialog &, QListWidget &list) {
       assert(list.count() == 1 && list.currentRow() == 0);
     });
@@ -1313,7 +1312,7 @@ struct WindowTest {
     confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Yes);
     const auto resigned = directory.filePath("resigned.sgf");
     gameFile(QKeySequence::Save, resigned);
-    confirm(restart, QMessageBox::Yes);
+    press(restart);
     gameFile(QKeySequence::Open, resigned);
     play();
     assert(status->text() == "White wins by resignation");
@@ -1489,9 +1488,7 @@ struct WindowTest {
     assert(!marks->isChecked());
     press(Qt::Key_P);
     waitForStatus("Black wins by 3.5 points");
-    assert(marks->isChecked());
-    confirm(restart, QMessageBox::No);
-    assert(status->text() == "Black wins by 3.5 points");
+    QApplication::processEvents(); // Let the board finish resizing.
     assert(marks->isChecked() && board->grab().toImage() == marked);
     resumeFrom(19);
     assert(status->text() == "White to play - Opponent passed");
@@ -1504,7 +1501,7 @@ struct WindowTest {
     press(Qt::Key_P);
     waitForStatus("Black wins by 2.5 points");
     assert(marks->isChecked());
-    confirm(restart, QMessageBox::Yes);
+    press(restart);
     waitForStatus("Black to play");
     assert(marks->isHidden() && !marks->isChecked());
   }
@@ -1612,7 +1609,7 @@ struct WindowTest {
     confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Yes);
     assert(status->text() == "White wins by resignation" &&
            !resign->isEnabled());
-    confirm(restart, QMessageBox::Yes);
+    press(restart);
     assert(status->text() == "Black to play" && resign->isEnabled());
     confirm(restart, QMessageBox::No);
     assert(window.focusWidget() == board && status->text() == "Black to play");

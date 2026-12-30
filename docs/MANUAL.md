@@ -43,7 +43,8 @@ between sessions.
 
 **Game → Restart** clears the move history and starts a fresh game
 with the same settings, including player colors and any handicap.
-QtGo asks for confirmation even after a game ends.
+QtGo asks for confirmation only while the game is unfinished.
+After the game ends, save the result before restarting if you want to keep it.
 
 Choose **Game → Resign** on your turn and confirm to give your opponent
 the win. **Undo** takes back one move in local play or your last move

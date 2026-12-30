@@ -156,6 +156,8 @@ class MainWindow : public QWidget {
                     const QString &loadingPath = {}) {
     if (!waitForGo())
       return false;
+    if (!currentHistory().result.code.isEmpty())
+      return true;
     if (!confirmation.isEmpty() && !hasUnsavedGame() &&
         QMessageBox::question(this, "QtGo", confirmation,
                               QMessageBox::Yes | QMessageBox::No,

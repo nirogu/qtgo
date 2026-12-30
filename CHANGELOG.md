@@ -17,6 +17,9 @@
 - The README now focuses on features, installation and getting started.
   Find detailed gameplay instructions, screenshots and keyboard shortcuts
   in the [User Manual](docs/MANUAL.md).
+- After a Go or Gomoku game ends, **Game → Restart** (`Ctrl+Shift+N`)
+  starts a rematch without asking for confirmation. Press `Ctrl+S` first
+  to keep the result.
 
 ## [1.3] — 2026-12-29
 
