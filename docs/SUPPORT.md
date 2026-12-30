@@ -20,9 +20,30 @@ restart QtGo from the updated environment. Gomoku works without GNU Go.
 
 Open **Game** (`Alt+G`) for New game, Restart, Load, Save, Resign and
 Quit. Open **View** (`Alt+V`) for Coordinates and History. Score marks
-appear there after Go scoring when GNU Go provides marks. In **New game**,
-choose a one-player option to see **Gomoku level** or **GNU Go level**.
+appear there after two passes or a resignation when marks are available.
+In **New game**, choose a one-player option to see **Gomoku level** or
+**GNU Go level**.
 Only Go offers **GNU Go never resigns**.
+
+## Why are the estimate or score marks missing after resignation?
+
+If GNU Go cannot estimate the position in time, the win by resignation
+still stands. The score can appear without marks if GNU Go cannot supply
+the territory or dead stone lists. On an empty board, the estimate uses
+komi alone. Save and reopen the finished game to request a fresh estimate.
+
+## Why can't I see the points table or its totals?
+
+After a Go game, press `D` to open **Score details**. The move count
+and game settings are always available. On a nonempty board, QtGo
+needs territory and dead stone information from GNU Go or the saved
+game to show the points table. If those marks are missing or invalid,
+QtGo omits the table.
+
+Incomplete marks in a saved game can give a different margin from
+the saved score. After a resignation, GNU Go can also estimate a
+different lead from the one implied by its marks. In either case,
+QtGo hides the totals and keeps the original result.
 
 ## Why did QtGo keep my game open?
 

@@ -135,7 +135,9 @@ public:
       out += color(i) == Stone::Black ? ";B" : ";W";
       out += sgfPoint(move.point);
     }
-    if (go && !history.result.code.isEmpty()) {
+    // Territory estimates after resignation are for review only.
+    if (go && !history.result.code.isEmpty() &&
+        history.positions.last().lastMove != resignMove) {
       auto points = [&](const QString &name, const QList<QPoint> &list) {
         if (!list.empty()) {
           out += name;

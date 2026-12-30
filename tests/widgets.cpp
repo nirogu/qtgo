@@ -769,6 +769,13 @@ struct WindowTest {
              qPrintable(status->text()));
   }
 
+  bool showsLabel(const QString &prefix) const {
+    const auto labels = window.findChildren<QLabel *>();
+    return std::ranges::any_of(labels, [&](const QLabel *label) {
+      return label->isVisible() && label->text().startsWith(prefix);
+    });
+  }
+
   void scoreGoGame() {
     newGame({"Go", "Two players", "9"});
     waitForStatus("Black to play");
@@ -1381,6 +1388,11 @@ struct WindowTest {
              "score marks that disagree with the board");
     assert(status->text() == "Saved score · White wins by 1 point");
     assert(!menuCommand(window, Qt::Key_S)->isVisible());
+    auto details = mainButton(window, "Score details");
+    assert(details->isVisible() && !details->isChecked());
+    details->click();
+    assert(showsLabel("Japanese rules") && showsLabel("Both players passed") &&
+           !showsLabel("Territory"));
     writeFixture(broken, "(;FF[4]GM[1]SZ[9]RU[Japanese];B[ai];W[ai])");
     // The same E/F columns and dead B5 stone as the keyboard scoring test.
     const auto fixture = directory.filePath("score.sgf");
@@ -1391,6 +1403,13 @@ struct WindowTest {
         ";B[eh];W[fh];B[ei];W[fi];B[];W[be];B[];W[]TB[aa]TW[ii]QD[be])");
     gameFile(QKeySequence::Open, fixture);
     assert(status->text() == "Saved score · Black wins by 3.5 points");
+    assert(!details->isChecked() && !showsLabel("Japanese rules"));
+    press(Qt::Key_D);
+    assert(details->isChecked() &&
+           showsLabel("The marks differ from the recorded score") &&
+           !showsLabel("Total"));
+    press(Qt::Key_D);
+    QApplication::processEvents();
     const auto scored = board->grab().toImage();
     gameFile(QKeySequence::Save, goPath);
     const auto goHistorySave = checkMatchingSave(goPath);
@@ -1398,6 +1417,7 @@ struct WindowTest {
     assert(board->grab().toImage() == scored);
     gameFile(QKeySequence::Open, path);
     assert(window.windowTitle() == "QtGo — Gomoku");
+    assert(details->isHidden());
     gameFile(QKeySequence::Open, broken, QMessageBox::NoButton,
              "could not restore");
     assert(status->text() == "White to play");
@@ -1414,10 +1434,15 @@ struct WindowTest {
     gameFile(QKeySequence::Open, broken, QMessageBox::Discard,
              "could not restore");
     confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Discard);
+    waitForStatus("Black wins by resignation");
     const auto goResigned = directory.filePath("go-resigned.sgf");
     gameFile(QKeySequence::Save, goResigned);
     gameFile(QKeySequence::Open, goResigned);
     assert(status->text() == "Black wins by resignation");
+    assert(!showsLabel("Estimated score"));
+    press(Qt::Key_D);
+    assert(showsLabel("Estimated score at resignation  ·  Black +"));
+    assert(menuCommand(window, Qt::Key_S)->isChecked());
     reviewGame([](QDialog &, QListWidget &list) {
       assert(list.count() == 23 && list.item(21)->text() == "21. Black Pass");
       assert(list.currentItem()->text() == "22. White Resign");
@@ -1445,8 +1470,22 @@ struct WindowTest {
     auto toggle = menuCommand(window, Qt::Key_S);
     auto pass = mainButton(window, "Pass");
     auto setup = mainButton(window, "New game");
+    auto details = mainButton(window, "Score details");
+    assert(details->isHidden());
     assert(marks && marks->isHidden() && !toggle->isVisible());
     scoreGoGame();
+    assert(details->isVisible() && !details->isChecked());
+    assert(!showsLabel("Both players passed") &&
+           !showsLabel("Japanese rules") && !showsLabel("Squares mark") &&
+           !marks->isVisible());
+    press(Qt::Key_D);
+    assert(showsLabel("Both players passed  ·  22 moves"));
+    assert(showsLabel("Japanese rules  ·  6.5 komi"));
+    assert(details->isChecked() && showsLabel("Territory") &&
+           showsLabel("Captures") && showsLabel("Dead opposing stones") &&
+           showsLabel("37") && showsLabel("33.5"));
+    press(Qt::Key_D, true);
+    assert(details->isChecked());
     assert(marks->isVisible() && marks->isChecked());
     assert(pass->isHidden() && setup->isVisible());
     assert(toggle->isVisible() && toggle->isChecked());
@@ -1454,6 +1493,12 @@ struct WindowTest {
     assert(!toggle->isChecked() && !marks->isChecked());
     toggle->trigger();
     assert(marks->isChecked());
+    press(Qt::Key_D);
+    assert(!details->isChecked() && !showsLabel("Territory") &&
+           !showsLabel("Both players passed") &&
+           !showsLabel("Japanese rules") && !marks->isVisible() &&
+           toggle->isChecked());
+    QApplication::processEvents();
     QPushButton *button = nullptr;
     for (auto action : window.findChildren<QPushButton *>())
       if (action->text() == "Undo and resume")
@@ -1478,14 +1523,42 @@ struct WindowTest {
     assert(!marks->isChecked());
     press(Qt::Key_S);
     assert(marks->isChecked() && board->grab().toImage() == marked);
+    press(Qt::Key_D);
     marks->setFocus();
     press(QKeySequence::Undo);
     waitForStatus("White to play - Opponent passed");
     assert(window.focusWidget() == board && button->text() == "Undo");
     assert(marks->isHidden() && !marks->isChecked());
     assert(!toggle->isVisible() && pass->isVisible() && setup->isHidden());
+    assert(!showsLabel("Both players passed"));
     press(Qt::Key_S);
     assert(!marks->isChecked());
+    confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Discard);
+    waitForStatus("Black wins by resignation");
+    assert(!showsLabel("Estimated score") && !showsLabel("Japanese rules"));
+    assert(button->text() == "Undo and resume" && button->isEnabled());
+    details->setFocus();
+    for (auto type : {QEvent::KeyPress, QEvent::KeyRelease}) {
+      QKeyEvent space(type, Qt::Key_Space, Qt::NoModifier);
+      QApplication::sendEvent(details, &space);
+    }
+    assert(details->isChecked() && showsLabel("Estimated points"));
+    assert(showsLabel("Estimated score at resignation  ·  Black +"));
+    assert(showsLabel("Japanese rules  ·  6.5 komi"));
+    assert(marks->isVisible() && marks->isChecked());
+    const auto size = window.size();
+    window.resize(window.minimumSizeHint());
+    QApplication::processEvents();
+    assert(board->geometry().bottom() < status->geometry().top());
+    window.resize(size);
+    press(Qt::Key_S);
+    assert(!marks->isChecked());
+    assert(details->isChecked());
+    press(QKeySequence::Undo);
+    waitForStatus("White to play - Opponent passed");
+    assert(window.focusWidget() == board && marks->isHidden());
+    assert(!showsLabel("Estimated score"));
+    assert(details->isHidden() && !details->isChecked());
     press(Qt::Key_P);
     waitForStatus("Black wins by 3.5 points");
     QApplication::processEvents(); // Let the board finish resizing.
@@ -1555,6 +1628,11 @@ struct WindowTest {
     waitForStatus("Black to play");
     confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Yes);
     assert(status->text() == "White wins by resignation");
+    assert(!showsLabel("Estimated score"));
+    press(Qt::Key_D);
+    assert(showsLabel("Estimated score at resignation  ·  White +6.5"));
+    assert(showsLabel("Estimated points") && showsLabel("Total"));
+    assert(!menuCommand(window, Qt::Key_S)->isVisible());
     play();
     assert(status->text() == "White wins by resignation");
     press(QKeySequence::Undo);
@@ -1790,6 +1868,30 @@ static void checkCloseDuringGoMove() {
   assert(SgfReader::read(file.readAll()).replay.moves == QList<Move>{passMove});
 }
 
+static void checkChineseScoreDetails() {
+  QTemporaryDir directory;
+  QSettings store(directory.filePath("game.ini"), QSettings::IniFormat);
+  store.setValue("computer", "white");
+  store.setValue("Go/size", 9);
+  store.setValue("Go/rules", "chinese");
+  store.setValue("Go/handicap", 2);
+  store.setValue("Go/level", 0);
+  FakeGnuGo engine("genmove white", "= RESIGN");
+  WindowTest test(store);
+  test.waitForStatus("Black wins by resignation");
+  assert(!test.showsLabel("Estimated score") &&
+         !test.showsLabel("Chinese rules"));
+  test.press(Qt::Key_D);
+  assert(test.showsLabel(
+      "Estimated score at resignation  ·  White +4.2  ·  1 move"));
+  assert(test.showsLabel("Chinese rules  ·  0.5 komi  ·  2 handicap stones  ·  "
+                         "GNU Go plays White at level 0"));
+  assert(test.showsLabel("Living stones") && !test.showsLabel("Captures") &&
+         !test.showsLabel("Dead opposing stones") &&
+         test.showsLabel("The marks differ from GNU Go’s estimate") &&
+         !test.showsLabel("Total"));
+}
+
 static void checkCloseDuringScoring() {
   QTemporaryDir directory;
   QSettings store(directory.filePath("game.ini"), QSettings::IniFormat);
@@ -1991,6 +2093,7 @@ int main(int argc, char **argv) {
   checkSgfFileFailures();
   checkAboutDialog();
   checkCloseDuringGoMove();
+  checkChineseScoreDetails();
   checkCloseDuringScoring();
   checkEngineFailureBeforeFirstMove();
   checkSaveAfterEngineFailure();

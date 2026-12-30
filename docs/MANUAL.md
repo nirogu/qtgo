@@ -72,19 +72,42 @@ for an explanation of your current setup.
   Check **GNU Go never resigns** to play out a game even when the engine
   expects to lose. Both options appear only against the computer.
 
-Choose **Pass** to skip your turn. Two consecutive passes end the game
-and show the result, rules and komi.
+Choose **Pass** to skip your turn. Two consecutive passes end the game.
 
 ### Reviewing the score
 
+The result below the board shows the winning margin, a draw or a win
+by resignation. Choose **Score details** or press `D` to see the move
+count, rules, komi and any handicap. Against GNU Go, the panel also
+shows the computer's color and level. Press `D` again to close it.
+
+After a resignation, **Estimated score at resignation** shows who GNU Go
+thinks was ahead and by how many points. For example, **Black +4.2**
+means Black led by about four points, even if Black resigned.
+
 Black and white squares show each player's territory. A red x marks a
 dead stone. The stones stay on the board so you can compare the score
-with the position. Toggle **Score marks** below the board or in the
-**View** menu. Both controls appear only when there are marks to display.
+with the position. Toggle **Score marks** in **Score details** or the
+**View** menu when marks are available. The `S` shortcut works with
+the panel open or closed.
 
-Choose **Undo and resume** to continue playing.
+When QtGo has enough information to count points, the panel includes
+a table comparing Black and White. Both rulesets count territory,
+including the points under dead opposing stones, and add komi to White.
 
-![Go result with territory squares and the Score marks control](screenshots/score.jpg)
+- **Japanese rules** also count captures during play and dead opposing
+  stones left on the board. Each dead stone earns one prisoner point
+  in addition to the point for its intersection.
+- **Chinese rules** add living stones on the board to territory.
+
+After a resignation the marks and points are estimates. QtGo saves the win by
+resignation and requests a fresh estimate when you reopen the game.
+If the marks give a different margin from the score or estimate, the
+table omits totals.
+
+Choose **Undo and resume** to continue playing from before the last turn.
+
+![White wins by half a point with Score details showing 26 points for Black and 26.5 for White](screenshots/score.jpg)
 
 ## Gomoku
 
@@ -155,6 +178,7 @@ the board to see its shortcut.
 | `Space` or `Enter` | Play at the cursor when the board has focus |
 | `P` | Pass in Go |
 | `S` | Toggle score marks after a Go game |
+| `D` | Show or hide score details after a Go game |
 | `Ctrl+R` | Open the resignation confirmation |
 | `Ctrl+Z` | Undo and resume play |
 | `Ctrl+S` on the board or in History | Save the full game as SGF |

@@ -117,12 +117,31 @@ to skip a turn.
 Two consecutive passes end the game.
 If both players pass on an empty board, komi alone determines the result.
 Otherwise GNU Go scores the game.
+The summary shows the final score.
+.PP
+If either player resigns, the opponent wins.
+QtGo saves the win by resignation and requests a new estimate on load.
+.PP
+After either ending, choose
+.B Score details
+or press D to see the move count, rules, komi, any handicap and,
+against the computer, GNU Go's color and level.
+The panel includes the resignation estimate and a comparison of each
+player's points when available.
+Press D again to close it.
+.PP
+Japanese rules count territory, captures and dead opposing stones.
+Chinese rules count territory and living stones.
+Both count points under dead opposing stones as territory and add komi to White.
+After resignation, these points are estimates.
+QtGo hides totals if the marks give a different margin from the score or estimate.
+.PP
 Black and white squares show each player's territory.
 A red cross marks a dead stone.
 Use
 .B Score marks
-below the board or in the View menu to hide or show these marks
-when available.
+in Score details or the View menu to hide or show these marks when available.
+The S shortcut also works with Score details closed.
 Choose
 .B Undo and resume
 to resume play.
@@ -248,7 +267,10 @@ Columns skip I and rows count up from the bottom.
 Pass in Go.
 .TP
 .B S
-Toggle territory and dead stone marks after scoring a Go game.
+Toggle territory and dead stone marks after two passes or a resignation in Go.
+.TP
+.B D
+Show or hide score details after a Go game.
 .TP
 .B Ctrl+Z
 Undo one move in a two-player game.

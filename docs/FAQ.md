@@ -63,17 +63,33 @@ Choose **Pass** or press `P` on your turn. Once both players pass in
 succession, QtGo shows the score. If your opponent plays a stone
 after your pass, play continues.
 
+## Why does the estimated score favor the player who resigned?
+
+Resigning gives the other player the win immediately. GNU Go estimates
+the lead on the board as it stood when play stopped. Groups may still
+be in danger and territory may change hands. The estimate and marks
+can help you review the position. Only the win by resignation appears
+in the game record.
+
 ## How do I review the score or continue playing?
+
+Choose **Score details** or press `D` to review the move count, rules,
+komi, handicap and computer level. The panel also shows the estimate
+after resignation and a breakdown of each player's points when available.
+Under Japanese rules, **Captures** counts stones removed during play.
+**Dead opposing stones** counts prisoners still on the board. Their
+intersections also count as territory. Under Chinese rules the table
+counts territory and living stones. Both rulesets apply komi to White.
 
 Black and white squares mark territory. A red x marks a dead stone.
 Unmarked empty points are neutral when the marks are visible. Press
-`S` to compare the position with and without the marks. If the board
-is empty or the engine cannot provide marks, you can still see the
-result and resume play.
+`S` to compare the position with and without the marks, even with
+**Score details** closed. If the board is empty or the engine cannot
+provide marks, you can still see the result and resume play.
 
 Choose **Undo and resume** or press `Ctrl+Z` to take back the last
-pass and continue playing. If the computer passed second, this also
-takes back your pass.
+pass or resignation and continue playing. If the computer ended the
+game in reply to your move, this also takes back your move.
 
 ## Can I review a game without undoing moves?
 

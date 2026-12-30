@@ -54,8 +54,12 @@ so the check leaves the current game alone.
 
 The controllers report game state to `MainWindow::updateFooter`, which
 switches between play, a result and Go score review. A result or engine failure makes
-New game available below the board. Score review also shows rules,
-komi and, when available, the score legend and marks toggle.
+New game available below the board. Every finished Go game starts with
+the result and a collapsed **Score details** panel. The panel shows
+the move count, rules, komi, any handicap and the computer's color and
+level if present. It also holds the resignation estimate, points table,
+legend and marks toggle when available. The View menu and `S` shortcut
+control the board marks independently of the panel.
 
 ## Following a move
 
@@ -95,16 +99,33 @@ stones and replays the retained moves and passes using `play`. This
 rebuilds captures and ko history without generating new computer moves.
 The board updates once the position is restored.
 
-After `final_score`, the controller requests `final_status_list` for
+On resignation the controller keeps the win by resignation as the result
+and asks GNU Go for `estimate_score`. It reads the lead before the bounds
+in the reply. An empty board uses komi alone. A failed or invalid estimate
+leaves the result intact.
+
+After `final_score` or a valid engine estimate, the controller requests
+`final_status_list` for
 `black_territory`, `white_territory` and `dead` in sequence. The board
 draws these `ScoreMarks` separately from the stones. If a list is
 unavailable or malformed, QtGo discards the partial marks and keeps
 the score. The empty-board shortcut skips these requests.
 
+[`GoScore`](../src/go_score.hpp) derives each side's points from the
+published positions, rules and marks. It counts decreases in stone counts
+as captures. It adds vacated intersections to territory once, including
+when imported territory already covers dead stones. Japanese rules add
+prisoners, Chinese rules add living stones and both apply komi to White.
+The controller builds the breakdown after successful status requests,
+from consistent saved marks or for the empty board. Leaving `Finished`
+clears it. [`ScoreDetails`](../src/score_details.hpp) displays it on
+demand. Totals appear only if their margin matches the score or estimate.
+Opening the table makes no engine requests and leaves SGF unchanged.
+
 Both a score and a resignation enter `Finished`. Undo uses `gg-undo` if
 GNU Go is running. Resignation copies the current stones and stops the
-engine because there is no corresponding GTP move to undo. Whenever
-the engine has stopped after a result, Undo restarts it and replays
+engine after estimation because there is no corresponding GTP move to undo.
+Whenever the engine has stopped after a result, Undo restarts it and replays
 the retained moves. Engine errors before a result enter `Stopped`.
 Save remains available if the published history contains moves. A move
 whose board refresh failed is excluded from the saved file.
@@ -157,6 +178,8 @@ specified by the [SGF Go rules](https://www.red-bean.com/sgf/go.html).
 Resignation appears as a numbered move in History and plain text.
 SGF stores it in `RE[B+R]` or `RE[W+R]` alone. The reader checks the
 winner against the turn order and appends the resignation for replay.
+QtGo omits the estimate and its marks from SGF and recalculates them
+when replay reaches the resignation.
 
 **Resume from here** asks for confirmation on an earlier position.
 After the dialog closes, `GameHistory::replayThrough` collects the opening

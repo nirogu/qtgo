@@ -37,6 +37,7 @@ add_executable(qtgo
   src/game_record.hpp
   src/game_types.hpp
   src/go.hpp
+  src/go_score.hpp
   src/gomoku.hpp
   src/gomoku_ai.hpp
   src/gomoku_game.hpp
@@ -46,6 +47,7 @@ add_executable(qtgo
   src/manual_dialog.hpp
   src/new_game_dialog.hpp
   src/preferences.hpp
+  src/score_details.hpp
   src/settings.hpp
   src/sgf_dialog.hpp
   src/sgf_reader.hpp

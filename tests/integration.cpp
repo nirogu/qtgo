@@ -43,25 +43,65 @@ static void checkComputerResignation(Stone computer) {
     if (phase != Go::Phase::Busy && phase != Go::Phase::Thinking)
       loop.quit();
   };
-  go.start({}, computer);
+  go.start(GoSettings{.size = 9}, computer);
   waitForReply(loop);
   if (computer == Stone::White) {
     assert(phase == Go::Phase::Ready);
-    go.pass();
+    go.play({3, 5});
     waitForReply(loop);
   }
   const auto &history = go.history();
   assert(phase == Go::Phase::Finished && !history.inProgress());
   assert(history.result.code == (computer == Stone::Black ? "W+R" : "B+R"));
-  assert(board.lastMove == resignMove && history.marks.empty());
+  assert(board.lastMove == resignMove);
   if (computer == Stone::Black) {
+    assert(go.scoreSummary() ==
+           "Estimated score at resignation  ·  White +6.5  ·  1 move");
+    assert(go.scoreDetails() && go.scoreDetails()->matches);
+    assert(history.marks.empty());
     assert(!go.canUndo() && history.positions.size() == 2);
     return;
   }
-  assert(go.canUndo() && history.positions.size() == 3);
+  assert(go.scoreSummary() ==
+         "Estimated score at resignation  ·  White +4.2  ·  2 moves");
+  assert(go.scoreDetails() && go.scoreDetails()->estimated &&
+         !go.scoreDetails()->matches);
+  assert(!history.marks.empty() && go.canUndo() &&
+         history.positions.size() == 3);
   go.undo();
   waitForReply(loop);
   assert(phase == Go::Phase::Ready && go.turn() == Stone::Black);
+  assert(history.positions.size() == 1 && history.result.code.isEmpty());
+  assert(history.marks.empty());
+}
+
+static void checkResignationEstimate(const QByteArray &command,
+                                     const QByteArray &response,
+                                     const QString &expected,
+                                     bool expectMarks = false) {
+  FakeGnuGo engine(command, response);
+  QEventLoop loop;
+  Go go;
+  Go::Phase phase{};
+  go.positionChanged = [](Position) {};
+  go.status = [&](QString, Go::Phase next) {
+    phase = next;
+    if (phase != Go::Phase::Busy)
+      loop.quit();
+  };
+  go.start(GoSettings{.size = 9, .handicap = 2}, Stone::Empty);
+  waitForReply(loop);
+  go.resign();
+  waitForReply(loop);
+  const auto &history = go.history();
+  assert(phase == Go::Phase::Finished && go.canUndo());
+  assert(history.result.code == "B+R" && !history.marks.empty() == expectMarks);
+  assert(go.scoreSummary() == expected + "  ·  1 move");
+  assert(go.scoreDetails().has_value() == expectMarks);
+  go.undo();
+  assert(go.scoreSummary().isEmpty() && !go.scoreDetails());
+  waitForReply(loop);
+  assert(phase == Go::Phase::Ready && go.turn() == Stone::White);
   assert(history.positions.size() == 1 && history.result.code.isEmpty());
 }
 
@@ -126,6 +166,8 @@ static void checkOpeningPasses(const GoSettings &settings,
   assert(history.positions.at(1).lastMove == passMove);
   assert(history.positions.last().lastMove == passMove);
   assert(history.marks.empty());
+  // Only the opening pair without handicap has a known score breakdown.
+  assert(go.scoreDetails().has_value() == (settings.handicap == 0));
   go.play({4, 4});
   go.pass();
   go.resign();
@@ -325,21 +367,32 @@ static void checkScoringAndUndo() {
   assert(marks.dead.size() == 1 && marks.dead.first() == QPoint(1, 4));
   assert(marks.blackTerritory.size() == 35 &&
          !marks.blackTerritory.contains({1, 4}));
+  const auto &details = go.scoreDetails();
+  assert(details && details->matches && !details->estimated);
+  assert(details->black.territory == 36 && details->black.deadOpponents == 1);
+  assert(details->black.total(settings.rules) == 37 &&
+         details->white.total(settings.rules) == 33.5);
   go.undo();
+  assert(!details);
   waitForReply(loop);
   go.undo();
   waitForReply(loop);
   assert(stones == 19 && marks.empty());
   go.resign();
+  waitForReply(loop);
   assert(currentPhase == Go::Phase::Finished &&
          status == "White wins by resignation");
+  assert(go.scoreSummary().startsWith(
+      "Estimated score at resignation  ·  Black +"));
+  assert(marks.dead.contains({1, 4}));
+  assert(details && details->estimated);
   assert(go.canUndo() && !go.history().inProgress());
   assert(go.history().result.code == "W+R");
   assert(go.history().positions.last().lastMove == resignMove && stones == 19);
   go.undo();
   waitForReply(loop);
   assert(currentPhase == Go::Phase::Ready && status == "Black to play");
-  assert(stones == 19 && go.history().result.code.isEmpty());
+  assert(stones == 19 && go.history().result.code.isEmpty() && marks.empty());
 }
 
 static auto quitWhenReady(QEventLoop &loop, QString *status = nullptr) {
@@ -788,6 +841,13 @@ int main(int argc, char **argv) {
   checkEngineResponses();
   checkComputerResignation(Stone::Black);
   checkComputerResignation(Stone::White);
+  for (auto reply : {"? unknown command", "= unknown", ""})
+    checkResignationEstimate("estimate_score", reply,
+                             "Score estimate unavailable");
+  checkResignationEstimate("final_status_list white_territory", "",
+                           "Estimated score at resignation  ·  White +4.2");
+  checkResignationEstimate("estimate_score", "= W+0.0",
+                           "Estimated score at resignation  ·  Draw", true);
   checkComputerPass();
   for (auto computer : {Stone::Black, Stone::White}) {
     checkThinkingUndo(computer, 0);

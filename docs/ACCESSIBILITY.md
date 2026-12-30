@@ -22,10 +22,15 @@ Navigate with the arrow keys, press `Enter` to choose a command or
 3. Move one intersection at a time with the arrow keys. Press `Space`
    or `Enter` to play. If focus moves to a button, use `Tab` or
    `Shift+Tab` to return to the board.
-4. In Go, press `P` to pass. After two consecutive passes, press `S`
-   to toggle **Score marks** when available. Squares mark territory and
-   crosses mark dead stones. In either game, press `Ctrl+R` and confirm
-   to resign. Press `Ctrl+Z` to undo and resume play with focus on the board.
+4. In Go, press `P` to pass. In either game, press `Ctrl+R` and confirm
+   to resign. After two consecutive passes or a resignation in Go, press
+   `S` to toggle **Score marks** when available. Squares mark territory
+   and crosses mark dead stones. After a resignation these marks are
+   estimates. Press `D` to open **Score details** for the move count,
+   settings and scoring information. Press `D` again to close the panel.
+   You can also tab to the button and press `Space`. When available,
+   the table lists Black's points first and White's second. Press
+   `Ctrl+Z` to undo and resume play with focus on the board.
 5. From the board, press `Ctrl+S` to save an `.sgf` file or `Ctrl+O` to
    open one. If you have unsaved moves in an unfinished game, QtGo asks
    before you close the window, resign, restart, start a new game or load

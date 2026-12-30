@@ -41,8 +41,10 @@ while IFS= read -r command; do
         printf '%s\n\n' "$reply"
       fi ;;
     clear_board|'play black PASS'|'play white PASS') printf '=\n\n' ;;
+    'play black D4') black='= D4'; printf '=\n\n' ;;
     'gg-undo 1'|'gg-undo 2') printf '=\n\n' ;;
     'fixed_handicap 2') black='= G7 C3'; printf '%s\n\n' "$black" ;;
+    estimate_score) printf '= W+4.2 (upper bound: 5.0, lower: 3.4)\n\n' ;;
     final_score) printf '= B+12.5\n\n' ;;
     'final_status_list black_territory') printf '= A1\n\n' ;;
     'final_status_list white_territory') printf '= J9\n\n' ;;

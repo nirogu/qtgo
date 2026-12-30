@@ -7,6 +7,7 @@
 #include "manual_dialog.hpp"
 #include "new_game_dialog.hpp"
 #include "preferences.hpp"
+#include "score_details.hpp"
 #include "sgf_dialog.hpp"
 #include "shortcuts.hpp"
 #include <QCheckBox>
@@ -29,11 +30,14 @@
 
 class MainWindow : public QWidget {
   Board board;
-  QLabel status, rules;
+  QWidget scorePanel;
+  QLabel status, rules, summary;
   QLabel legend{"Squares mark territory. x marks a dead stone."};
   QBoxLayout *footer = new QHBoxLayout;
   QHBoxLayout *controls = new QHBoxLayout;
   QCheckBox scoreMarks{"Score marks"};
+  QPushButton showDetails{"Score details"};
+  ScoreDetails breakdown;
   QPushButton historyButton{"History"}, undo{"Undo"}, pass{"Pass"},
       setup{"New game"};
   QAction *coordinates, *marks, *history, *save, *resign;
@@ -57,30 +61,45 @@ class MainWindow : public QWidget {
     return !QStandardPaths::findExecutable("gnugo").isEmpty();
   }
 
-  void updateFooter(bool finished, bool scored = false) {
+  void updateFooter(bool finished, const QString &goSummary = {}) {
     // Hide the outgoing button first so a narrow window doesn't grow.
     if (finished)
       pass.hide();
     setup.setVisible(finished);
     if (!finished)
       pass.setVisible(settings.game == GameType::Go);
-    if (scored) {
-      rules.setText(QString("%1 rules  ·  %2 komi")
-                        .arg(settings.go.rules == Rules::Japanese ? "Japanese"
-                                                                  : "Chinese")
-                        .arg(settings.go.komi()));
+    const bool review = !goSummary.isEmpty();
+    if (review) {
+      QStringList context{QString("%1 rules  ·  %2 komi")
+                              .arg(settings.go.rules == Rules::Japanese
+                                       ? "Japanese"
+                                       : "Chinese")
+                              .arg(settings.go.komi())};
+      if (settings.go.handicap)
+        context << QString("%1 handicap stones").arg(settings.go.handicap);
+      if (settings.computer != Stone::Empty)
+        context << QString("GNU Go plays %1 at level %2")
+                       .arg(playerName(settings.computer))
+                       .arg(settings.go.level);
+      summary.setText(goSummary);
+      rules.setText(context.join("  ·  "));
     }
-    rules.setVisible(scored);
-    const bool annotated = scored && !go->history().marks.empty();
+    showDetails.setChecked(false);
+    showDetails.setVisible(review);
+    breakdown.setVisible(review && go->scoreDetails().has_value());
+    if (review && go->scoreDetails())
+      breakdown.setScore(*go->scoreDetails());
+    const bool annotated = review && !go->history().marks.empty();
     legend.setVisible(annotated);
     scoreMarks.setVisible(annotated);
     marks->setVisible(annotated);
     marks->setChecked(annotated);
-    undo.setText(scored ? "Undo and resume" : "Undo");
+    undo.setText(review ? "Undo and resume" : "Undo");
+    // Measure the new buttons before Qt processes the next layout request.
+    controls->invalidate();
     auto font = status.font();
     font.setBold(finished);
     status.setFont(font);
-    layoutFooter();
   }
 
   void prepareBoard() {
@@ -199,6 +218,7 @@ class MainWindow : public QWidget {
 
   void updateStatus(const QString &message, Stone preview, bool canUndo) {
     status.setText(message);
+    layoutFooter();
     if (historyDialog)
       historyDialog->refresh();
     undo.setEnabled(canUndo);
@@ -211,7 +231,7 @@ class MainWindow : public QWidget {
     go->status = [this](const QString &message, Go::Phase phase) {
       const bool ready = phase == Go::Phase::Ready;
       updateFooter(phase == Go::Phase::Finished || phase == Go::Phase::Stopped,
-                   go->scored());
+                   go->scoreSummary());
       if (waitingForGo && phase != Go::Phase::Busy)
         waitingForGo->accept();
       history->setEnabled(phase != Go::Phase::Busy);
@@ -411,13 +431,21 @@ class MainWindow : public QWidget {
 
   void layoutFooter() {
     const auto margins = layout()->contentsMargins();
-    const int needed =
-        controls->sizeHint().width() + footer->spacing() +
-        status.fontMetrics().horizontalAdvance("White wins by 12.5 points");
-    footer->setDirection(
-        !rules.isHidden() || width() - margins.left() - margins.right() < needed
-            ? QBoxLayout::TopToBottom
-            : QBoxLayout::LeftToRight);
+    const bool review = !showDetails.isHidden();
+    int needed = controls->sizeHint().width() + footer->spacing();
+    if (review)
+      needed += showDetails.sizeHint().width() + footer->spacing() +
+                status.fontMetrics().horizontalAdvance(status.text());
+    else
+      needed +=
+          status.fontMetrics().horizontalAdvance("White wins by 12.5 points");
+    footer->setDirection(width() - margins.left() - margins.right() < needed
+                             ? QBoxLayout::TopToBottom
+                             : QBoxLayout::LeftToRight);
+    // Wrapped summary lines need more height than the layout's minimum
+    // size hint. Keep them below the board at its smallest size.
+    setMinimumHeight(review ? layout()->totalHeightForWidth(width())
+                            : layout()->totalMinimumSize().height());
   }
 
   QAction *command(QMenu *menu, const QString &label, QKeySequence key,
@@ -515,11 +543,27 @@ class MainWindow : public QWidget {
     layout->addLayout(footer);
     status.setTextFormat(Qt::PlainText);
     status.setWordWrap(true);
-    auto details = new QVBoxLayout;
     auto result = new QHBoxLayout;
     result->addWidget(&status, 1);
-    result->addWidget(&rules);
-    details->addLayout(result);
+    result->addWidget(&showDetails);
+    footer->addLayout(result, 1);
+    footer->addLayout(controls);
+    layout->addWidget(&scorePanel);
+    auto details = new QVBoxLayout(&scorePanel);
+    details->setContentsMargins(0, 0, 0, 0);
+    summary.setWordWrap(true);
+    rules.setWordWrap(true);
+    details->addWidget(&summary);
+    details->addWidget(&rules);
+    details->addWidget(&breakdown);
+    scorePanel.hide();
+    showDetails.setCheckable(true);
+    showDetails.setAccessibleDescription(
+        "Show or hide game settings, move count and scoring information.");
+    connect(&showDetails, &QPushButton::toggled, this, [this](bool expanded) {
+      scorePanel.setVisible(expanded);
+      layoutFooter();
+    });
     auto annotation = new QHBoxLayout;
     annotation->addWidget(&legend, 1);
     annotation->addWidget(&scoreMarks);
@@ -527,8 +571,6 @@ class MainWindow : public QWidget {
     legend.setWordWrap(true);
     scoreMarks.setAccessibleDescription(
         "Show territory squares and crosses on dead stones.");
-    footer->addLayout(details, 1);
-    footer->addLayout(controls);
     controls->addStretch();
     for (auto button : {&historyButton, &undo, &pass, &setup}) {
       button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
@@ -537,6 +579,7 @@ class MainWindow : public QWidget {
   }
 
   void connectControls() {
+    bindShortcut(showDetails, Qt::Key_D, "Score details");
     bindShortcut(pass, Qt::Key_P, "Pass");
     bindShortcut(undo, QKeySequence::Undo, "Undo");
     board.play = [this](QPoint p) {

@@ -1,9 +1,10 @@
 #pragma once
+#include "go_score.hpp"
 #include "gtp.hpp"
-#include "settings.hpp"
 #include <QSet>
 #include <QTimer>
 #include <algorithm>
+#include <optional>
 
 class Go : public QObject {
   // Engine turns can lead the published history while refreshing stones.
@@ -29,7 +30,9 @@ class Go : public QObject {
   GoTurns turns;
   GameReplay pendingReplay;
   GameHistory record;
-  GameResult pendingScore;
+  GameResult pendingResult;
+  QString estimateCode;
+  std::optional<GoScore> details;
 
 public:
   enum class Phase { Busy, Ready, Thinking, Finished, Stopped };
@@ -134,39 +137,74 @@ private:
                   [this](QString v) { computerMoved(v); });
   }
 
+  void finishResignation() {
+    const auto result = GameResult::resignation(turn());
+    const auto &board = record.positions.last();
+    if (board.black.empty() && board.white.empty()) {
+      estimateCode = goResult(settings.komi()).code;
+      return showResult(result, true);
+    }
+    if (!setState(result.text + " · Estimating score…"))
+      return;
+    // The resignation stands even if GNU Go exits during the estimate.
+    pendingResult = result;
+    engine.send(
+        "estimate_score",
+        [this](const QString &reply) {
+          // GNU Go appends bounds and can report a tie as W+0.0.
+          const auto score = reply.section(' ', 0, 0);
+          estimateCode = score == "W+0.0" || score == "B+0.0"
+                             ? "0"
+                             : parseGoScore(score).code;
+          if (estimateCode == "?")
+            return finishReview(false);
+          requestScoreMarks(0);
+        },
+        [this] { finishReview(false); });
+  }
+
   void finishGame() {
     if (turns.lastMove().kind == Move::Resign)
-      return showResult(GameResult::resignation(turn()));
+      return finishResignation();
     // Even a saved game cannot award territory after two opening passes.
     if (!settings.handicap && turns.moves.size() == 2) {
       auto score = goResult(settings.komi());
       score.imported = score.code == pendingReplay.result.code;
       pendingReplay = {};
-      return showResult(score);
+      return showResult(score, true);
     }
     // Use the original score once. Passing again after Undo must rescore.
     if (!pendingReplay.result.code.isEmpty()) {
       if (pendingReplay.marks.consistentWith(record.positions.last()))
         record.marks = std::move(pendingReplay.marks);
-      return showResult(std::exchange(pendingReplay.result, {}));
+      return showResult(std::exchange(pendingReplay.result, {}),
+                        !record.marks.empty());
     }
     if (!setState("Scoring…"))
       return;
     engine.send("final_score", [this](QString score) {
-      pendingScore = parseGoScore(score);
+      pendingResult = parseGoScore(score);
       requestScoreMarks(0);
     });
   }
 
-  void showResult(GameResult result) {
+  void showResult(GameResult result, bool canCount) {
+    // GTP has no resignation move to undo. Replay on Undo instead.
+    if (turns.lastMove().kind == Move::Resign)
+      engine.stop();
     record.result = std::move(result);
+    if (canCount)
+      details.emplace(record, settings,
+                      turns.passed() ? record.result.code : estimateCode);
     setState(record.result.displayText(), Phase::Finished);
   }
 
-  void showScore(bool haveMarks) {
-    if (!haveMarks)
+  void finishReview(bool haveMarks) {
+    if (!haveMarks || !record.marks.consistentWith(record.positions.last())) {
       record.marks = {};
-    showResult(std::exchange(pendingScore, {}));
+      haveMarks = false;
+    }
+    showResult(std::exchange(pendingResult, {}), haveMarks);
   }
 
   // The score is authoritative even if an optional status list is unavailable.
@@ -178,15 +216,15 @@ private:
                  {"white_territory", &ScoreMarks::whiteTerritory},
                  {"dead", &ScoreMarks::dead}};
     if (index == std::size(lists))
-      return showScore(true);
+      return finishReview(true);
     engine.send(
         QString("final_status_list ") + lists[index].name,
         [this, index](QString list) {
           if (!readPoints(list, record.marks.*lists[index].points, false))
-            return showScore(false);
+            return finishReview(false);
           requestScoreMarks(index + 1);
         },
-        [this] { showScore(false); });
+        [this] { finishReview(false); });
   }
 
   void computerMoved(QString response) {
@@ -203,11 +241,8 @@ private:
 
   void recordMove(Move move) {
     turns.moves.append(move);
-    if (move.kind == Move::Resign) {
-      // GTP has no resignation move to undo. Replay on Undo instead.
-      engine.stop();
+    if (move.kind == Move::Resign)
       return publishPosition(record.positions.last());
-    }
     refresh();
   }
 
@@ -258,7 +293,9 @@ private:
     const auto session = engine.generation();
     if (next != Phase::Finished) {
       record.marks = {};
-      pendingScore = {};
+      pendingResult = {};
+      estimateCode.clear();
+      details.reset();
     }
     phase = next;
     status(message, phase);
@@ -285,7 +322,26 @@ public:
   const GameHistory &history() const { return record; }
   Stone turn() const { return turns.turn(); }
   bool busy() const { return phase == Phase::Busy; }
-  bool scored() const { return phase == Phase::Finished && turns.passed(); }
+  const std::optional<GoScore> &scoreDetails() const { return details; }
+
+  QString scoreSummary() const {
+    if (phase != Phase::Finished)
+      return {};
+    const auto moves = record.moveCount() == 1
+                           ? QString("1 move")
+                           : QString("%1 moves").arg(record.moveCount());
+    if (turns.passed())
+      return "Both players passed  ·  " + moves;
+    if (estimateCode.isEmpty() || estimateCode == "?")
+      return "Score estimate unavailable  ·  " + moves;
+    const auto color =
+        estimateCode.startsWith('B') ? Stone::Black : Stone::White;
+    const auto lead = estimateCode == "0"
+                          ? QString("Draw")
+                          : playerName(color) + " " + estimateCode.mid(1);
+    return "Estimated score at resignation  ·  " + lead + "  ·  " + moves;
+  }
+
   bool canUndo() const {
     return (phase == Phase::Ready || phase == Phase::Thinking ||
             phase == Phase::Finished) &&
@@ -349,8 +405,8 @@ public:
     engine.error = [this](QString message) {
       // Gtp has already stopped the engine.
       startupTimeout.stop();
-      if (!pendingScore.text.isEmpty())
-        return showScore(false);
+      if (!pendingResult.text.isEmpty())
+        return finishReview(false);
       if (phase == Phase::Finished)
         return;
       setState(message, Phase::Stopped);

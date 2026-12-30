@@ -11,6 +11,11 @@
 - In **New game**, set **Gomoku level** to Beginner, Easy, Normal
   (default), Hard or Expert. QtGo remembers the Go and Gomoku levels
   separately and saves the selected level in SGF files.
+- After two passes or a resignation in Go, open **Score details** (`D`)
+  to review the move count and game settings. When available, the panel
+  breaks down each player's points under Japanese or Chinese rules.
+- After a resignation, review GNU Go's estimated lead, territory and
+  dead stones when available. History and SGF keep the win by resignation.
 
 ### Changed
 
@@ -20,6 +25,9 @@
 - After a Go or Gomoku game ends, **Game → Restart** (`Ctrl+Shift+N`)
   starts a rematch without asking for confirmation. Press `Ctrl+S` first
   to keep the result.
+- The Go endgame view now shows just the result and controls below the
+  board. Find the rules, komi and **Score marks** toggle in **Score details**.
+  Press `S` to toggle marks even with the panel closed.
 
 ## [1.3] — 2026-12-29
 

@@ -1,4 +1,5 @@
 #include "game_record.hpp"
+#include "go_score.hpp"
 #include "gomoku_game.hpp"
 #include "helpers.hpp"
 #include "preferences.hpp"
@@ -47,6 +48,7 @@ static void checkSavedGames() {
   resignation.lastMove = resignMove;
   game.setPositionAt(3, resignation);
   game.result = GameResult::resignation(Stone::Black);
+  game.marks = {{{1, 2}}, {{3, 4}}, {{4, 5}}};
   auto read = [&] {
     auto saved = SgfReader::read(GameRecord(game, settings).sgf().toUtf8());
     assert(saved.error.isEmpty() && saved.skipped.isEmpty());
@@ -405,6 +407,46 @@ static void checkGoScore() {
   assert(parseGoScore("0.0").text == "Draw");
   for (QString score : {"unknown", "B+bad", "W+inf", "B+nan", "W+0", "B+-1"})
     assert(parseGoScore(score).text == "GNU Go score - " + score);
+}
+
+static void checkScoreDetails() {
+  GameHistory game;
+  auto &setup = game.positions.first();
+  setup.black = {{6, 2}, {2, 6}};
+  auto board = setup;
+  board.lastMove = Move::place({0, 0});
+  board.white.append({0, 0});
+  game.setPositionAt(1, board);
+  board.lastMove = Move::place({1, 0});
+  board.black.append({1, 0});
+  game.setPositionAt(2, board);
+  board.lastMove = passMove;
+  game.setPositionAt(3, board);
+  board.lastMove = Move::place({0, 1});
+  board.black.append({0, 1});
+  board.white.clear();
+  game.setPositionAt(4, board);
+  board.lastMove = passMove;
+  game.setPositionAt(5, board);
+  game.setPositionAt(6, board);
+  // A saved territory point can coincide with a dead stone.
+  game.marks = {{{0, 0}}, {{2, 6}, {3, 6}}, {{2, 6}}};
+  GoSettings settings{.size = 9, .handicap = 2};
+  const GoScore japanese(game, settings, "W+1.5");
+  assert(japanese.matches && !japanese.estimated);
+  assert(japanese.black.captures == 1 && japanese.white.captures == 0);
+  assert(japanese.black.territory == 1 && japanese.white.territory == 2);
+  assert(japanese.white.deadOpponents == 1 && japanese.white.komi == 0.5);
+  settings.rules = Rules::Chinese;
+  settings.setKomi(-1.5);
+  const GoScore chinese(game, settings, "B+3.5");
+  assert(chinese.matches && chinese.black.living == 3 &&
+         chinese.white.living == 0);
+  assert(chinese.black.total(settings.rules) == 4 &&
+         chinese.white.total(settings.rules) == 0.5);
+  game.marks.whiteTerritory.removeFirst();
+  assert(GoScore(game, settings, "B+3.5").matches);
+  assert(!GoScore(game, settings, "W+1").matches);
 }
 
 static void checkGameRecords() {
@@ -959,6 +1001,7 @@ int main(int argc, char **argv) {
   checkCoordinates();
   checkScoreMarks();
   checkGoScore();
+  checkScoreDetails();
   checkGameRecords();
   checkResponses();
   checkGomokuResignation();

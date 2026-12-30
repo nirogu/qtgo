@@ -10,7 +10,9 @@ on the same board, with this desktop application.
 ![Go game](docs/screenshots/go.jpg)
 
 - **Go:** Choose a 9×9, 13×13 or 19×19 board, Japanese or Chinese rules,
-  handicap and computer strength. Review territory after scoring.
+  handicap and computer strength. After two passes or a resignation,
+  press `D` for **Score details** to review game settings, moves played
+  and each player's points when available.
 - **Gomoku:** Choose a 15×15 or 19×19 board and one of five computer levels,
   Beginner to Expert. Play Standard, Freestyle or Forbidden overlines.
 - **Game review and replay:** Step through moves, try a different continuation
