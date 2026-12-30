@@ -1313,6 +1313,30 @@ struct WindowTest {
     assert(status->text() == "White to play");
   }
 
+  void checkGoMoveLimit() {
+    QTemporaryDir directory;
+    const auto path = directory.filePath("long.sgf");
+    writeFixture(path, "(;SZ[9]QK[disabled]QC[black]" + longGoMoves() + ")");
+    gameFile(QKeySequence::Open, path);
+    // Loading must pause before the computer asks for move 1,001.
+    const auto limit = status->text();
+    assert(limit.contains("1000-move limit") && history->isEnabled());
+    assert(!mainButton(window, "Pass")->isEnabled());
+    assert(!menuCommand(window, Qt::CTRL | Qt::Key_R)->isEnabled());
+    press(QKeySequence::Undo);
+    waitForStatus("White to play");
+    press(Qt::Key_P);
+    waitForStatus(limit);
+    const auto copy = directory.filePath("copy.sgf");
+    gameFile(QKeySequence::Save, copy);
+    QFile file(copy);
+    assert(file.open(QIODevice::ReadOnly));
+    const auto saved = SgfReader::read(file.readAll());
+    assert(saved.error.isEmpty() &&
+           saved.replay.moves.size() == SavedGame::maxMoves &&
+           saved.replay.moves.last() == passMove);
+  }
+
   void checkGoSaveAndLoad() {
     QTemporaryDir directory;
     assert(directory.isValid());
@@ -2340,6 +2364,7 @@ int main(int argc, char **argv) {
   WindowTest(store).checkMenus();
   store.clear();
   if (!QStandardPaths::findExecutable("gnugo").isEmpty()) {
+    WindowTest(store).checkGoMoveLimit();
     WindowTest(store).checkGoActions();
     WindowTest(store).checkScoreMarks();
   }

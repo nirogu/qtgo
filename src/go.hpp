@@ -36,7 +36,7 @@ class Go : public QObject {
   std::optional<GoScore> details;
 
 public:
-  enum class Phase { Busy, Ready, Thinking, Finished, Stopped };
+  enum class Phase { Busy, Ready, Thinking, MoveLimit, Finished, Stopped };
 
 private:
   GoSettings settings;
@@ -117,6 +117,14 @@ private:
     startupTimeout.stop();
     if (turns.finished())
       return finishGame();
+    // A final pass or resignation can finish on the last available move.
+    // Otherwise pause before either player can exceed the SGF limit.
+    if (turns.moves.size() >= GameHistory::maxMoves) {
+      setState(QString("%1-move limit reached - Undo to continue")
+                   .arg(GameHistory::maxMoves),
+               Phase::MoveLimit);
+      return;
+    }
     if (turn() == computer)
       return requestComputerMove();
     setState(playerName(turn()) + " to play" +
@@ -126,7 +134,7 @@ private:
 
   void restoreNextMove() {
     // Unlike Undo, loading must rebuild every snapshot, including captures.
-    if (turns.finished())
+    if (turns.finished() || turns.moves.size() >= GameHistory::maxMoves)
       return fail("Cannot restore Go position - Start a new game");
     startupTimeout.start(startupTimeoutMs);
     applyMove(pendingReplay.moves.takeFirst());
@@ -345,7 +353,7 @@ public:
 
   bool canUndo() const {
     return (phase == Phase::Ready || phase == Phase::Thinking ||
-            phase == Phase::Finished) &&
+            phase == Phase::MoveLimit || phase == Phase::Finished) &&
            turns.moves.size() >= undoCount();
   }
 
@@ -353,18 +361,23 @@ public:
     if (!canUndo())
       return;
     const bool thinking = phase == Phase::Thinking;
-    int count = undoCount();
+    const int count = undoCount();
     if (!setState("Undoing…"))
       return;
-    if (thinking || !engine.isActive()) {
-      // Replay if genmove is pending or the engine stopped.
+    // GNU Go can discard old moves from its undo history in long games.
+    auto replayUndo = [this, count] {
       turns.undo(count);
-      return startEngine(true);
-    }
-    engine.send("gg-undo " + QString::number(count), [this, count](QString) {
-      turns.undo(count);
-      refresh();
-    });
+      startEngine(true);
+    };
+    if (thinking || !engine.isActive())
+      return replayUndo();
+    engine.send(
+        "gg-undo " + QString::number(count),
+        [this, count](QString) {
+          turns.undo(count);
+          refresh();
+        },
+        replayUndo);
   }
 
   void resign() { sendMove(resignMove); }

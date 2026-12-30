@@ -520,6 +520,81 @@ static void checkUndoDuringRefresh() {
          !go.canUndo());
 }
 
+static void checkLongGoGame() {
+  auto saved =
+      SgfReader::read("(;SZ[9]QK[disabled]QL[0]QN[1]" + longGoMoves() + ")");
+  assert(saved.error.isEmpty());
+  Go go;
+  QEventLoop loop;
+  Go::Phase phase{};
+  go.positionChanged = [](Position) {};
+  go.status = [&](QString, Go::Phase next) {
+    phase = next;
+    if (next != Go::Phase::Busy && next != Go::Phase::Thinking)
+      loop.quit();
+  };
+  const auto &history = go.history();
+  go.start(saved.settings.go, Stone::Empty, saved.replay);
+  waitForReply(loop);
+  assert(phase == Go::Phase::MoveLimit && history.inProgress());
+  go.play({0, 0});
+  go.pass();
+  go.resign();
+  assert(phase == Go::Phase::MoveLimit &&
+         history.moves() == saved.replay.moves);
+
+  // Undo past GNU Go's retained history, checking each restored capture.
+  const auto positions = history.positions;
+  for (int i = SavedGame::maxMoves - 1; i >= 0; --i) {
+    assert(go.canUndo());
+    go.undo();
+    waitForReply(loop);
+    assert(phase == Go::Phase::Ready && history.moveCount() == i);
+    const auto &board = history.positions.last();
+    assert(board.black == positions.at(i).black &&
+           board.white == positions.at(i).white &&
+           board.lastMove == positions.at(i).lastMove);
+  }
+  assert(!go.canUndo() && go.turn() == Stone::Black);
+
+  // A computer reply can use the final move. Undo takes back the pair.
+  saved.replay.moves.removeLast();
+  go.start(saved.settings.go, Stone::White, saved.replay);
+  waitForReply(loop);
+  assert(phase == Go::Phase::MoveLimit &&
+         history.moveCount() == SavedGame::maxMoves);
+  go.undo();
+  waitForReply(loop);
+  assert(phase == Go::Phase::Ready &&
+         history.moveCount() == SavedGame::maxMoves - 2);
+
+  // Two passes ending exactly at the limit still restore the saved score.
+  saved.replay.moves.last() = passMove;
+  saved.replay.moves.append(passMove);
+  saved.replay.result = goResult(6.5);
+  go.start(saved.settings.go, Stone::Empty, saved.replay);
+  waitForReply(loop);
+  assert(phase == Go::Phase::Finished && history.result.code == "W+6.5");
+}
+
+static void checkRejectedUndo() {
+  FakeGnuGo engine("gg-undo 2", "? cannot undo");
+  Go go;
+  QEventLoop loop;
+  go.positionChanged = [](Position) {};
+  go.status = quitWhenReady(loop);
+  GameReplay replay;
+  replay.moves = {Move::place({3, 5}), passMove};
+  go.start(GoSettings{.size = 9}, Stone::White, replay);
+  waitForReply(loop);
+  assert(go.history().moveCount() == 2);
+  go.undo();
+  waitForReply(loop);
+  assert(!go.canUndo() && go.turn() == Stone::Black);
+  assert(go.history().moveCount() == 0 &&
+         go.history().positions.last().black.empty());
+}
+
 static void checkRejectedReplay() {
   // The fake computer opens at D4 but rejects that move on replay.
   FakeGnuGo engine("play black D4", "? illegal move");
@@ -854,6 +929,8 @@ int main(int argc, char **argv) {
     checkThinkingUndo(computer, 2);
   }
   checkUndoDuringRefresh();
+  checkLongGoGame();
+  checkRejectedUndo();
   checkRejectedReplay();
   checkEngineRecovery();
   checkResponseTimeout();

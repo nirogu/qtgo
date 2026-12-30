@@ -4,7 +4,7 @@
 #include <algorithm>
 
 struct SavedGame {
-  static constexpr int maxMoves = 1000;
+  static constexpr int maxMoves = GameHistory::maxMoves;
   static constexpr int maxBytes = 1024 * 1024;
 
   static QString moveLimitError() {

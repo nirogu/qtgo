@@ -218,9 +218,7 @@ static void checkSgfImport() {
   assert(SgfReader::read(nested).error.isEmpty());
   assert(!SgfReader::read("(;" + nested + ")").error.isEmpty());
 
-  // With ko disabled, repeat a corner capture up to the move limit.
-  QByteArray game = "(;QK[disabled];B[bb];W[ab];B[ca];W[ba]";
-  game += QByteArray(";B[aa];W[ba]").repeated(498);
+  QByteArray game = "(;QK[disabled]" + longGoMoves();
   const auto atLimit = SgfReader::read(game + ")");
   assert(atLimit.error.isEmpty() && atLimit.replay.moves.size() == 1000);
   assert(SgfReader::read(game + ";B[])").error.contains("1000 moves"));

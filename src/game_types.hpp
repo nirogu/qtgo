@@ -111,6 +111,8 @@ struct GameReplay {
 };
 
 struct GameHistory {
+  static constexpr int maxMoves = 1000;
+
   // Index zero holds the opening setup. Each later position includes the
   // move that produced it, including passes and resignations.
   QList<Position> positions{Position{}};

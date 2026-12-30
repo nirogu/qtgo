@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Fixed
+
+- Unfinished Go games pause at 1,000 moves so the full record can still be
+  saved. Use Undo or History to continue from an earlier position.
+- Undo now works even when GNU Go has discarded older moves in a long game.
+
 ## [1.5] — 2026-12-30
 
 ### Added

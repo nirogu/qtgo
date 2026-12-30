@@ -110,11 +110,16 @@ pass on their first turn without a handicap. In that case the controller
 scores the empty board using komi alone. Local two-player games still
 use the engine for move validation and scoring.
 
+After checking for a result, `Go` pauses an unfinished game at
+`GameHistory::maxMoves`, the same limit used for SGF. The `MoveLimit`
+phase allows Undo, History and Save and prevents a computer reply.
+
 During `Thinking`, GNU Go cannot process `gg-undo` until `genmove` returns.
 Undo restarts the engine with the same settings, restores any handicap
 stones and replays the retained moves and passes using `play`. This
 rebuilds captures and ko history without generating new computer moves.
-The board updates once the position is restored.
+Undo also uses this replay if GNU Go rejects `gg-undo` after discarding
+older moves. The board updates once the position is restored.
 
 On resignation the controller keeps the win by resignation as the result
 and asks GNU Go for `estimate_score`. It reads the lead before the bounds

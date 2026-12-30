@@ -39,6 +39,11 @@ inline void waitPastReplyDelay() {
   loop.exec();
 }
 
+// With ko disabled, repeat a corner capture to reach 1,000 legal moves.
+inline QByteArray longGoMoves() {
+  return ";B[bb];W[ab];B[ca];W[ba]" + QByteArray(";B[aa];W[ba]").repeated(498);
+}
+
 inline QList<QPoint> drawMoves(int size) {
   // Alternate pairs of stones, reversing the colors every row.
   QList<QPoint> groups[2];
