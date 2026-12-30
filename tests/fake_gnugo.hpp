@@ -25,6 +25,7 @@ class FakeGnuGo {
     // by signal so QProcess reports a crash instead of a normal exit.
     writeFile("override", command + '\n' + response + '\n', QFile::ReadOwner);
     static const QByteArray script = R"(#!/bin/sh
+if [ "$1" = --version ]; then echo "GNU Go 3.8"; exit 0; fi
 printf '%s\n' "$@" > "${0%/*}/args" || exit 1
 {
   IFS= read -r target && IFS= read -r reply

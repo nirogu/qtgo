@@ -5,7 +5,8 @@
 QtGo opens Gomoku if you chose it last time or if it cannot find GNU Go.
 The automatic switch keeps your saved Go preference. Even with two human
 players, Go uses the engine to check moves and calculate the final score.
-Follow the [GNU Go setup instructions](SUPPORT.md#why-is-go-disabled),
+If you already have GNU Go, open **Game → New game** and choose
+**Locate GNU Go…** to select it. Otherwise, follow the [GNU Go setup instructions](SUPPORT.md#why-is-go-disabled),
 then reopen **Game → New game**. Gomoku works on its own.
 
 ## How do I play with a friend?

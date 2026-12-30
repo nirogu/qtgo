@@ -20,8 +20,9 @@ on the same board, with this desktop application.
 - **Keyboard play:** Move around the board and place stones without a mouse.
 
 Gomoku has a built-in opponent. Both single-player and two-player Go
-require [GNU Go](https://github.com/nirogu/qtgo/blob/main/docs/SUPPORT.md#why-is-go-disabled)
-(`gnugo` on your `PATH`).
+require [GNU Go](https://github.com/nirogu/qtgo/blob/main/docs/SUPPORT.md#why-is-go-disabled).
+QtGo looks for `gnugo` on your `PATH` by default. If it’s installed elsewhere,
+choose **Settings → GNU Go executable…** or **Locate GNU Go…** in **New game**.
 
 ## Getting started
 

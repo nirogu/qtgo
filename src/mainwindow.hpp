@@ -1,6 +1,7 @@
 #pragma once
 #include "about_dialog.hpp"
 #include "board.hpp"
+#include "gnugo_dialog.hpp"
 #include "go.hpp"
 #include "gomoku_game.hpp"
 #include "history_dialog.hpp"
@@ -21,7 +22,6 @@
 #include <QMessageBox>
 #include <QProgressDialog>
 #include <QPushButton>
-#include <QStandardPaths>
 #include <QTimer>
 #include <QUrl>
 #include <QVBoxLayout>
@@ -58,9 +58,7 @@ class MainWindow : public QWidget {
   std::unique_ptr<Go> go = std::make_unique<Go>();
   GomokuGame gomoku;
 
-  static bool hasGnuGo() {
-    return !QStandardPaths::findExecutable("gnugo").isEmpty();
-  }
+  bool hasGnuGo() const { return !gnugo::executable(store).isEmpty(); }
 
   void updateFooter(bool finished, const QString &goSummary = {}) {
     // Hide the outgoing button first so a narrow window doesn't grow.
@@ -117,7 +115,7 @@ class MainWindow : public QWidget {
     prepareBoard();
     if (settings.game == GameType::Go) {
       gomoku.stop();
-      go->start(settings.go, settings.computer);
+      go->start(settings.go, settings.computer, {}, gnugo::executable(store));
     } else {
       go->stop();
       gomoku.start(settings.gomoku, settings.computer);
@@ -271,7 +269,8 @@ class MainWindow : public QWidget {
     const bool isGo = loaded->settings.game == GameType::Go;
     if (isGo && !hasGnuGo()) {
       QMessageBox::warning(this, "Load game",
-                           "GNU Go is required to load Go games.");
+                           "GNU Go is required to load Go games. Check "
+                           "Settings → GNU Go executable.");
       return false;
     }
     if (!confirmLeave("Save the current game before loading another game?", {},
@@ -323,7 +322,8 @@ class MainWindow : public QWidget {
       progress.accept();
     };
     QTimer::singleShot(0, &progress, [&] {
-      restored->start(options.go, options.computer, replay);
+      restored->start(options.go, options.computer, replay,
+                      gnugo::executable(store));
     });
     if (progress.exec() != QDialog::Accepted)
       return false;
@@ -351,7 +351,8 @@ class MainWindow : public QWidget {
                        QMessageBox::Cancel, this);
     prompt.setInformativeText(
         "Your current game will continue with its existing rules and players. "
-        "Coordinates will be hidden now. The window size and position will "
+        "GNU Go detection will reset to automatic. Coordinates will be hidden "
+        "now. The window size and position will "
         "reset on the next launch unless you move or resize it first.");
     auto restore =
         prompt.addButton("Restore defaults", QMessageBox::AcceptRole);
@@ -369,6 +370,10 @@ class MainWindow : public QWidget {
   void newGame() {
     NewGameDialog dialog(this, useDefaultsForNewGame ? Settings{} : settings,
                          hasGnuGo());
+    dialog.locate = [&] {
+      GnuGoDialog picker(&dialog, store);
+      return picker.exec() == QDialog::Accepted && hasGnuGo();
+    };
     if (dialog.exec() == QDialog::Accepted &&
         confirmLeave("Save the current game before starting a new game?")) {
       settings = dialog.collectSettings();
@@ -381,7 +386,9 @@ class MainWindow : public QWidget {
 
   void restartGame() {
     if (settings.game == GameType::Go && !hasGnuGo()) {
-      QMessageBox::warning(this, "QtGo", "GNU Go is required to restart Go.");
+      QMessageBox::warning(this, "QtGo",
+                           "GNU Go is required to restart Go. Check Settings → "
+                           "GNU Go executable.");
       board.setFocus();
       return;
     }
@@ -532,6 +539,11 @@ class MainWindow : public QWidget {
     shareAction(marks, scoreMarks);
 
     auto preferencesMenu = bar->addMenu("&Settings");
+    command(preferencesMenu, "&GNU Go executable…", {}, [this] {
+      GnuGoDialog dialog(this, store);
+      dialog.exec();
+      board.setFocus();
+    });
     command(preferencesMenu, "&Restore defaults…", {},
             &MainWindow::restoreDefaults);
 
@@ -552,7 +564,7 @@ class MainWindow : public QWidget {
     });
     help->addSeparator();
     command(help, "&About", {}, [this] {
-      AboutDialog dialog(this);
+      AboutDialog dialog(this, store.value(gnugo::preference).toString());
       dialog.exec();
     });
   }

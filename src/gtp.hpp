@@ -51,6 +51,8 @@ inline Response takeResponse(QByteArray &buffer) {
 } // namespace gtp
 
 class Gtp : public QObject {
+  static constexpr auto startError =
+      "Cannot run GNU Go - Check Settings → GNU Go executable";
   static constexpr int defaultResponseTimeoutMs = 120000;
   static constexpr int optionalResponseTimeoutMs = 3000;
   static constexpr int shutdownTimeoutMs = 250;
@@ -110,7 +112,7 @@ public:
               if (!active)
                 return;
               if (reason == QProcess::FailedToStart)
-                fail("Cannot run GNU Go - Check gnugo in PATH");
+                fail(startError);
               else
                 fail("GNU Go error - " + engine.errorString());
             });
@@ -125,12 +127,14 @@ public:
   quint64 generation() const { return session; }
   bool isActive() const { return active; }
 
-  void start(const QStringList &arguments) {
+  void start(const QStringList &arguments, const QString &program = "gnugo") {
     stop();
     if (engine.state() != QProcess::NotRunning)
       return fail("GNU Go still stopping - Start a new game");
+    if (program.isEmpty())
+      return fail(startError);
     active = true;
-    engine.start("gnugo", arguments);
+    engine.start(program, arguments);
   }
 
   void send(const QString &command, Reply reply,

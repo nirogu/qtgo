@@ -17,7 +17,15 @@ Go settings.
 
 Use **Game → New game** to switch between Go and Gomoku. QtGo checks
 for GNU Go each time you open the dialog. If Go is disabled, install
-GNU Go and reopen the dialog.
+GNU Go and reopen the dialog, or choose **Locate GNU Go…** and **Browse…**
+to select an existing executable. Choose only a trusted file. QtGo runs
+it with `--version` and shows the detected version. Choose **OK** to save
+the path and enable Go immediately.
+
+Use **Settings → GNU Go executable…** to change the path or return to
+**Detect automatically (PATH)**. Changes apply the next time you start,
+restart, load or resume a Go game. The path stays on this computer and
+is saved even if you cancel **New game**.
 
 In **New game**, choose your game and settings. Under **Players**, pick
 your color against the computer or choose **Two players** to share the
@@ -161,7 +169,7 @@ record.
 ## Restoring defaults
 
 Choose **Settings → Restore defaults…** and confirm with **Restore defaults**.
-QtGo hides coordinates immediately and restores the default options for
+QtGo restores automatic GNU Go detection, hides coordinates immediately and restores the default options for
 both games the next time you open **New game**. Your current game continues
 with the same rules and players. The window size and position reset on
 the next launch unless you move or resize the window first. **Cancel**

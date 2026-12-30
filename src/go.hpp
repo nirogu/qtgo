@@ -26,6 +26,7 @@ class Go : public QObject {
 
   static constexpr int startupTimeoutMs = 10000;
   Gtp engine;
+  QString executable;
   QTimer startupTimeout;
   GoTurns turns;
   GameReplay pendingReplay;
@@ -50,14 +51,14 @@ private:
   void startEngine(bool restoring) {
     startupTimeout.start(startupTimeoutMs);
     engine.started = [this, restoring] { initializeBoard(restoring); };
-    engine.start(
-        {"--mode", "gtp", "--level", QString::number(settings.level),
-         "--boardsize", QString::number(settings.size), "--komi",
-         QString::number(settings.komi()),
-         settings.rules == Rules::Chinese ? "--chinese-rules"
-                                          : "--japanese-rules",
-         settings.ko,
-         settings.neverResign ? "--never-resign" : "--resign-allowed"});
+    engine.start({"--mode", "gtp", "--level", QString::number(settings.level),
+                  "--boardsize", QString::number(settings.size), "--komi",
+                  QString::number(settings.komi()),
+                  settings.rules == Rules::Chinese ? "--chinese-rules"
+                                                   : "--japanese-rules",
+                  settings.ko,
+                  settings.neverResign ? "--never-resign" : "--resign-allowed"},
+                 executable);
   }
 
   void initializeBoard(bool restoring) {
@@ -387,8 +388,9 @@ public:
     engine.stop();
   }
 
-  void start(const GoSettings &options, Stone opponent,
-             GameReplay replay = {}) {
+  void start(const GoSettings &options, Stone opponent, GameReplay replay = {},
+             const QString &program = "gnugo") {
+    executable = program;
     settings = options;
     computer = opponent;
     turns = {};

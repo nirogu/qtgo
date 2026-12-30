@@ -77,7 +77,7 @@ if(BUILD_TESTING)
   qt_add_resources(qtgo_widgets widget_resources PREFIX "/" FILES ${qtgo_resources})
   set_tests_properties(widgets PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
-  # Gtp launches gnugo by name. Search the same PATH on each configuration.
+  # Integration tests use automatic discovery. Check PATH on each configuration.
   unset(GNUGO_EXECUTABLE CACHE)
   find_program(GNUGO_EXECUTABLE gnugo PATHS ENV PATH NO_DEFAULT_PATH)
   if(NOT GNUGO_EXECUTABLE)

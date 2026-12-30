@@ -1,4 +1,4 @@
-.TH QTGO 6 "2026-12-29" "QtGo" "Games"
+.TH QTGO 6 "2026-12-30" "QtGo" "Games"
 .SH NAME
 qtgo \- play Go or Gomoku against the computer or a local opponent
 .SH SYNOPSIS
@@ -338,11 +338,25 @@ Dismiss a menu or cancel a dialog.
 .SH ENVIRONMENT
 .TP
 .B PATH
-QtGo searches for
+By default, QtGo searches for
 .B gnugo
 at startup, when you open the new game dialog and when you load,
 restart or resume a Go game from history.
 After installing GNU Go, reopen the dialog to enable Go.
+If the executable is elsewhere, choose
+.B Locate GNU Go
+in the new game dialog or
+.B GNU Go executable
+in Settings.
+Browse to a trusted executable.
+QtGo runs it with
+.B \-\-version
+before allowing you to save the path.
+The path applies to future games and takes precedence even if the file moves.
+Choose
+.B Detect automatically (PATH)
+to clear the path.
+Restoring defaults also clears it.
 .SH FILES
 .TP
 .I ~/.config/QtGo/QtGo.conf

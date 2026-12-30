@@ -5,8 +5,19 @@ for game settings and shortcuts. Press `F1` from the board for the offline manua
 
 ## Why is Go disabled?
 
-Both single-player and two-player Go require GNU Go. Run `gnugo --version`
-to check that it is on your `PATH`.
+Both single-player and two-player Go require GNU Go. QtGo normally looks
+for `gnugo` on its `PATH`, which may differ from your terminal’s.
+
+If you have GNU Go, open **Settings → GNU Go executable…** and choose
+**Browse…**. Select the trusted executable itself, such as `/usr/games/gnugo`.
+QtGo runs `--version` to check it. If verification fails, check that you
+selected an executable file with permission to run, rather than an archive
+or source folder. Choose **OK** when the version appears.
+
+If the file moves, select it again or choose **Detect automatically (PATH)**.
+A saved path takes priority even when the file is missing.
+
+You can also install GNU Go with your package manager.
 
 - On Arch Linux, run `sudo pacman -S --needed gnugo`.
 - On Ubuntu, run `sudo apt install gnugo`. If the executable is in
@@ -21,7 +32,7 @@ restart QtGo from the updated environment. Gomoku works without GNU Go.
 Open **Game** (`Alt+G`) for New game, Restart, Load, Save, Resign and
 Quit. Open **View** (`Alt+V`) for Coordinates and History. Score marks
 appear there after two passes or a resignation when marks are available.
-Open **Settings** (`Alt+S`) to restore defaults.
+Open **Settings** (`Alt+S`) to choose GNU Go or restore defaults.
 In **New game**, choose a one-player option to see **Gomoku level** or
 **GNU Go level**.
 Only Go offers **GNU Go never resigns**.

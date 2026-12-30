@@ -759,7 +759,7 @@ static void checkMissingEngine() {
     waitForReply(loop);
   // A resignation confirmed after engine failure must preserve the error.
   go.resign();
-  assert(error.contains("Check gnugo in PATH"));
+  assert(error.contains("Check Settings → GNU Go executable"));
 }
 
 static void checkOpening(Go &go, int handicap, Stone computer, Stone expected) {

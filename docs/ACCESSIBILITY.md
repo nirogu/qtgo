@@ -46,6 +46,10 @@ Navigate with the arrow keys, press `Enter` to choose a command or
    keeps History open. Choose **Yes** to discard later moves and any
    result. Focus returns to the board.
 
+To select GNU Go, press `Alt+S` and choose **GNU Go executable…**.
+Press `Alt+B` for **Browse…** or `Alt+A` for automatic detection.
+Tab to **OK** and press `Space` to save.
+
 To reset preferences, press `Alt+S` and choose **Restore defaults…**.
 **Cancel** is the default. Tab to **Restore defaults** and press `Space`
 to confirm, or press `Esc` to cancel. Focus returns to the board.

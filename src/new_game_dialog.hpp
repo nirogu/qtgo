@@ -15,6 +15,7 @@
 #include <QStandardItemModel>
 #include <QToolButton>
 #include <QVBoxLayout>
+#include <functional>
 
 class NewGameDialog : public QDialog {
   Settings options;
@@ -32,6 +33,8 @@ class NewGameDialog : public QDialog {
   QDialogButtonBox buttons{QDialogButtonBox::Ok | QDialogButtonBox::Cancel};
 
 public:
+  std::function<bool()> locate;
+
   NewGameDialog(QWidget *parent, const Settings &initial, bool goAvailable)
       : QDialog(parent), options(initial) {
     setWindowTitle("New game");
@@ -133,8 +136,25 @@ private:
     form.setContentsMargins(0, 0, 0, 0);
     form.setSizeConstraint(QLayout::SetMinAndMaxSize);
     form.addRow("Game", &gameType);
-    if (!goAvailable)
-      form.addRow(new QLabel("Install GNU Go to enable Go games."));
+    if (!goAvailable) {
+      auto hint = new QLabel(
+          "GNU Go was not found. Install it or select an executable.");
+      hint->setWordWrap(true);
+      auto button = new QPushButton("Locate GNU Go…");
+      form.addRow(hint);
+      form.addRow(button);
+      connect(button, &QPushButton::clicked, this, [this, hint, button] {
+        if (!locate || !locate())
+          return;
+        form.setRowVisible(hint, false);
+        form.setRowVisible(button, false);
+        auto model = qobject_cast<QStandardItemModel *>(gameType.model());
+        model->item(0)->setEnabled(true);
+        gameType.setItemText(0, "Go");
+        select(gameType, GameType::Go);
+        gameType.setFocus();
+      });
+    }
     form.addRow("Players", &players);
     form.addRow("Board size", &goSize);
     form.addRow("Board size", &gomokuSize);

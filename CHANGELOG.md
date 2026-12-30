@@ -8,6 +8,9 @@
   also choose QtGo from your file manager’s **Open With** menu for SGF files.
 - Run `qtgo --help` (`-h`) for usage or `qtgo --version` (`-v`) for the
   version. Both commands work without a display or GNU Go.
+- Choose **Settings → GNU Go executable…** to use GNU Go outside your
+  `PATH`. If Go is disabled, choose **Locate GNU Go…** in **New game**
+  to enable it without restarting QtGo. QtGo remembers the path.
 
 ### Changed
 

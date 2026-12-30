@@ -17,6 +17,13 @@ when no file was supplied or loading failed or was canceled.
 If GNU Go is unavailable, the window selects Gomoku for this session
 without writing that fallback to the store.
 
+[`gnugo.hpp`](../src/gnugo.hpp) resolves the per-user executable override
+or searches `PATH` when no override exists. The window passes the resolved
+path to `Go`, which retains it for engine recovery. The path stays outside
+game settings and SGF. [`GnuGoDialog`](../src/gnugo_dialog.hpp) verifies
+custom selections with the same asynchronous version probe as About.
+It saves the preference independently of New game.
+
 [`preferences.hpp`](../src/preferences.hpp) validates saved game options
 and uses the defaults in [`settings.hpp`](../src/settings.hpp) for missing
 or invalid values. That header also defines the stable names shared by

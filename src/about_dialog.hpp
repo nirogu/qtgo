@@ -1,19 +1,18 @@
 #pragma once
+#include "gnugo.hpp"
 #include <QApplication>
 #include <QClipboard>
 #include <QDialog>
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QLabel>
-#include <QProcess>
 #include <QPushButton>
-#include <QRegularExpression>
-#include <QStandardPaths>
 #include <QSysInfo>
 #include <QTimer>
 #include <QVBoxLayout>
 
 class AboutDialog : public QDialog {
+  QString customPath;
   QPushButton copyButton{"Copy system info"};
 
   void copyReport(const QString &version) {
@@ -33,37 +32,17 @@ class AboutDialog : public QDialog {
 
   void copySystemInformation() {
     copyButton.setEnabled(false);
-    const auto executable = QStandardPaths::findExecutable("gnugo");
+    const auto executable = gnugo::resolve(customPath);
     if (executable.isEmpty())
       return copyReport("Not found");
-
-    auto probe = new QProcess(&copyButton);
-    connect(probe, &QProcess::errorOccurred, &copyButton,
-            [this, probe](QProcess::ProcessError error) {
-              if (error == QProcess::FailedToStart) {
-                probe->deleteLater();
-                copyReport("Unavailable");
-              }
-            });
-    connect(probe, &QProcess::finished, &copyButton,
-            [this, probe](int code, QProcess::ExitStatus status) {
-              probe->deleteLater();
-              // Keep arbitrary process output out of the report.
-              const QRegularExpression pattern(
-                  R"(^GNU Go ([0-9]+(?:\.[0-9]+)+)$)");
-              const auto match = pattern.match(
-                  QString::fromLatin1(probe->readLine(128)).trimmed());
-              copyReport(status == QProcess::NormalExit && code == 0 &&
-                                 match.hasMatch()
-                             ? match.captured(1)
-                             : QString("Unavailable"));
-            });
-    QTimer::singleShot(2000, probe, &QProcess::kill);
-    probe->start(executable, {"--version"});
+    gnugo::probe(&copyButton, executable, [this](const QString &version) {
+      copyReport(version.isEmpty() ? "Unavailable" : version);
+    });
   }
 
 public:
-  explicit AboutDialog(QWidget *parent) : QDialog(parent) {
+  explicit AboutDialog(QWidget *parent, const QString &custom = {})
+      : QDialog(parent), customPath(custom) {
     setWindowTitle("About QtGo");
     auto layout = new QVBoxLayout(this);
     layout->setContentsMargins(28, 20, 28, 16);

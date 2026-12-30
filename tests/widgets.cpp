@@ -1803,6 +1803,153 @@ struct WindowTest {
   }
 };
 
+static void checkGnuGoSelection() {
+  QTemporaryDir directory;
+  assert(directory.isValid());
+  QSettings store(directory.filePath("game.ini"), QSettings::IniFormat);
+  FakeGnuGo engine("unused", {});
+  const auto program = gnugo::resolve();
+  assert(!program.isEmpty());
+  assert(gnugo::resolve("relative/gnugo").isEmpty());
+  QFile invalid(directory.filePath("other"));
+  assert(invalid.open(QIODevice::WriteOnly));
+  invalid.write("#!/bin/sh\necho 'Other program 1.0'\n");
+  invalid.close();
+  assert(invalid.setPermissions(QFile::ReadOwner));
+  assert(gnugo::resolve(invalid.fileName()).isEmpty());
+  assert(invalid.setPermissions(QFile::ReadOwner | QFile::ExeOwner));
+
+  GnuGoDialog picker(nullptr, store);
+  picker.show();
+  auto ok =
+      picker.findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok);
+  auto path = picker.findChild<QLineEdit *>();
+  auto shows = [&](const QString &text) {
+    return std::ranges::any_of(
+        picker.findChildren<QLabel *>(),
+        [&](auto label) { return label->text().startsWith(text); });
+  };
+  auto waitForMessage = [&](const QString &text) {
+    QTimer timeout;
+    timeout.setSingleShot(true);
+    timeout.start(5000);
+    while (!shows(text) && timeout.isActive())
+      QApplication::processEvents(QEventLoop::WaitForMoreEvents);
+    assert(shows(text));
+  };
+  waitForMessage("GNU Go 3.8 detected");
+  assert(ok->isEnabled() && path->text() == program);
+
+  // Switching to custom must not validate the automatic executable.
+  picker.findChildren<QRadioButton *>().last()->click();
+  assert(path->text().isEmpty() && !ok->isEnabled());
+  assert(shows("Choose a trusted GNU Go executable"));
+
+  auto browse = mainButton(picker, "&Browse…");
+  for (bool choose : {false, true}) {
+    QTimer::singleShot(0, [&, choose] {
+      auto dialog =
+          qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
+      assert(dialog);
+      if (!choose)
+        return dialog->reject();
+      dialog->selectFile(invalid.fileName());
+      static_cast<QDialog *>(dialog)->accept();
+    });
+    browse->click();
+    if (!choose)
+      assert(path->text().isEmpty() && !ok->isEnabled());
+  }
+  waitForMessage("Could not verify GNU Go");
+  assert(path->text() == invalid.fileName() && !ok->isEnabled());
+
+  // Let a valid probe finish after its selection has been superseded.
+  picker.selectFile(program);
+  picker.selectFile(directory.path());
+  auto probes = qApp->findChildren<QProcess *>();
+  auto active = std::ranges::find_if(probes, [&](auto probe) {
+    return probe->program() == program &&
+           probe->state() != QProcess::NotRunning;
+  });
+  assert(active != probes.end() && (*active)->waitForFinished(5000));
+  assert(shows("File missing or not executable"));
+  assert(!ok->isEnabled() && !store.contains(gnugo::preference));
+}
+
+static void checkCustomGnuGo() {
+  QTemporaryDir directory;
+  QSettings store(directory.filePath("game.ini"), QSettings::IniFormat);
+  FakeGnuGo engine("unused", {});
+  const auto program = QFileInfo(gnugo::resolve()).dir().filePath("my GNU Go");
+  assert(QFile::link(gnugo::resolve(), program));
+  ScopedPath missing("/nonexistent");
+  assert(gnugo::executable(store).isEmpty());
+  assert(gnugo::resolve(directory.path()).isEmpty());
+
+  WindowTest test(store);
+  QTimer::singleShot(0, [&] {
+    auto dialog =
+        dynamic_cast<NewGameDialog *>(QApplication::activeModalWidget());
+    assert(dialog);
+    QTimer::singleShot(0, [&] {
+      auto picker =
+          dynamic_cast<GnuGoDialog *>(QApplication::activeModalWidget());
+      assert(picker);
+      auto ok =
+          picker->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok);
+      picker->selectFile(directory.path());
+      assert(!ok->isEnabled());
+      picker->selectFile(program);
+      QTimer timeout;
+      timeout.setSingleShot(true);
+      timeout.start(5000);
+      while (!ok->isEnabled() && timeout.isActive())
+        QApplication::processEvents(QEventLoop::WaitForMoreEvents);
+      assert(ok->isEnabled());
+      assert(gnugo::executable(store).isEmpty());
+      ok->click();
+    });
+    auto locate = mainButton(*dialog, "Locate GNU Go…");
+    locate->setFocus();
+    for (auto type : {QEvent::KeyPress, QEvent::KeyRelease}) {
+      QKeyEvent space(type, Qt::Key_Space, Qt::NoModifier);
+      QApplication::sendEvent(locate, &space);
+    }
+    assert(locate->isHidden());
+    assert(dialog->collectSettings().game == GameType::Go);
+    dialog->accept();
+  });
+  test.press(QKeySequence::New);
+  assert(gnugo::executable(store) == program);
+  test.waitForStatus("Black to play");
+  assert(engine.arguments().contains("gtp"));
+  AboutDialog about(nullptr, store.value(gnugo::preference).toString());
+  assert(
+      copySystemReport(mainButton(about, "Copy system info")).endsWith("3.8"));
+
+  missing.restore();
+  assert(QFile::remove(program));
+  assert(gnugo::executable(store).isEmpty());
+  MainWindow fallback(store);
+  assert(fallback.windowTitle() == "QtGo — Gomoku");
+  auto menu = fallback.findChild<QMenuBar *>()->actions().at(2)->menu();
+  for (bool save : {false, true}) {
+    QTimer::singleShot(0, [save] {
+      auto picker =
+          dynamic_cast<GnuGoDialog *>(QApplication::activeModalWidget());
+      assert(picker);
+      auto buttons = picker->findChild<QDialogButtonBox *>();
+      assert(!buttons->button(QDialogButtonBox::Ok)->isEnabled());
+      picker->findChild<QRadioButton *>()->click();
+      buttons->button(save ? QDialogButtonBox::Ok : QDialogButtonBox::Cancel)
+          ->click();
+    });
+    menu->actions().first()->trigger();
+    assert(store.contains(gnugo::preference) != save);
+  }
+  assert(gnugo::executable(store) == gnugo::resolve());
+}
+
 static void checkCloseDuringGoMove() {
   QTemporaryDir directory;
   QSettings store(directory.filePath("game.ini"), QSettings::IniFormat);
@@ -1983,7 +2130,7 @@ static void checkRestoreDefaults(QSettings &store, bool resizeAfterReset) {
 
   auto menu = test.window.findChild<QMenuBar *>()->actions().at(2)->menu();
   assert(menu->title() == "&Settings");
-  auto restore = menu->actions().first();
+  auto restore = menu->actions().last();
   assert(restore->text() == "&Restore defaults…");
   for (bool confirm : {false, true}) {
     QTimer::singleShot(0, [confirm] {
@@ -2112,6 +2259,8 @@ int main(int argc, char **argv) {
   checkEngineFailureBeforeFirstMove();
   checkSaveAfterEngineFailure();
   checkGnuGoVersionProbe();
+  checkGnuGoSelection();
+  checkCustomGnuGo();
   checkFooterLayout(store);
   checkGomokuFallback(store);
   store.clear();
