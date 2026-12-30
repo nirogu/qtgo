@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [1.4] — 2026-12-29
+
 ### Added
 
 - Open **Help → User Manual** or press `F1` from the board to read the
@@ -21,7 +23,7 @@
 
 - The README now focuses on features, installation and getting started.
   Find detailed gameplay instructions, screenshots and keyboard shortcuts
-  in the [User Manual](docs/MANUAL.md).
+  in the [User Manual](https://github.com/nirogu/qtgo/blob/v1.4/docs/MANUAL.md).
 - After a Go or Gomoku game ends, **Game → Restart** (`Ctrl+Shift+N`)
   starts a rematch without asking for confirmation. Press `Ctrl+S` first
   to keep the result.
@@ -123,6 +125,7 @@
 
 Initial release with Go and Gomoku against the computer or a local opponent.
 
+[1.4]: https://github.com/nirogu/qtgo/compare/v1.3...v1.4
 [1.3]: https://github.com/nirogu/qtgo/compare/v1.2...v1.3
 [1.2]: https://github.com/nirogu/qtgo/compare/v1.1...v1.2
 [1.1]: https://github.com/nirogu/qtgo/compare/v1.0...v1.1
