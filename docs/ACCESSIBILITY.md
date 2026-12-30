@@ -66,14 +66,34 @@ match. Press `Esc` to close the manual.
 See the [shortcut list](MANUAL.md#keyboard-shortcuts) and
 [screen reader limitations](#known-limitations).
 
+## Explore the board with a screen reader
+
+Focus the main board and use the arrow keys to explore one intersection
+at a time. The board's accessible name gives the game and size. Its
+description gives the coordinates and contents of the current intersection,
+plus whose turn it is when you can play. For example, after Black plays
+in the center of a 19 by 19 board, the description reads “K10, black
+stone, last move. White to play”.
+
+Coordinates are available even when labels are hidden. Columns skip I,
+and rows count up from the bottom. The description also identifies
+points on a winning line in Gomoku. In Go, turn on **Score marks** with
+`S` when available to include territory and dead stones.
+
+With Qt 6.8 or later, QtGo also requests a short announcement when
+you move the keyboard cursor or the contents at the cursor change
+while the board has focus. For example, pressing Right from K10 on an
+otherwise empty board gives “L10, empty”. Moving the mouse updates the
+description without requesting speech.
+
 ## Priorities
 
 - Let players set up a game, play moves and use dialogs with the
   keyboard alone. Keep it clear which control has focus.
 - Make it easy to find the board cursor, identify the last move and
   tell whose turn it is.
-- Work toward letting screen reader users explore the board and hear
-  move results. See [known limitations](#known-limitations).
+- Keep board exploration accessible and extend screen reader feedback
+  to move results. See [known limitations](#known-limitations).
 - Explain how to play and contribute in plain language so readers can
   follow the instructions without seeing screenshots.
 
@@ -141,13 +161,14 @@ assistive technologies.
 
 ## Known limitations
 
-QtGo draws the board as a single control. A screen reader may not
-announce the cursor's coordinates or whether an intersection is empty
-or occupied by a black or white stone. This can make it difficult to
-review the position independently.
+The board is a single control. Use the arrow keys to explore it.
+The History dialog has a move list, but its board has no keyboard cursor.
+QtGo does not announce every opponent move or capture elsewhere on the
+board.
 
-The coordinate labels, cursor preview and individual score marks have
-no spoken equivalent in QtGo.
+Automatic speech depends on the platform and screen reader. On Qt 6.4
+through 6.7 the description updates without a separate announcement
+request.
 
 ## Feedback and improvements
 

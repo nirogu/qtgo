@@ -24,6 +24,12 @@ constexpr bool onBoard(QPoint p, int size) {
 inline constexpr QPoint noPoint{-1, -1};
 inline const QString boardColumns = "ABCDEFGHJKLMNOPQRST";
 
+inline QString boardCoordinate(int size, QPoint point) {
+  if (!onBoard(point, size))
+    return {};
+  return boardColumns.mid(point.x(), 1) + QString::number(size - point.y());
+}
+
 struct Move {
   enum Kind { Start, Place, Pass, Resign };
   Kind kind = Start;

@@ -11,6 +11,7 @@ int main(int argc, char **argv) {
   QApplication app(argc, argv);
   checkBoardCoordinates();
   checkBoardPreview();
+  checkAccessibleBoardCursor();
   checkBoardIndicators();
   checkHistoryFollowsLatestMove();
   checkRuleChanges();

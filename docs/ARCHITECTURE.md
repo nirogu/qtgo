@@ -92,6 +92,12 @@ control the board marks independently of the panel.
 4. Separate status callbacks update the message, available actions and
    preview color. For example, Go enables Pass only in the ready phase.
 
+The main board's accessible description uses the same active point as
+keyboard activation. It combines the shared board coordinate format,
+position and visible score marks with the current preview color. On Qt
+6.8 and later, the focused board requests short intersection announcements
+for keyboard navigation and position or score mark changes.
+
 ### Go
 
 [`Go`](../src/go.hpp) coordinates engine requests. Its private

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Added
+
+- Use the arrow keys to explore the main Go or Gomoku board with a screen
+  reader. QtGo reports the coordinates, stone color or empty intersection,
+  last move, visible score marks and winning line at the cursor. With Qt 6.8
+  or newer, QtGo also requests spoken updates as you move the cursor.
+
 ### Fixed
 
 - Unfinished Go games pause at 1,000 moves so the full record can still be

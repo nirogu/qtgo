@@ -3,6 +3,7 @@
 
 void checkBoardCoordinates();
 void checkBoardPreview();
+void checkAccessibleBoardCursor();
 void checkBoardIndicators();
 
 void checkRuleChanges();

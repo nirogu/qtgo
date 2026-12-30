@@ -7,6 +7,9 @@
 void checkHistoryFollowsLatestMove() {
   GameHistory game;
   HistoryDialog dialog(nullptr, game, {});
+  auto review = dialog.findChild<QWidget *>("reviewBoard");
+  assert(review && review->accessibleName() == "Position under review");
+  assert(review->accessibleDescription().isEmpty());
   auto list = dialog.findChild<QListWidget *>();
   assert(list && list->currentRow() == 0);
 
@@ -73,7 +76,10 @@ void WindowTest::resumeFrom(int move, QMessageBox::StandardButton answer) {
 
 void WindowTest::checkResumeFromHistory() {
   newGame({"Gomoku", "Two players", "19", "Freestyle"});
+  assert(board->accessibleName() == "Gomoku board, 19 by 19");
   play();
+  assert(board->accessibleDescription() ==
+         "K10, black stone, last move. White to play");
   boardKey(Qt::Key_Right);
   play();
   confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Discard);
@@ -342,10 +348,13 @@ void WindowTest::checkScoreMarks() {
 
 void WindowTest::checkGoActions() {
   assert(window.windowTitle() == "QtGo - Go");
-  newGame({"Two players"});
+  newGame({"Two players", "19"});
   waitForStatus("Black to play");
+  assert(board->accessibleName() == "Go board, 19 by 19");
   play();
   waitForStatus("White to play");
+  assert(board->accessibleDescription() ==
+         "K10, black stone, last move. White to play");
   {
     ScopedPath missing("/nonexistent");
     history->setFocus();

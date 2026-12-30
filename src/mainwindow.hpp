@@ -109,7 +109,10 @@ class MainWindow : public QWidget {
     setWindowTitle(isGo ? "QtGo - Go" : "QtGo - Gomoku");
     // A newly loaded score needs its own marks even after another scored game.
     marks->setChecked(false);
-    board.reset(isGo ? settings.go.size : settings.gomoku.size);
+    const int size = isGo ? settings.go.size : settings.gomoku.size;
+    board.setAccessibleName(
+        QString("%1 board, %2 by %2").arg(isGo ? "Go" : "Gomoku").arg(size));
+    board.reset(size);
     board.setFocus();
   }
 

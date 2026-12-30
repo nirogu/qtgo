@@ -113,11 +113,100 @@ void checkBoardPreview() {
   const auto keyboard = render();
   hover({160, 160});
   assert(render() != keyboard);
+  assert(board.accessibleDescription() == "K10, empty. White to play");
   QEvent leave(QEvent::Leave);
   QApplication::sendEvent(&board, &leave);
   assert(render() == keyboard);
+  assert(board.accessibleDescription() == "L10, empty. White to play");
   press(Qt::Key_Space);
   assert(move == QPoint(10, 9));
+}
+
+void checkAccessibleBoardCursor() {
+  Board board;
+  board.setFocusPolicy(Qt::StrongFocus);
+  board.show();
+  board.setFocus();
+  QApplication::processEvents();
+  auto accessible = QAccessible::queryAccessibleInterface(&board);
+  assert(accessible && accessible->state().focused);
+  auto description = [&] { return accessible->text(QAccessible::Description); };
+  auto press = [&](Qt::Key key) {
+    QKeyEvent event(QEvent::KeyPress, key, Qt::NoModifier);
+    QApplication::sendEvent(&board, &event);
+  };
+
+  press(Qt::Key_Home);
+  assert(description() == "K10, empty");
+  board.setPreviewColor(Stone::Black);
+  press(Qt::Key_Left);
+  press(Qt::Key_Left);
+  assert(description() == "H10, empty. Black to play");
+  board.setCoordinatesVisible(true);
+  press(Qt::Key_Right);
+  press(Qt::Key_Up);
+  assert(description() == "J11, empty. Black to play");
+  board.reset(9);
+  assert(description() == "E5, empty");
+  for (int i = 0; i < 5; ++i) {
+    press(Qt::Key_Left);
+    press(Qt::Key_Down);
+  }
+  assert(description() == "A1, empty");
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+  const bool active = QAccessible::isActive();
+  QAccessible::setActive(true);
+  static QStringList announcements;
+  announcements.clear();
+  auto previous =
+      QAccessible::installUpdateHandler([](QAccessibleEvent *event) {
+        if (event->type() == QAccessible::Announcement)
+          announcements.append(
+              static_cast<QAccessibleAnnouncementEvent *>(event)->message());
+      });
+#endif
+  press(Qt::Key_Left); // Already on the edge.
+  press(Qt::Key_Home);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+  QAccessible::installUpdateHandler(previous);
+  // Some Qt platform plugins cannot activate accessibility offscreen.
+  if (QAccessible::isActive())
+    assert(announcements == QStringList{"E5, empty"});
+  QAccessible::setActive(active);
+#endif
+  assert(description() == "E5, empty");
+  Position position;
+  position.white.append({4, 4});
+  position.black.append({5, 4});
+  position.lastMove = Move::place({4, 4});
+  board.setPosition(position);
+  assert(description() == "E5, white stone, last move");
+  position.lastMove = passMove;
+  board.setPosition(position);
+  assert(description() == "E5, white stone");
+  board.setScoreMarks({{{4, 4}}, {{3, 4}}, {{4, 4}}});
+  assert(description() == "E5, white stone, dead, black territory");
+  press(Qt::Key_Left);
+  assert(description() == "D5, empty, white territory");
+  board.setScoreMarks({});
+  assert(description() == "D5, empty");
+  press(Qt::Key_Right);
+  press(Qt::Key_Right);
+  assert(description() == "F5, black stone");
+  board.setPosition({});
+  assert(description() == "F5, empty");
+
+  board.reset(15);
+  position = {};
+  position.winningLine = QLine(7, 7, 11, 3);
+  for (int i = 0; i < 5; ++i)
+    position.black.append({7 + i, 7 - i});
+  board.setPosition(position);
+  assert(description() == "H8, black stone, winning line");
+  press(Qt::Key_Right);
+  assert(description() == "J8, empty");
+  press(Qt::Key_Up);
+  assert(description() == "J9, black stone, winning line");
 }
 
 void checkBoardIndicators() {

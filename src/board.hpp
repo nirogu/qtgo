@@ -1,5 +1,6 @@
 #pragma once
 #include "settings.hpp"
+#include <QAccessible>
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QPainter>
@@ -32,6 +33,8 @@ public:
 
   explicit Board(BoardAppearance appearance = {}) {
     setMouseTracking(true);
+    setAccessibleName("Board");
+    updateCursor();
     setAppearance(appearance);
   }
 
@@ -43,23 +46,23 @@ public:
 
   void setPreviewColor(Stone color) {
     previewColor = color;
-    update();
+    updateCursor();
   }
 
   void setCoordinatesVisible(bool visible) {
     showCoordinates = visible;
-    update();
+    updateCursor();
   }
 
   void setPosition(Position position) {
     current = std::move(position);
     marks = {};
-    update();
+    updateCursor(true);
   }
 
   void setScoreMarks(ScoreMarks scoreMarks) {
     marks = std::move(scoreMarks);
-    update();
+    updateCursor(true);
   }
 
   void reset(int size) {
@@ -91,17 +94,80 @@ private:
     const auto hovered = intersection(pointer);
     return !showCursor && hovered != noPoint ? hovered : cursorPoint;
   }
+
+  bool onWinningLine(QPoint point) const {
+    const auto line = current.winningLine;
+    if (line.isNull())
+      return false;
+    const int steps = qMax(qAbs(line.dx()), qAbs(line.dy()));
+    const auto direction = (line.p2() - line.p1()) / steps;
+    for (int i = 0; i <= steps; ++i)
+      if (line.p1() + i * direction == point)
+        return true;
+    return false;
+  }
+
+  QString intersectionText() const {
+    const auto point = activePoint();
+    QString text = boardCoordinate(boardSize, point);
+    if (current.black.contains(point))
+      text += ", black stone";
+    else if (current.white.contains(point))
+      text += ", white stone";
+    else
+      text += ", empty";
+    if (point == current.lastMove.point)
+      text += ", last move";
+    if (marks.dead.contains(point))
+      text += ", dead";
+    if (marks.blackTerritory.contains(point))
+      text += ", black territory";
+    if (marks.whiteTerritory.contains(point))
+      text += ", white territory";
+    if (onWinningLine(point))
+      text += ", winning line";
+    return text;
+  }
+
+  void updateCursor([[maybe_unused]] bool announce = false) {
+    update();
+    // History displays a disabled snapshot with no cursor.
+    if (!isEnabled()) {
+      setAccessibleDescription({});
+      return;
+    }
+    const auto text = intersectionText();
+    auto description = text;
+    if (previewColor != Stone::Empty)
+      description += ". " + playerName(previewColor) + " to play";
+    if (description == accessibleDescription())
+      return;
+    setAccessibleDescription(description);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+    // Keep navigation brief. The full description includes the turn on focus.
+    if (announce && hasFocus()) {
+      QAccessibleAnnouncementEvent event(this, text);
+      QAccessible::updateAccessibility(&event);
+    }
+#endif
+  }
+
+  void resizeEvent(QResizeEvent *event) override {
+    QWidget::resizeEvent(event);
+    if (!showCursor && pointer != noPoint)
+      updateCursor();
+  }
   void mouseMoveEvent(QMouseEvent *event) override {
     auto previous = intersection(pointer);
     pointer = event->position();
     if (showCursor || previous != intersection(pointer)) {
       showCursor = false;
-      update();
+      updateCursor();
     }
   }
   void leaveEvent(QEvent *) override {
     pointer = noPoint;
-    update();
+    updateCursor();
   }
   void mousePressEvent(QMouseEvent *event) override {
     if (event->button() != Qt::LeftButton)
@@ -109,17 +175,17 @@ private:
     pointer = event->position();
     auto p = intersection(pointer);
     if (p == noPoint) {
-      update();
+      updateCursor();
       return;
     }
     showCursor = false;
     cursorPoint = p;
-    update();
+    updateCursor();
     play(p);
   }
   void focusInEvent(QFocusEvent *event) override {
     showCursor = event->reason() != Qt::MouseFocusReason;
-    update();
+    updateCursor();
   }
   void focusOutEvent(QFocusEvent *) override { update(); }
   void keyPressEvent(QKeyEvent *event) override {
@@ -153,7 +219,7 @@ private:
     }
     cursorPoint = onBoard(point + delta, boardSize) ? point + delta : point;
     showCursor = true;
-    update();
+    updateCursor(true);
   }
   void paintEvent(QPaintEvent *) override {
     QPainter p(this);
