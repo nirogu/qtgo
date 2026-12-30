@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(QtGo VERSION 1.4 LANGUAGES CXX)
+project(QtGo VERSION 1.5 LANGUAGES CXX)
 
 include(CTest)
 include(GNUInstallDirs)

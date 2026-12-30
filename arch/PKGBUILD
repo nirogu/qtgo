@@ -1,5 +1,5 @@
 pkgname=qtgo
-pkgver=1.4
+pkgver=1.5
 pkgrel=1
 pkgdesc='Minimal Qt board for Go and Gomoku'
 url="https://github.com/nirogu/qtgo"
@@ -10,7 +10,7 @@ optdepends=('gnugo: required to play Go')
 checkdepends=(gnugo)
 makedepends=(cmake ninja)
 source=("$pkgname.tar")
-sha256sums=('f20e5deafc484312f58567518af578ad9ca2cb575833bc1a999be980068988dc')
+sha256sums=('ffc297520e67d677742b5029c2c40f1a62d123a1548e09a0f8925efa9bd05ab9')
 
 build() {
     cmake -S . -B build -G Ninja -DCMAKE_INSTALL_PREFIX=/usr \

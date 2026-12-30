@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [1.5] — 2026-12-30
+
 ### Added
 
 - Open a saved Go or Gomoku game with `qtgo game.sgf`. On Linux, you can
@@ -144,6 +146,7 @@
 
 Initial release with Go and Gomoku against the computer or a local opponent.
 
+[1.5]: https://github.com/nirogu/qtgo/compare/v1.4...v1.5
 [1.4]: https://github.com/nirogu/qtgo/compare/v1.3...v1.4
 [1.3]: https://github.com/nirogu/qtgo/compare/v1.2...v1.3
 [1.2]: https://github.com/nirogu/qtgo/compare/v1.1...v1.2
