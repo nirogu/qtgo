@@ -72,7 +72,7 @@ jobs:
     steps:
       - name: Install build and test dependencies
         run: |
-          pacman -Syu --noconfirm --needed git cmake ninja qt6-base gnugo
+          pacman -Syu --noconfirm --needed git cmake ninja qt6-base gnugo ttf-dejavu
           useradd --create-home builder
 
       - uses: actions/checkout@v7.0.1
