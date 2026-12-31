@@ -216,6 +216,7 @@ void WindowTest::resumeFrom(int move, QMessageBox::StandardButton answer) {
     QTimer::singleShot(0, [=] {
       auto box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
       assert(box && box->defaultButton() == box->button(QMessageBox::No));
+      checkConfirmationDescription(box);
       assert(box->text().contains(move ? QString("move %1?").arg(move)
                                        : QString("starting position?")));
       box->button(answer)->click();

@@ -1,5 +1,6 @@
 #pragma once
 #include "board.hpp"
+#include "confirmation.hpp"
 #include "game_record.hpp"
 #include "shortcuts.hpp"
 #include <QApplication>
@@ -7,7 +8,6 @@
 #include <QDialog>
 #include <QLabel>
 #include <QListWidget>
-#include <QMessageBox>
 #include <QPushButton>
 #include <QVBoxLayout>
 
@@ -37,11 +37,9 @@ class HistoryDialog : public QDialog {
         selectedMove() == 0
             ? QString("Resume from the starting position?")
             : QString("Resume from move %1?").arg(selectedMove());
-    if (QMessageBox::question(
-            this, "Resume from here",
-            question + " All later moves and any result will be discarded.",
-            QMessageBox::Yes | QMessageBox::No,
-            QMessageBox::No) == QMessageBox::Yes)
+    if (confirmAction(this, "Resume from here",
+                      question +
+                          " All later moves and any result will be discarded."))
       accept();
   }
 

@@ -1,5 +1,6 @@
 #pragma once
 #include "mainwindow.hpp"
+#include <QAccessible>
 #include <QApplication>
 #include <QClipboard>
 #include <QMessageBox>
@@ -45,6 +46,16 @@ inline QString copySystemReport(QPushButton *copy) {
   return QApplication::clipboard()->text();
 }
 
+inline void checkConfirmationDescription(QMessageBox *box) {
+  const auto accessible = QAccessible::queryAccessibleInterface(box);
+  assert(accessible && !box->text().isEmpty());
+  const auto description = accessible->text(QAccessible::Description);
+  if (box->informativeText().isEmpty())
+    assert(description == box->text());
+  else
+    assert(description == box->text() + " " + box->informativeText());
+}
+
 inline void answerPrompt(QMessageBox::StandardButton answer) {
   if (answer == QMessageBox::NoButton)
     return;
@@ -53,6 +64,8 @@ inline void answerPrompt(QMessageBox::StandardButton answer) {
     if (!box || !box->button(answer))
       qFatal("Expected button %d, got %s", int(answer),
              box ? qPrintable(box->text()) : "no prompt");
+    if (box->icon() == QMessageBox::Question)
+      checkConfirmationDescription(box);
     if (box->windowTitle() == "Resign" && box->button(QMessageBox::Save)) {
       assert(box->button(QMessageBox::Save)->text() == "Save and resign");
       assert(box->button(QMessageBox::Discard)->text() ==

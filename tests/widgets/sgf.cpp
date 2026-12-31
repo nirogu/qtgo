@@ -122,6 +122,7 @@ void WindowTest::gameFile(QKeySequence shortcut, const QString &path,
       if (box->icon() == QMessageBox::Question) {
         assert(!confirmed && box->button(replace));
         assert(box->defaultButton() == box->button(QMessageBox::Cancel));
+        checkConfirmationDescription(box);
         confirmed = true;
         box->button(replace)->click();
       } else {
@@ -163,6 +164,7 @@ void WindowTest::chooseSave(const QString &path,
   QTimer::singleShot(0, [path, afterSelection] {
     auto box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
     assert(box && box->button(QMessageBox::Save));
+    checkConfirmationDescription(box);
     box->button(QMessageBox::Save)->click();
     QTimer::singleShot(0, [path, afterSelection] {
       auto file =
@@ -189,6 +191,7 @@ void WindowTest::checkSaveBeforeLeaving(QSettings &store) {
   QTimer::singleShot(0, [] {
     auto box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
     assert(box && box->defaultButton() == box->button(QMessageBox::Cancel));
+    checkConfirmationDescription(box);
     QKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
     QApplication::sendEvent(box, &escape);
   });

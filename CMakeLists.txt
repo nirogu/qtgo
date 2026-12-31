@@ -34,6 +34,7 @@ add_executable(qtgo
   src/main.cpp
   src/about_dialog.hpp
   src/board.hpp
+  src/confirmation.hpp
   src/game_record.hpp
   src/game_types.hpp
   src/go.hpp

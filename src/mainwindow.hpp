@@ -1,6 +1,7 @@
 #pragma once
 #include "about_dialog.hpp"
 #include "board.hpp"
+#include "confirmation.hpp"
 #include "gnugo_dialog.hpp"
 #include "go.hpp"
 #include "gomoku_game.hpp"
@@ -187,16 +188,14 @@ class MainWindow : public QWidget {
     if (!currentHistory().result.code.isEmpty())
       return true;
     if (!confirmation.isEmpty() && !hasUnsavedGame() &&
-        QMessageBox::question(this, "QtGo", confirmation,
-                              QMessageBox::Yes | QMessageBox::No,
-                              QMessageBox::No) != QMessageBox::Yes)
+        !confirmAction(this, "QtGo", confirmation))
       return false;
     QString message = question;
     while (hasUnsavedGame()) {
-      const auto answer = QMessageBox::question(
-          this, "QtGo", message,
-          QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel,
-          QMessageBox::Cancel);
+      QMessageBox prompt(
+          QMessageBox::Question, "QtGo", message,
+          QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, this);
+      const auto answer = execConfirmation(prompt, QMessageBox::Cancel);
       if (answer == QMessageBox::Discard)
         return true;
       if (answer != QMessageBox::Save || !saveGame(loadingPath) || !waitForGo())
@@ -438,8 +437,7 @@ class MainWindow : public QWidget {
         "reset on the next launch unless you move or resize it first.");
     auto restore =
         prompt.addButton("Restore defaults", QMessageBox::AcceptRole);
-    prompt.setDefaultButton(QMessageBox::Cancel);
-    prompt.exec();
+    execConfirmation(prompt, QMessageBox::Cancel);
     if (prompt.clickedButton() == restore) {
       store.clear();
       useDefaultsForNewGame = true;
@@ -487,17 +485,14 @@ class MainWindow : public QWidget {
 
   bool confirmResignation() {
     if (!hasUnsavedGame())
-      return QMessageBox::question(this, "Resign", "Resign the game?",
-                                   QMessageBox::Yes | QMessageBox::No,
-                                   QMessageBox::No) == QMessageBox::Yes;
+      return confirmAction(this, "Resign", "Resign the game?");
     QMessageBox prompt(
         QMessageBox::Question, "Resign",
         "Resign the game? Saving keeps the position before resignation.",
         QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, this);
     prompt.button(QMessageBox::Save)->setText("Save and resign");
     prompt.button(QMessageBox::Discard)->setText("Resign without saving");
-    prompt.setDefaultButton(QMessageBox::Cancel);
-    const auto answer = prompt.exec();
+    const auto answer = execConfirmation(prompt, QMessageBox::Cancel);
     return answer == QMessageBox::Discard ||
            (answer == QMessageBox::Save && saveGame());
   }

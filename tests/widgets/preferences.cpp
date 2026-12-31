@@ -156,6 +156,7 @@ void checkRestoreDefaults(QSettings &store, bool resizeAfterReset) {
           qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
       assert(prompt &&
              prompt->defaultButton() == prompt->button(QMessageBox::Cancel));
+      checkConfirmationDescription(prompt);
       if (!confirm) {
         QKeyEvent enter(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
         QApplication::sendEvent(prompt, &enter);
