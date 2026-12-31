@@ -137,6 +137,13 @@ void checkRestoreDefaults(QSettings &store, bool resizeAfterReset) {
     MainWindow first(store);
     first.show();
     QApplication::processEvents();
+    auto menu = first.findChild<QMenuBar *>()->actions().at(2)->menu();
+    auto sounds = menu->actions().at(1);
+    assert(sounds->text() == "&Stone sounds" && sounds->isCheckable());
+    assert(!sounds->isChecked() && !first.findChild<QSoundEffect *>());
+    sounds->trigger();
+    assert(preferences::readBool(store, "stoneSounds"));
+    assert(first.findChild<QSoundEffect *>());
     first.move(21, 34);
     first.resize(540, 500);
     first.close();
@@ -148,6 +155,9 @@ void checkRestoreDefaults(QSettings &store, bool resizeAfterReset) {
 
   auto menu = test.window.findChild<QMenuBar *>()->actions().at(2)->menu();
   assert(menu->title() == "&Settings");
+  assert(menu->actions().at(1)->isChecked());
+  auto sound = test.window.findChild<QSoundEffect *>();
+  assert(sound && QFile::exists(":" + sound->source().path()));
   auto restore = menu->actions().last();
   assert(restore->text() == "&Restore defaults...");
   for (bool confirm : {false, true}) {
@@ -181,6 +191,8 @@ void checkRestoreDefaults(QSettings &store, bool resizeAfterReset) {
     assert(test.window.focusWidget() == test.board);
     assert(test.status->text() == "White to play");
     assert(test.coordinates->isChecked() == !confirm);
+    assert(menu->actions().at(1)->isChecked() == !confirm);
+    assert(bool(test.window.findChild<QSoundEffect *>()) == !confirm);
     assert(viewOptions(test.window, "Board theme").first()->isChecked() ==
            confirm);
     assert(viewOptions(test.window, "Stone style").first()->isChecked() ==

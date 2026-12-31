@@ -25,7 +25,7 @@ save games in Smart Game Format (SGF).
 
 Download the Linux archive and its `.sha256` file from
 [Releases](https://github.com/nirogu/qtgo/releases). Check the release
-notes for the target Ubuntu version. Install the Qt 6 Widgets runtime
+notes for the target Ubuntu version. Install the Qt 6 Widgets and Multimedia runtime
 and Qt platform plugins. Replace `<version>` with the release number
 without the leading `v`, then run these commands in the download directory.
 
@@ -52,9 +52,9 @@ Launch **QtGo** from the application menu or run `qtgo`.
 
 ## Build from source
 
-Use a C++20 compiler, CMake 3.20 or newer, Ninja and the Qt 6 Widgets
+Use a C++20 compiler, CMake 3.20 or newer, Ninja and the Qt 6 Widgets and Multimedia
 development files (Qt 6.8 or newer). On Arch Linux, run
-`sudo pacman -S --needed gcc cmake ninja qt6-base`.
+`sudo pacman -S --needed gcc cmake ninja qt6-base qt6-multimedia`.
 
 From the project root, build and launch the optimized application.
 

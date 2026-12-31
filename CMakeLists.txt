@@ -3,7 +3,7 @@ project(QtGo VERSION 1.7 LANGUAGES CXX)
 
 include(CTest)
 include(GNUInstallDirs)
-find_package(Qt6 6.8 REQUIRED COMPONENTS Widgets)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Widgets Multimedia)
 
 option(QTGO_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 option(QTGO_ENABLE_SANITIZERS "Enable AddressSanitizer and UBSan" OFF)
@@ -56,9 +56,9 @@ add_executable(qtgo
   src/sgf_reader.hpp
   src/shortcuts.hpp
 )
-target_link_libraries(qtgo PRIVATE Qt6::Widgets qtgo_options)
+target_link_libraries(qtgo PRIVATE Qt6::Widgets Qt6::Multimedia qtgo_options)
 set(qtgo_resources
-  desktop/qtgo.png docs/MANUAL.md
+  desktop/qtgo.png docs/MANUAL.md assets/stone.wav
   docs/screenshots/new-game.jpg docs/screenshots/score.jpg
   docs/screenshots/gomoku.jpg docs/screenshots/history.jpg)
 qt_add_resources(qtgo app_resources PREFIX "/" FILES ${qtgo_resources})
@@ -77,6 +77,7 @@ if(BUILD_TESTING)
   add_dependencies(qtgo_unit qtgo)
   qtgo_test(integration Core)
   qtgo_test(widgets Widgets)
+  target_link_libraries(qtgo_widgets PRIVATE Qt6::Multimedia)
   target_include_directories(qtgo_widgets PRIVATE tests)
   target_sources(qtgo_widgets PRIVATE
     tests/widgets/board.cpp

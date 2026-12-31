@@ -4,6 +4,8 @@
 
 ### Added
 
+- Turn on **Settings -> Stone sounds** to hear a click when either player
+  places a stone in Go or Gomoku.
 - **Save** updates the current file and **Save As** switches to another
   file. The window title shows the filename and marks unsaved changes
   with an asterisk. Saving after resuming an earlier move or importing

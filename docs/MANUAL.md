@@ -200,10 +200,16 @@ record.
 
 ![Move history with navigation below the board and a move list on the right](screenshots/history.jpg)
 
+## Stone sounds
+
+Turn on **Settings -> Stone sounds** to hear a click when either player
+places a stone in Go or Gomoku. Passes, undo and game review stay silent.
+Sounds are off by default. QtGo remembers your choice between games.
+
 ## Restoring defaults
 
 Choose **Settings -> Restore defaults...** and confirm with **Restore defaults**.
-QtGo restores automatic GNU Go detection, hides coordinates and switches
+QtGo restores automatic GNU Go detection, hides coordinates, silences stone sounds and switches
 to Honey with Shaded stones immediately. The next time you open **New game**,
 both games have their default options. Your current game continues
 with the same rules and players. The window size and position reset on

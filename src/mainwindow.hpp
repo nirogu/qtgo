@@ -27,10 +27,12 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QShortcut>
+#include <QSoundEffect>
 #include <QTimer>
 #include <QUrl>
 #include <QVBoxLayout>
 #include <memory>
+#include <optional>
 #include <utility>
 
 class MainWindow : public QWidget {
@@ -46,6 +48,8 @@ class MainWindow : public QWidget {
   ScoreDetails breakdown;
   QPushButton historyButton{"History"}, undo{"Undo"}, pass{"Pass"},
       setup{"New game"};
+  QAction *stoneSounds;
+  std::optional<QSoundEffect> stoneSound;
   QAction *coordinates, *marks, *history, *save, *saveAs, *resign;
   QAction *defaultTheme, *defaultStones;
   BoardAppearance appearance;
@@ -278,6 +282,8 @@ class MainWindow : public QWidget {
       return player + " passed.";
     if (move.kind == Move::Resign)
       return player + " resigned.";
+    if (stoneSound)
+      stoneSound->play();
     auto text = player + " played " + boardCoordinate(size, move.point);
     const auto &before = game.positions.at(count - 1);
     const auto captures = next == Stone::Black
@@ -461,7 +467,8 @@ class MainWindow : public QWidget {
     QMessageBox prompt(QMessageBox::Question, "Restore defaults",
                        "Restore default settings?", QMessageBox::Cancel, this);
     prompt.setInformativeText(
-        "This resets game preferences, board appearance, window settings and "
+        "This resets game preferences, board appearance, sounds, window "
+        "settings and "
         "GNU Go detection. Your current rules and players stay the same.");
     auto restore =
         prompt.addButton("Restore defaults", QMessageBox::AcceptRole);
@@ -470,6 +477,7 @@ class MainWindow : public QWidget {
       store.clear();
       useDefaultsForNewGame = true;
       coordinates->setChecked(false);
+      stoneSounds->setChecked(false);
       defaultTheme->setChecked(true);
       defaultStones->setChecked(true);
       geometryAtReset = saveGeometry();
@@ -700,6 +708,19 @@ class MainWindow : public QWidget {
       dialog.exec();
       board.setFocus();
     });
+    stoneSounds =
+        command(preferencesMenu, "&Stone sounds", {}, [this](bool checked) {
+          store.setValue("stoneSounds", checked);
+          board.setFocus();
+        });
+    stoneSounds->setCheckable(true);
+    connect(stoneSounds, &QAction::toggled, this, [this](bool enabled) {
+      if (enabled)
+        stoneSound.emplace(this).setSource(QUrl("qrc:/assets/stone.wav"));
+      else
+        stoneSound.reset();
+    });
+    stoneSounds->setChecked(preferences::readBool(store, "stoneSounds"));
     command(preferencesMenu, "&Restore defaults...", {},
             &MainWindow::restoreDefaults);
 
