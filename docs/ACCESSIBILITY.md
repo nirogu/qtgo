@@ -17,9 +17,9 @@ Navigate with the arrow keys, press `Enter` to choose a command or
    **About these rules** expands the same way.
 2. Activate **Start** to focus the board. Press `C` for coordinate labels
    and `Home` to center the cursor.
-3. Move one intersection at a time with the arrow keys. On your turn,
-   a translucent stone marks the cursor on an empty intersection.
-   When there's no preview, a black-and-white outline marks the cursor.
+3. Move one intersection at a time with the arrow keys. A black-and-white
+   square marks the cursor. On your turn, a translucent stone inside the
+   square previews your move on an empty intersection.
    You can keep exploring while the computer thinks and after the game ends.
    Press `Space` or `Enter` to play on your turn. If focus moves to a button,
    use `Tab` or `Shift+Tab` to return to the board.

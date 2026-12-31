@@ -10,8 +10,8 @@
 
 ### Changed
 
-- Stone previews are less transparent and easier to see with both the
-  mouse and keyboard.
+- Stone previews are less transparent. A black-and-white square marks
+  the cursor for both mouse and keyboard users, including around previews.
 
 ### Fixed
 
@@ -24,8 +24,7 @@
 - After a Gomoku move, screen readers no longer report the previous
   player's turn alongside the new stone.
 - The keyboard cursor stays visible on the main board while the computer
-  thinks and after the game ends. A black-and-white outline marks the
-  current intersection whenever there is no stone preview.
+  thinks and after the game ends.
 
 ## [1.6] - 2026-12-30
 

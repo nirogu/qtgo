@@ -76,6 +76,11 @@ void checkBoardPreview() {
   board.setPreviewColor(Stone::Empty);
   const auto empty = render();
   assert(empty != white && empty != black);
+  // The square extends beyond the round preview at the top-left corner.
+  const auto corner = QPoint(17, 17) * plain.devicePixelRatio();
+  assert(plain.pixel(corner) != empty.pixel(corner));
+  assert(black.pixel(corner) == plain.pixel(corner));
+  assert(white.pixel(corner) == plain.pixel(corner));
   board.setFocus();
   hover({24, 24});
   assert(render() == plain);
@@ -86,13 +91,11 @@ void checkBoardPreview() {
   const auto occupied = render();
   assert(occupied != black);
   board.setPreviewColor(Stone::White);
-  const auto outlined = render();
-  assert(outlined == occupied);
+  assert(render() == occupied);
   board.clearFocus();
-  const auto hovered = render();
-  assert(hovered != occupied);
+  assert(render() == occupied);
   board.setPreviewColor(Stone::Empty);
-  assert(render() != hovered);
+  assert(render() != occupied);
   board.setPreviewColor(Stone::White);
   board.setFocus();
   position.white.append({1, 0});
@@ -105,9 +108,9 @@ void checkBoardPreview() {
   board.setPosition(position);
   board.setPreviewColor(Stone::White);
   hover({24, 24});
-  assert(render() == outlined);
+  assert(render() == occupied);
   hover({8, 24});
-  assert(render() == outlined);
+  assert(render() == occupied);
   hover({160, 160});
   assert(render() != occupied);
   hover({161, 161});

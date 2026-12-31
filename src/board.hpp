@@ -10,13 +10,13 @@
 
 class Board : public QWidget {
   struct Colors {
-    QColor surface, grid, star, cursor;
+    QColor surface, grid, star;
   };
   inline static const QMap<BoardTheme, Colors> themes{
-      {BoardTheme::Honey, {"#e7bc80", "#674222", "#422919", "#007079"}},
-      {BoardTheme::Maple, {"#f5dfb9", "#795131", "#50321e", "#007079"}},
-      {BoardTheme::Walnut, {"#805139", "#f5d8ae", "#fff0d5", "#63f1ef"}},
-      {BoardTheme::Slate, {"#adbfce", "#31465a", "#162a3c", "#005961"}}};
+      {BoardTheme::Honey, {"#e7bc80", "#674222", "#422919"}},
+      {BoardTheme::Maple, {"#f5dfb9", "#795131", "#50321e"}},
+      {BoardTheme::Walnut, {"#805139", "#f5d8ae", "#fff0d5"}},
+      {BoardTheme::Slate, {"#adbfce", "#31465a", "#162a3c"}}};
   Colors colors;
   StoneStyle stoneStyle;
   bool showCoordinates = false;
@@ -336,31 +336,24 @@ private:
     }
 
     const auto point = hasFocus() ? activePoint() : intersection(pointer);
-    if (point == noPoint)
-      return;
     const bool preview = winningLine.isNull() && previewColor != Stone::Empty;
+    if (point == noPoint || (!hasFocus() && !preview))
+      return;
     if (preview && !current.black.contains(point) &&
         !current.white.contains(point)) {
       p.setOpacity(.6);
       drawStones(p, s, {point}, previewColor);
-      return;
+      p.setOpacity(1);
     }
 
-    // Without a stone preview, keep the focused intersection visible.
-    if (hasFocus()) {
-      const double width = qBound(1.0, s * .045, 3.0);
-      QRectF cursor(0, 0, s * .94, s * .94);
-      cursor.moveCenter(position(point));
-      p.setBrush(Qt::NoBrush);
-      for (const auto &pen :
-           {QPen(Qt::black, width * 3), QPen(Qt::white, width)}) {
-        p.setPen(pen);
-        p.drawRoundedRect(cursor, s * .18, s * .18);
-      }
-    } else if (preview) {
-      p.setBrush(Qt::NoBrush);
-      p.setPen(QPen(colors.cursor, 2.5));
-      p.drawEllipse(position(point), s * .48, s * .48);
+    const double width = qBound(1.0, s * .045, 3.0);
+    QRectF cursor(0, 0, s * .94, s * .94);
+    cursor.moveCenter(position(point));
+    p.setBrush(Qt::NoBrush);
+    for (const auto &pen :
+         {QPen(Qt::black, width * 3), QPen(Qt::white, width)}) {
+      p.setPen(pen);
+      p.drawRoundedRect(cursor, s * .18, s * .18);
     }
   }
 };
