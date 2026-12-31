@@ -166,6 +166,11 @@ or choose **First** to see the starting position, including any handicap
 stones. Use **Previous** and **Next** to step through moves and **Last**
 to jump to the latest one. Close the dialog to return to the game.
 
+From the move list, press `Tab` to explore the read-only board. Use the
+arrow keys to move the cursor and `Home` to center it. Press `Shift+Tab`
+to return to the selected move. If you choose another move and press
+`Tab` again, the cursor stays on the same intersection.
+
 To try a different continuation, select an earlier move or **Start** in
 the list, then choose **Resume from here**. **Yes** keeps the selected
 position and discards all later moves and any result. **No** (the default)
@@ -198,7 +203,7 @@ the board to see its shortcut.
 | --- | --- |
 | Arrow keys | Move the board cursor |
 | `Home` | Center the board cursor |
-| `Space` or `Enter` | Play at the cursor when the board has focus |
+| `Space` or `Enter` | Play at the cursor on the main board |
 | `P` | Pass in Go |
 | `S` | Toggle score marks after a Go game |
 | `D` | Show or hide score details after a Go game |
@@ -209,6 +214,8 @@ the board to see its shortcut.
 | `Ctrl+H` | Open move history |
 | `Up` or `Down` in the move list | Review the previous or next move |
 | `Home` or `End` in the move list | Show the starting or latest position |
+| `Tab` from the move list | Explore the read-only board in History |
+| `Shift+Tab` from the History board | Return to the selected move |
 | `Ctrl+C` in History | Copy moves |
 | `Ctrl+N` | Open New game |
 | `Ctrl+Shift+N` | Restart with the same settings |

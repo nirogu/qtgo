@@ -29,9 +29,11 @@ class Board : public QWidget {
   Stone previewColor = Stone::Empty;
 
 public:
+  // Leave unset for a read-only board, such as the one in History.
   std::function<void(QPoint)> play;
 
   explicit Board(BoardAppearance appearance = {}) {
+    setFocusPolicy(Qt::StrongFocus);
     setMouseTracking(true);
     setAccessibleName("Board");
     updateCursor();
@@ -141,11 +143,6 @@ private:
 
   void updateCursor(bool speak = false) {
     update();
-    // History displays a disabled snapshot with no cursor.
-    if (!isEnabled()) {
-      setAccessibleDescription({});
-      return;
-    }
     auto description = intersectionText();
     if (previewColor != Stone::Empty)
       description += ". " + playerName(previewColor) + " to play";
@@ -185,7 +182,8 @@ private:
     showCursor = false;
     cursorPoint = p;
     updateCursor();
-    play(p);
+    if (play)
+      play(p);
   }
   void focusInEvent(QFocusEvent *event) override {
     showCursor = event->reason() != Qt::MouseFocusReason;
@@ -214,7 +212,7 @@ private:
     case Qt::Key_Return:
     case Qt::Key_Enter:
     case Qt::Key_Space:
-      if (!event->isAutoRepeat())
+      if (play && !event->isAutoRepeat())
         play(point);
       break;
     default:

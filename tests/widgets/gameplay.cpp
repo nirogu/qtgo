@@ -49,6 +49,11 @@ void checkMoveAnnouncements() {
                         game.board,
                         {"M8, black stone, last move, winning line"});
     assert(game.status->text() == "Black wins");
+    game.reviewGame([](QDialog &dialog, QListWidget &) {
+      auto view = dialog.findChild<QWidget *>("reviewBoard");
+      assert(view &&
+             view->accessibleDescription() == "H8, black stone, winning line");
+    });
   }
   store.setValue("computer", "white");
   {
@@ -166,8 +171,9 @@ void checkHistoryFollowsLatestMove() {
   GameHistory game;
   HistoryDialog dialog(nullptr, game, {});
   auto review = dialog.findChild<QWidget *>("reviewBoard");
-  assert(review && review->accessibleName() == "Position under review");
-  assert(review->accessibleDescription().isEmpty());
+  assert(review &&
+         review->accessibleName() == "Position under review, read-only");
+  assert(review->accessibleDescription() == "K10, empty");
   auto list = dialog.findChild<QListWidget *>();
   assert(list && list->currentRow() == 0);
 
@@ -300,16 +306,42 @@ void WindowTest::checkHistory() {
     auto key = [&](Qt::Key code,
                    Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
       QKeyEvent event(QEvent::KeyPress, code, modifiers);
-      QApplication::sendEvent(&list, &event);
+      QApplication::sendEvent(dialog.focusWidget(), &event);
     };
     auto view = dialog.findChild<QWidget *>("reviewBoard");
-    assert(view && !view->isEnabled());
+    assert(view && view->isEnabled());
     const auto final = view->grab().toImage();
+    key(Qt::Key_Tab);
+    assert(dialog.focusWidget() == view && view->grab().toImage() != final);
+    assert(view->accessibleDescription() == "H8, black stone");
+    expectAnnouncements({"J8, white stone, last move"},
+                        [&] { key(Qt::Key_Right); });
+    assert(view->accessibleDescription() == "J8, white stone, last move");
+    key(Qt::Key_Backtab, Qt::ShiftModifier);
+    assert(dialog.focusWidget() == &list && list.currentRow() == 2);
+    assert(view->grab().toImage() == final);
     assert(!button("Next")->isEnabled() && !button("Last")->isEnabled());
     assert(!button("Resume from here")->isEnabled());
     key(Qt::Key_Up);
     assert(button("Resume from here")->isEnabled());
     assert(list.currentRow() == 1 && view->grab().toImage() != final);
+    key(Qt::Key_Tab);
+    assert(dialog.focusWidget() == view);
+    assert(view->accessibleDescription() == "J8, empty");
+    for (auto code : {Qt::Key_Space, Qt::Key_Return, Qt::Key_Enter})
+      key(code);
+    assert(dialog.isVisible() && dialog.focusWidget() == view);
+    assert(list.currentRow() == 1 &&
+           view->accessibleDescription() == "J8, empty");
+    key(Qt::Key_Home);
+    assert(view->accessibleDescription() == "H8, black stone, last move");
+    const QPointF center = view->rect().center();
+    QMouseEvent click(QEvent::MouseButtonPress, center, center, Qt::LeftButton,
+                      Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(view, &click);
+    assert(view->accessibleDescription() == "H8, black stone, last move");
+    key(Qt::Key_Backtab, Qt::ShiftModifier);
+    assert(dialog.focusWidget() == &list && list.currentRow() == 1);
     list.setCurrentRow(-1);
     assert(!button("Resume from here")->isEnabled());
     key(Qt::Key_Home);

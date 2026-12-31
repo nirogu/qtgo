@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Added
+
+- Press `Tab` from the move list in **History** to explore the read-only
+  board with the arrow keys and a screen reader. Press `Shift+Tab` to
+  return to the list. The cursor stays on the same intersection across moves.
+
 ### Changed
 
 - Stone previews are less transparent and easier to see with both the

@@ -66,9 +66,8 @@ public:
     board.reset(record.size);
     board.setMinimumSize(320, 320);
     board.setCoordinatesVisible(true);
-    board.setEnabled(false);
     board.setObjectName("reviewBoard");
-    board.setAccessibleName("Position under review");
+    board.setAccessibleName("Position under review, read-only");
     auto review = new QVBoxLayout;
     review->addWidget(&board, 1);
     content->addLayout(review, 1);
@@ -76,7 +75,7 @@ public:
     auto sidebar = new QVBoxLayout;
     moves.setAccessibleName("Move history");
     moves.setToolTip("Up and Down step through moves. Home and End jump to the "
-                     "start and end.");
+                     "start and end. Tab to explore the board.");
     auto heading = progress.font();
     heading.setBold(true);
     progress.setFont(heading);
@@ -105,6 +104,7 @@ public:
     for (auto button : {&copy, &resume, &closeButton})
       actions->addWidget(button);
     layout->addLayout(actions);
+    setTabOrder(&moves, &board);
     connect(&moves, &QListWidget::currentRowChanged, this,
             &HistoryDialog::selectMove);
     connect(&first, &QPushButton::clicked, this,

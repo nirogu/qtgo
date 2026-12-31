@@ -211,7 +211,10 @@ so review includes captures without making new GTP requests. Only the
 live board displays score marks.
 
 [`HistoryDialog`](../src/history_dialog.hpp) displays the snapshots on
-a separate read-only board. The window refreshes the list if a computer
+a separate board. It leaves `Board::play` unset so the cursor and
+intersection announcements work without placing stones. Selecting a move
+updates the position without resetting the cursor.
+The window refreshes the list if a computer
 reply or score arrives during review. It follows the latest move unless
 the player selected an earlier one. [`GameRecord`](../src/game_record.hpp)
 formats the full history as plain text or [SGF FF[4]](https://www.red-bean.com/sgf/properties.html).

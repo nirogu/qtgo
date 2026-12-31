@@ -688,7 +688,6 @@ class MainWindow : public QWidget {
 
   void buildLayout() {
     board.setMinimumSize(320, 320);
-    board.setFocusPolicy(Qt::StrongFocus);
     auto layout = new QVBoxLayout(this);
     layout->addWidget(&board, 1);
     layout->addLayout(footer);

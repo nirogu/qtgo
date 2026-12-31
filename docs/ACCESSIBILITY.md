@@ -42,6 +42,9 @@ Navigate with the arrow keys, press `Enter` to choose a command or
    entry in the move list. Press `Up` or `Down` to step through moves
    and `Home` or `End` to jump to the start or end. Each numbered move
    shows the player's color followed by a coordinate, **Pass** or **Resign**.
+   Press `Tab` to explore the read-only board with the arrow keys.
+   `Home` centers the cursor. Press `Shift+Tab` to return to the selected
+   move. The cursor stays on the same intersection across moves.
    Press `Ctrl+C` to copy the full record or `Ctrl+S` to save it as SGF.
    Saving keeps your place in the list. Press `Esc` to return to the board.
 7. To continue from an earlier position, select it in the list, tab to
@@ -199,7 +202,10 @@ Ubuntu. Players can use a mouse or the
   placements, whose turn it is and the result. You can hear the computer's
   reply without moving the cursor.
 - **Reviewing a game.** Press `Ctrl+H` and use `Up` and `Down` to hear
-  each move. Saving from History keeps your place. After a Go game,
+  each move. Press `Tab` to hear the current intersection on the read-only
+  board. Use the arrow keys to find stones, the last move or a Gomoku
+  winning line. Press `Shift+Tab` to return to the move list.
+  Saving from History keeps your place. After a Go game,
   press `D` to hear the settings and available score breakdown.
 - **Confirming an action.** Your screen reader can read the question and
   the default button. If you have unsaved moves, press `Tab` to hear your
@@ -212,9 +218,6 @@ We tested QtGo with the Orca 51.2 screen reader, and we verified the
 text Orca generated for speech.
 
 ## Known limitations
-
-- In History, you can navigate the move list with the keyboard, but the
-  board has no cursor for exploring individual intersections.
 
 Automatic speech depends on the platform and screen reader.
 
