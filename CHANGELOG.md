@@ -15,6 +15,8 @@
 
 ### Fixed
 
+- **Score details** scrolls in short windows so the board and game
+  controls stay visible. Use `Page Down` and `Page Up` to read the panel.
 - Screen readers now announce matches in the offline manual, including
   when the search starts over or finds no matches.
 - Screen readers now announce the settings and available score breakdown

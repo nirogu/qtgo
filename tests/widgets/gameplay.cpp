@@ -425,6 +425,50 @@ void WindowTest::scoreGoGame() {
   QApplication::processEvents();
 }
 
+static void checkScrollableScore(WindowTest &game, QCheckBox *marks) {
+  auto &window = game.window;
+  auto scroll = window.findChild<QScrollArea *>();
+  assert(scroll && scroll->isAncestorOf(marks));
+  const auto original = window.size();
+  window.resize(680, 440);
+  QApplication::processEvents();
+  const auto compact = window.size();
+  const auto boardSize = game.board->size();
+
+  game.press(Qt::Key_D);
+  QApplication::processEvents();
+  assert(window.size() == compact && scroll->isVisible());
+  assert(window.rect().contains(scroll->geometry()));
+  assert(game.history->geometry().bottom() < scroll->geometry().top());
+  auto bar = scroll->verticalScrollBar();
+  assert(bar->maximum() > 0 && bar->value() == 0);
+  game.press(Qt::Key_PageDown);
+  assert(bar->value() > 0 && window.focusWidget() == game.board);
+  game.press(Qt::Key_PageUp);
+  assert(bar->value() == 0);
+  for (int i = 0; i < 8 && !marks->hasFocus(); ++i) {
+    QKeyEvent tab(QEvent::KeyPress, Qt::Key_Tab, Qt::NoModifier);
+    QApplication::sendEvent(window.focusWidget(), &tab);
+  }
+  QApplication::processEvents();
+  assert(marks->hasFocus() && !marks->visibleRegion().isEmpty());
+  assert(bar->value() > 0);
+  game.press(Qt::Key_D);
+  QApplication::processEvents();
+  assert(window.size() == compact && game.board->size() == boardSize);
+
+  game.board->setFocus();
+  game.press(Qt::Key_D);
+  QApplication::processEvents();
+  assert(bar->value() == 0);
+  window.resize(1000, 1200);
+  QApplication::processEvents();
+  assert(bar->maximum() == 0);
+  game.press(Qt::Key_D);
+  window.resize(original);
+  QApplication::processEvents();
+}
+
 void WindowTest::checkScoreMarks() {
   QCheckBox *marks = nullptr;
   for (auto box : window.findChildren<QCheckBox *>())
@@ -464,6 +508,7 @@ void WindowTest::checkScoreMarks() {
   assert(!details->isChecked() && !showsLabel("Territory") &&
          !showsLabel("Both players passed") && !showsLabel("Japanese rules") &&
          !marks->isVisible() && toggle->isChecked());
+  checkScrollableScore(*this, marks);
   QApplication::processEvents();
   QPushButton *button = nullptr;
   for (auto action : window.findChildren<QPushButton *>())

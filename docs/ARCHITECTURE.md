@@ -75,7 +75,10 @@ New game available below the board. Every finished Go game starts with
 the result and a collapsed **Score details** panel. The panel shows
 the move count, rules, komi, any handicap and the computer's color and
 level if present. It also holds the resignation estimate, points table,
-legend and marks toggle when available. The View menu and `S` shortcut
+legend and marks toggle when available. A `QScrollArea` keeps the
+score content scrollable independently of the board and footer.
+Page Up and Page Down scroll the panel without moving focus.
+The View menu and `S` shortcut
 control the board marks independently of the panel.
 
 ## Following a move

@@ -78,6 +78,8 @@ in the game record.
 Choose **Score details** or press `D` to review the move count, rules,
 komi, handicap and computer level. The panel also shows the estimate
 after resignation and a breakdown of each player's points when available.
+Use `Page Down` and `Page Up` to scroll through the panel.
+
 Under Japanese rules, **Captures** counts stones removed during play.
 **Dead opposing stones** counts prisoners still on the board. Their
 intersections also count as territory. Under Chinese rules the table

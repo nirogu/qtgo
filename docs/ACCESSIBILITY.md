@@ -28,7 +28,9 @@ Navigate with the arrow keys, press `Enter` to choose a command or
    `S` to toggle **Score marks** when available. Squares mark territory
    and crosses mark dead stones. After a resignation these marks are
    estimates. Press `D` to open **Score details** for the move count,
-   settings and scoring information. Press `D` again to close the panel.
+   settings and scoring information. Use `Page Down` and `Page Up` to
+   scroll the panel while the arrow keys move the board cursor.
+   Press `D` again to close the panel.
    You can also tab to the button and press `Space`. When available,
    the table lists Black's points first and White's second. Press
    `Ctrl+Z` to undo and resume play with focus on the board.

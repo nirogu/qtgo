@@ -207,6 +207,7 @@ the board to see its shortcut.
 | `P` | Pass in Go |
 | `S` | Toggle score marks after a Go game |
 | `D` | Show or hide score details after a Go game |
+| `Page Down` or `Page Up` | Scroll through Score details |
 | `Ctrl+R` | Open the resignation confirmation |
 | `Ctrl+Z` | Undo and resume play |
 | `Ctrl+S` on the board or in History | Save the full game as SGF |

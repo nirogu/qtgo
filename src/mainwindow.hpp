@@ -24,6 +24,9 @@
 #include <QMessageBox>
 #include <QProgressDialog>
 #include <QPushButton>
+#include <QScrollArea>
+#include <QScrollBar>
+#include <QShortcut>
 #include <QTimer>
 #include <QUrl>
 #include <QVBoxLayout>
@@ -32,6 +35,7 @@
 
 class MainWindow : public QWidget {
   Board board;
+  QScrollArea scoreScroll;
   QWidget scorePanel;
   QLabel status, rules, summary;
   QLabel legend{"Squares mark territory. x marks a dead stone."};
@@ -536,6 +540,7 @@ class MainWindow : public QWidget {
 
   void layoutFooter() {
     const auto margins = layout()->contentsMargins();
+    const int available = width() - margins.left() - margins.right();
     const bool review = !showDetails.isHidden();
     int needed = controls->sizeHint().width() + footer->spacing();
     if (review)
@@ -544,13 +549,18 @@ class MainWindow : public QWidget {
     else
       needed +=
           status.fontMetrics().horizontalAdvance("White wins by 12.5 points");
-    footer->setDirection(width() - margins.left() - margins.right() < needed
-                             ? QBoxLayout::TopToBottom
-                             : QBoxLayout::LeftToRight);
-    // Wrapped summary lines need more height than the layout's minimum
-    // size hint. Keep them below the board at its smallest size.
-    setMinimumHeight(review ? layout()->totalHeightForWidth(width())
-                            : layout()->totalMinimumSize().height());
+    footer->setDirection(available < needed ? QBoxLayout::TopToBottom
+                                            : QBoxLayout::LeftToRight);
+    // On short displays, let the score and board share the same minimum
+    // height whether the panel is open or closed.
+    int boardHeight = review ? 160 : 320;
+    if (showDetails.isChecked()) {
+      scoreScroll.setMaximumHeight(scorePanel.heightForWidth(available));
+      boardHeight -=
+          scoreScroll.minimumSizeHint().height() + layout()->spacing();
+    }
+    board.setMinimumHeight(boardHeight);
+    setMinimumHeight(layout()->totalMinimumSize().height());
   }
 
   QAction *command(QMenu *menu, const QString &label, QKeySequence key,
@@ -687,9 +697,9 @@ class MainWindow : public QWidget {
   }
 
   void buildLayout() {
-    board.setMinimumSize(320, 320);
+    board.setMinimumWidth(320);
     auto layout = new QVBoxLayout(this);
-    layout->addWidget(&board, 1);
+    layout->addWidget(&board, 3);
     layout->addLayout(footer);
     status.setTextFormat(Qt::PlainText);
     status.setWordWrap(true);
@@ -698,7 +708,19 @@ class MainWindow : public QWidget {
     result->addWidget(&showDetails);
     footer->addLayout(result, 1);
     footer->addLayout(controls);
-    layout->addWidget(&scorePanel);
+    layout->addWidget(&scoreScroll, 2);
+    scoreScroll.setFrameShape(QFrame::NoFrame);
+    scoreScroll.setWidgetResizable(true);
+    scoreScroll.setAccessibleName("Score details");
+    scoreScroll.setFocusPolicy(Qt::NoFocus);
+    scoreScroll.setWidget(&scorePanel);
+    auto bar = scoreScroll.verticalScrollBar();
+    new QShortcut(Qt::Key_PageUp, &scoreScroll, [bar] {
+      bar->triggerAction(QAbstractSlider::SliderPageStepSub);
+    });
+    new QShortcut(Qt::Key_PageDown, &scoreScroll, [bar] {
+      bar->triggerAction(QAbstractSlider::SliderPageStepAdd);
+    });
     auto details = new QVBoxLayout(&scorePanel);
     details->setContentsMargins(0, 0, 0, 0);
     summary.setWordWrap(true);
@@ -706,14 +728,16 @@ class MainWindow : public QWidget {
     details->addWidget(&summary);
     details->addWidget(&rules);
     details->addWidget(&breakdown);
-    scorePanel.hide();
+    scoreScroll.hide();
     showDetails.setCheckable(true);
     showDetails.setAccessibleDescription(
         "Show or hide game settings, move count and scoring information.");
-    connect(&showDetails, &QPushButton::toggled, this, [this](bool expanded) {
-      scorePanel.setVisible(expanded);
-      layoutFooter();
-    });
+    connect(&showDetails, &QPushButton::toggled, this,
+            [this, bar](bool expanded) {
+              scoreScroll.setVisible(expanded);
+              bar->setValue(0);
+              layoutFooter();
+            });
     auto annotation = new QHBoxLayout;
     annotation->addWidget(&legend, 1);
     annotation->addWidget(&scoreMarks);
@@ -721,6 +745,12 @@ class MainWindow : public QWidget {
     legend.setWordWrap(true);
     scoreMarks.setAccessibleDescription(
         "Show territory squares and crosses on dead stones.");
+    // Tab can enter the panel directly from a button outside the scroll area.
+    connect(qApp, &QApplication::focusChanged, &scoreMarks,
+            [this](QWidget *, QWidget *current) {
+              if (current == &scoreMarks)
+                scoreScroll.ensureWidgetVisible(&scoreMarks);
+            });
     controls->addStretch();
     for (auto button : {&historyButton, &undo, &pass, &setup}) {
       button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
