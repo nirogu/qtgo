@@ -116,7 +116,7 @@ private:
     if (!pendingReplay.moves.empty())
       return restoreNextMove();
     startupTimeout.stop();
-    if (turns.finished())
+    if (turns.finished() || !pendingReplay.result.code.isEmpty())
       return finishGame();
     // A final pass or resignation can finish on the last available move.
     // Otherwise pause before either player can exceed the SGF limit.
@@ -177,7 +177,7 @@ private:
     if (turns.lastMove().kind == Move::Resign)
       return finishResignation();
     // Even a saved game cannot award territory after two opening passes.
-    if (!settings.handicap && turns.moves.size() == 2) {
+    if (turns.finished() && !settings.handicap && turns.moves.size() == 2) {
       auto score = goResult(settings.komi());
       score.imported = score.code == pendingReplay.result.code;
       pendingReplay = {};
@@ -205,7 +205,8 @@ private:
     record.result = std::move(result);
     if (canCount)
       details.emplace(record, settings,
-                      turns.passed() ? record.result.code : estimateCode);
+                      turns.lastMove() == resignMove ? estimateCode
+                                                     : record.result.code);
     setState(record.result.displayText(), Phase::Finished);
   }
 
@@ -340,8 +341,8 @@ public:
     const auto moves = record.moveCount() == 1
                            ? QString("1 move")
                            : QString("%1 moves").arg(record.moveCount());
-    if (turns.passed())
-      return "Both players passed  -  " + moves;
+    if (turns.lastMove() != resignMove)
+      return turns.finished() ? "Both players passed  -  " + moves : moves;
     if (estimateCode.isEmpty() || estimateCode == "?")
       return "Score estimate unavailable  -  " + moves;
     const auto color =

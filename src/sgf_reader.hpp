@@ -25,7 +25,7 @@ class SgfReader {
   qsizetype pos = 0;
   SavedGame game;
   bool root = true;
-  bool scored = false;
+  bool twoPasses = false;
   bool invalidMarks = false;
   int size = 0;
   Stone next = Stone::Black;
@@ -197,8 +197,16 @@ class SgfReader {
     if (!field(node, "GC").isEmpty())
       skip("game comments");
     result = field(node, "RE");
-    if (go)
+    if (go) {
+      // A recorded score can end the main line without explicit passes.
+      auto score = result == "Draw" ? goResult(0) : parseGoScore(result);
+      if (score.code != "?") {
+        score.imported = true;
+        game.replay.result = score;
+        result.clear();
+      }
       return goOptions(node);
+    }
     auto &gomoku = game.settings.gomoku;
     gomoku.size = size;
     if (node.contains("QL")) {
@@ -223,7 +231,13 @@ class SgfReader {
       fail(SavedGame::moveLimitError());
       return;
     }
-    scored = move == passMove && moves.endsWith(passMove);
+    // Marks describe a position. Never carry earlier annotations forward.
+    if (!game.replay.marks.empty() || invalidMarks) {
+      skip("annotations or other properties");
+      game.replay.marks = {};
+      invalidMarks = false;
+    }
+    twoPasses = move == passMove && moves.endsWith(passMove);
     moves.append(move);
     next = opposite(next);
   }
@@ -240,7 +254,7 @@ class SgfReader {
     if (field(node, "PL", color) != color)
       return fail("Unsupported starting player or turn change.");
     const auto opponent = next == Stone::Black ? "W" : "B";
-    if (node.contains(opponent) || (scored && node.contains(color)))
+    if (node.contains(opponent) || (twoPasses && node.contains(color)))
       return fail("Invalid or unsupported move sequence.");
     if (node.contains(color)) {
       const auto move = field(node, color);
@@ -254,14 +268,14 @@ class SgfReader {
         appendMove(Move::place(p));
       }
     }
-    if (scored) {
+    if (twoPasses || game.replay.result.imported) {
       auto &marks = game.replay.marks;
       if (!points(node.take("TB"), marks.blackTerritory) ||
           !points(node.take("TW"), marks.whiteTerritory) ||
           !points(node.take("QD"), marks.dead)) {
         invalidMarks = true;
       }
-      if (node.contains("QS"))
+      if (twoPasses && node.contains("QS"))
         scoreText = field(node, "QS");
     }
     if (!node.empty())
@@ -274,22 +288,16 @@ class SgfReader {
     if (result == "W+R" || result == "B+R" || result == "W+Resign" ||
         result == "B+Resign") {
       const auto winner = result.front() == 'B' ? Stone::Black : Stone::White;
-      if (scored || winner == next)
+      if (twoPasses || winner == next)
         fail("The resignation conflicts with the moves.");
       else
         appendMove(resignMove);
-    } else if (scored && !result.isEmpty()) {
-      auto score = parseGoScore(result);
-      if (score.code != "?") {
-        score.imported = true;
-        replay.result = score;
-      } else if (result == "?" && scoreText.startsWith("GNU Go score - ") &&
-                 scoreText.size() <= 48 &&
-                 std::ranges::all_of(
-                     scoreText, [](QChar c) { return c >= ' ' && c <= '~'; }))
-        replay.result = {scoreText, "?", true};
-      else
-        skip("unsupported game result");
+    } else if (twoPasses && result == "?" &&
+               scoreText.startsWith("GNU Go score - ") &&
+               scoreText.size() <= 48 &&
+               std::ranges::all_of(
+                   scoreText, [](QChar c) { return c >= ' ' && c <= '~'; })) {
+      replay.result = {scoreText, "?", true};
     } else if (game.settings.game == GameType::Gomoku &&
                (result == "B+" || result == "W+" || result == "0"))
       replay.result.code = result;

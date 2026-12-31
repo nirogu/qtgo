@@ -180,6 +180,36 @@ void checkGoCaptureAnnouncements() {
          "Black played C1, capturing 2 stones.");
 }
 
+void checkLargeHistory() {
+  const auto original = QApplication::font();
+  auto font = original;
+  font.setPixelSize(32);
+  QApplication::setFont(font);
+  GameHistory game;
+  game.setPositionAt(1, Position{.black = {{3, 15}},
+                                 .white = {},
+                                 .lastMove = Move::place({3, 15})});
+  game.result = {"White wins by 32.5 points", "W+32.5", true};
+  HistoryDialog dialog(nullptr, game, {});
+  dialog.resize(800, 550);
+  dialog.show();
+  dialog.gameSaved(false);
+  QApplication::processEvents();
+  assert(dialog.width() <= 800 && dialog.height() <= 550);
+  auto list = dialog.findChild<QListWidget *>();
+  auto board = dialog.findChild<QWidget *>("reviewBoard");
+  assert(list->hasFocus() && !list->geometry().intersects(board->geometry()));
+  QKeyEvent tab(QEvent::KeyPress, Qt::Key_Tab, Qt::NoModifier);
+  QApplication::sendEvent(list, &tab);
+  assert(board->hasFocus());
+  for (auto button : dialog.findChildren<QPushButton *>()) {
+    assert(dialog.rect().contains(button->geometry()));
+    assert(button->width() >= button->sizeHint().width());
+  }
+  dialog.close();
+  QApplication::setFont(original);
+}
+
 void checkHistoryFollowsLatestMove() {
   GameHistory game;
   HistoryDialog dialog(nullptr, game, {});

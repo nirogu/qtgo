@@ -257,6 +257,21 @@ static void checkImportedScores() {
   assert(scored.replay.moves.size() == 3 && scored.replay.result.code == "B+1");
   assert(scored.replay.marks.blackTerritory == QList<QPoint>({{0, 1}}));
 
+  // Only annotations on the final position contribute to a saved score.
+  const auto draw = SgfReader::read("(;SZ[9]RE[0];B[aa]TB[bb];W[];TW[cc])");
+  assert(draw.error.isEmpty() && draw.replay.result.imported &&
+         draw.replay.result.code == "0" && draw.replay.moves.size() == 2);
+  assert(draw.skipped.contains("annotations or other properties"));
+  assert(draw.replay.marks.blackTerritory.empty() &&
+         draw.replay.marks.whiteTerritory == QList<QPoint>({{2, 2}}));
+  const auto earlier = SgfReader::read("(;RE[Draw];B[dd]TB[zz];W[gg]TB[aa])");
+  assert(earlier.replay.result.code == "0" && earlier.skipped.size() == 1);
+  assert(earlier.replay.marks.blackTerritory == QList<QPoint>({{0, 0}}));
+  const auto unknown =
+      SgfReader::read("(;RE[?];B[aa]QS[GNU Go score - unknown])");
+  assert(unknown.replay.result.code.isEmpty() &&
+         unknown.skipped.contains("unsupported game result"));
+
   const auto unscored = SgfReader::read("(;B[];W[]TB[aa])");
   assert(unscored.error.isEmpty() &&
          unscored.skipped.contains("score marks without a score"));
@@ -465,6 +480,7 @@ static void checkScoreDetails() {
   assert(japanese.black.captures == 1 && japanese.white.captures == 0);
   assert(japanese.black.territory == 1 && japanese.white.territory == 2);
   assert(japanese.white.deadOpponents == 1 && japanese.white.komi == 0.5);
+  assert(!GoScore(game, settings, "W+3.5").matches);
   settings.rules = Rules::Chinese;
   settings.setKomi(-1.5);
   const GoScore chinese(game, settings, "B+3.5");
@@ -472,9 +488,15 @@ static void checkScoreDetails() {
          chinese.white.living == 0);
   assert(chinese.black.total(settings.rules) == 4 &&
          chinese.white.total(settings.rules) == 0.5);
+  assert(chinese.white.compensation == 0);
+  const GoScore adjusted(game, settings, "B+1.5");
+  assert(adjusted.matches && adjusted.white.compensation == 2 &&
+         adjusted.white.total(settings.rules) == 2.5);
   game.marks.whiteTerritory.removeFirst();
   assert(GoScore(game, settings, "B+3.5").matches);
   assert(!GoScore(game, settings, "W+1").matches);
+  const GoSettings even{.rules = Rules::Chinese};
+  assert(!GoScore(GameHistory{}, even, "W+9.5").matches);
 }
 
 static void checkGameRecords() {

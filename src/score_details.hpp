@@ -25,7 +25,7 @@ class ScoreDetails : public QFrame {
     }
   };
 
-  Row header, territory, stones, dead, komi, total;
+  Row header, territory, stones, dead, compensation, komi, total;
   QLabel note;
 
 public:
@@ -37,7 +37,8 @@ public:
     grid->setColumnStretch(1, 1);
     grid->setColumnStretch(2, 1);
     int index = 0;
-    for (auto row : {&header, &territory, &stones, &dead, &komi, &total}) {
+    for (auto row :
+         {&header, &territory, &stones, &dead, &compensation, &komi, &total}) {
       grid->addWidget(&row->name, index, 0);
       grid->addWidget(&row->black, index, 1, Qt::AlignRight);
       grid->addWidget(&row->white, index, 2, Qt::AlignRight);
@@ -60,7 +61,7 @@ public:
     QString text = total.name.isHidden()
                        ? note.text()
                        : header.name.text() + ". " + total.spokenValues();
-    for (const auto row : {&territory, &stones, &dead})
+    for (const auto row : {&territory, &stones, &dead, &compensation})
       if (!row->name.isHidden())
         text += " " + row->name.text() + ". " + row->spokenValues();
     return text;
@@ -83,6 +84,10 @@ public:
                  QString::number(white.living));
     }
     dead.setVisible(japanese);
+    compensation.setVisible(white.compensation > 0);
+    if (white.compensation)
+      compensation.set("Handicap compensation", "0",
+                       QString::number(white.compensation));
     komi.set("Komi", "-", QString::number(white.komi));
     total.set("Total", QString::number(black.total(score.rules)),
               QString::number(white.total(score.rules)));

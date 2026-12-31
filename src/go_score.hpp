@@ -6,12 +6,13 @@
 struct GoScore {
   struct Side {
     qsizetype territory = 0, captures = 0, deadOpponents = 0, living = 0;
+    int compensation = 0;
     double komi = 0;
 
     double total(Rules rules) const {
       return territory +
              (rules == Rules::Japanese ? captures + deadOpponents : living) +
-             komi;
+             compensation + komi;
     }
   };
 
@@ -53,7 +54,14 @@ struct GoScore {
       white.captures +=
           std::max<qsizetype>(0, before.black.size() - after.black.size());
     }
-    matches =
-        goResult(white.total(rules) - black.total(rules)).code == scoreCode;
+    const double lead = white.total(rules) - black.total(rules);
+    matches = goResult(lead).code == scoreCode;
+    // GNU Go compensates White for fixed handicap stones under Chinese
+    // rules. Other SGF writers may already include this in komi.
+    if (!matches && rules == Rules::Chinese && settings.handicap &&
+        goResult(lead + settings.handicap).code == scoreCode) {
+      white.compensation = settings.handicap;
+      matches = true;
+    }
   }
 };

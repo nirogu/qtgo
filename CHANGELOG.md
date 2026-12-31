@@ -4,6 +4,12 @@
 
 ### Fixed
 
+- Chinese Go scores now show handicap compensation when it accounts
+  for the difference between the board count and the recorded score.
+- **History** gives its buttons more room at large font sizes so the
+  dialog fits on smaller screens.
+- Go games with a recorded point margin or draw open as finished games
+  even when the SGF omits the closing passes.
 - A failed Undo keeps the finished Go game's score marks when saving.
 - Loading an SGF with unsupported score marks no longer shows a partial
   territory overlay.

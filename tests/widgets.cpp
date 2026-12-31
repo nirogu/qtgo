@@ -16,6 +16,7 @@ int main(int argc, char **argv) {
   checkAccessibleBoardCursor();
   checkBoardIndicators();
   checkHistoryFollowsLatestMove();
+  checkLargeHistory();
   checkRuleChanges();
   checkSetupSections();
   checkNewGameButtonOrder();

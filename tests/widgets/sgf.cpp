@@ -594,9 +594,31 @@ void WindowTest::checkGoSaveAndLoad() {
   press(Qt::Key_P);
   waitForStatus("Black wins by 3.5 points");
 
+  // The result ends play even with a computer turn pending and no passes.
+  writeFixture(fixture, "(;SZ[9]QC[black]RE[W+5.5];B[cc];W[gg]TB[aa])");
+  gameFile(QKeySequence::Open, fixture);
+  assert(status->text() == "Saved score - White wins by 5.5 points");
+  press(Qt::Key_D);
+  assert(showsLabel("2 moves") && !showsLabel("Both players passed") &&
+         !showsLabel("Estimated") && showsLabel("Total"));
+  const auto copyPath = directory.filePath("copy.sgf");
+  gameFile(QKeySequence::Save, copyPath);
+  gameFile(QKeySequence::Open, copyPath);
+  assert(status->text() == "Saved score - White wins by 5.5 points");
+  assert(menuCommand(window, Qt::Key_S)->isChecked());
+  reviewGame([](QDialog &, QListWidget &list) {
+    assert(list.count() == 3 && list.currentItem()->text() == "2. White G3");
+  });
+  press(QKeySequence::Undo);
+  waitForStatus("White to play");
+  assert(details->isHidden() && !menuCommand(window, Qt::Key_S)->isVisible());
+  gameFile(QKeySequence::Open, copyPath, QMessageBox::Discard);
+  resumeFrom(1);
+  assert(status->text() == "White to play" && window.focusWidget() == board);
+
   writeFixture(broken, "(;SZ[9]RU[Chinese]RE[?];B[dd];W[gg];B[];W[]QS[GNU Go "
                        "score - unknown])");
-  gameFile(QKeySequence::Open, broken);
+  gameFile(QKeySequence::Open, broken, QMessageBox::Discard);
   assert(status->text() == "Saved score - GNU Go score - unknown");
   reviewGame([&](QDialog &, QListWidget &) {
     press(QKeySequence::Copy);

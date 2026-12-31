@@ -284,11 +284,29 @@ void checkCloseDuringGoMove() {
 void checkChineseScoreDetails() {
   QTemporaryDir directory;
   QSettings store(directory.filePath("game.ini"), QSettings::IniFormat);
-  store.setValue("computer", "white");
   store.setValue("Go/size", 9);
   store.setValue("Go/rules", "chinese");
   store.setValue("Go/handicap", 2);
   store.setValue("Go/level", 0);
+  {
+    store.setValue("computer", "none");
+    FakeGnuGo engine("final_score", "= W+0.5");
+    WindowTest game(store);
+    game.waitForStatus("White to play");
+    game.press(Qt::Key_P);
+    game.waitForStatus("Black to play - Opponent passed");
+    game.press(Qt::Key_P);
+    game.waitForStatus("White wins by 0.5 points");
+    expectAnnouncements(
+        {"Score details. Both players passed. 2 moves. Chinese rules. "
+         "0.5 komi. 2 handicap stones. Points. Black 3, White 3.5. "
+         "Territory. Black 1, White 1. Living stones. Black 2, White 0. "
+         "Handicap compensation. Black 0, White 2."},
+        [&] { game.press(Qt::Key_D); });
+    assert(game.showsLabel("Handicap compensation") &&
+           game.showsLabel("Total"));
+  }
+  store.setValue("computer", "white");
   FakeGnuGo engine("genmove white", "= RESIGN");
   WindowTest test(store);
   test.waitForStatus("Black wins by resignation");

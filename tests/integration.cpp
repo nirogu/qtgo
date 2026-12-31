@@ -750,6 +750,32 @@ static void checkRestoredHandicap() {
   }
 }
 
+static void checkChineseHandicapScore() {
+  QEventLoop loop;
+  Go go;
+  go.status = [&](QString, Go::Phase phase) {
+    if (phase != Go::Phase::Busy)
+      loop.quit();
+  };
+  Settings settings;
+  settings.computer = Stone::Empty;
+  settings.go = {.size = 9, .level = 0, .handicap = 4, .rules = Rules::Chinese};
+  GameReplay replay;
+  replay.moves = {passMove, passMove};
+  go.start(settings.go, settings.computer, replay);
+  waitForReply(loop);
+  assert(go.scoreDetails() && go.scoreDetails()->matches);
+  assert(go.scoreDetails()->white.compensation == 4);
+  const auto saved =
+      SgfReader::read(GameRecord(go.history(), settings).sgf().toUtf8());
+  assert(saved.error.isEmpty() && saved.skipped.isEmpty());
+  go.start(saved.settings.go, saved.settings.computer, saved.replay);
+  waitForReply(loop);
+  assert(go.history().result.imported && go.scoreDetails() &&
+         go.scoreDetails()->matches &&
+         go.scoreDetails()->white.compensation == 4);
+}
+
 static void checkRestoredScore() {
   const auto saved =
       SgfReader::read("(;FF[4]GM[1]SZ[9]KM[6.5]RE[B+2.5];B[];W[]TB[aa]TW[bb])");
@@ -957,6 +983,7 @@ int main(int argc, char **argv) {
   checkScoringAndUndo();
   checkCaptureAndKo();
   checkRestoredHandicap();
+  checkChineseHandicapScore();
   checkRestoredScore();
   checkOpenings();
   checkUndo(Stone::Empty);

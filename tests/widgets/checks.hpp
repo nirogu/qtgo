@@ -23,6 +23,7 @@ void checkNewGameButtonOrder();
 void checkAboutDialog();
 
 void checkHistoryFollowsLatestMove();
+void checkLargeHistory();
 
 void checkSgfSaveLimit();
 void checkSgfFileFailures();
