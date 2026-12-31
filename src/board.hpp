@@ -335,20 +335,34 @@ private:
     if (!winningLine.isNull()) {
       p.setPen(QPen(QColor("#dc4933"), s * .11, Qt::SolidLine, Qt::RoundCap));
       p.drawLine(position(winningLine.p1()), position(winningLine.p2()));
-      return;
     }
-    if (previewColor == Stone::Empty)
-      return;
-    auto point = hasFocus() ? activePoint() : intersection(pointer);
+
+    const auto point = hasFocus() ? activePoint() : intersection(pointer);
     if (point == noPoint)
       return;
-    if (current.black.contains(point) || current.white.contains(point)) {
+    const bool preview = winningLine.isNull() && previewColor != Stone::Empty;
+    if (preview && !current.black.contains(point) &&
+        !current.white.contains(point)) {
+      p.setOpacity(.6);
+      drawStones(p, s, {point}, previewColor);
+      return;
+    }
+
+    // Without a stone preview, keep the focused intersection visible.
+    if (hasFocus()) {
+      const double width = qBound(1.0, s * .045, 3.0);
+      QRectF cursor(0, 0, s * .94, s * .94);
+      cursor.moveCenter(position(point));
+      p.setBrush(Qt::NoBrush);
+      for (const auto &pen :
+           {QPen(Qt::black, width * 3), QPen(Qt::white, width)}) {
+        p.setPen(pen);
+        p.drawRoundedRect(cursor, s * .18, s * .18);
+      }
+    } else if (preview) {
       p.setBrush(Qt::NoBrush);
       p.setPen(QPen(colors.cursor, 2.5));
       p.drawEllipse(position(point), s * .48, s * .48);
-    } else {
-      p.setOpacity(.45);
-      drawStones(p, s, {point}, previewColor);
     }
   }
 };

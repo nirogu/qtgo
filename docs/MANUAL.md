@@ -36,9 +36,14 @@ board. **Start** replaces the current game and saves your settings.
 
 ## Playing a game
 
-Click an intersection to play. The cursor previews your stone on empty
-intersections and outlines occupied ones. The game checks whether the
-move is legal when you play it. A dot marks the last move.
+Click an intersection to play, or move with the arrow keys and press
+`Space` or `Enter`. On your turn, a translucent stone previews your move
+on empty intersections. When there's no preview, a black-and-white
+outline shows the cursor while the main board has focus. You can still
+move the cursor while the computer thinks and after the game ends.
+
+The game checks whether the move is legal when you play it. A dot marks
+the last move.
 
 The bottom of the window shows whose turn it is. Use **History** to
 review moves, **Undo** to take back a move or **Pass** to skip a turn

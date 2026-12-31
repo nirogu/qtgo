@@ -17,7 +17,8 @@ on the same board, with this desktop application.
   Beginner to Expert. Play Standard, Freestyle or Forbidden overlines.
 - **Game review and replay:** Step through moves, try a different continuation
   and save or load games in Smart Game Format (SGF).
-- **Keyboard play:** Move around the board and place stones without a mouse.
+- **Keyboard play:** Use the arrow keys to move the cursor and
+  press `Space` to play. You can still explore the board after the game ends.
 
 Gomoku has a built-in opponent. Both single-player and two-player Go
 require [GNU Go](https://github.com/nirogu/qtgo/blob/main/docs/SUPPORT.md#why-is-go-disabled).

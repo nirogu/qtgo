@@ -50,9 +50,8 @@ void checkBoardPreview() {
     QApplication::sendEvent(&board, &event);
     return event.isAccepted();
   };
-  const auto plain = render();
   hover({24, 24});
-  assert(render() == plain);
+  const auto plain = render();
   board.setPreviewColor(Stone::Black);
   const auto black = render();
   assert(black != plain);
@@ -69,7 +68,16 @@ void checkBoardPreview() {
   board.setPreviewColor(Stone::White);
   const auto white = render();
   assert(white != plain && white != black);
+  // A mouse preview without focus and a keyboard preview look the same.
+  board.clearFocus();
+  assert(render() == white);
+  board.setPreviewColor(Stone::Black);
+  assert(render() == black);
   board.setPreviewColor(Stone::Empty);
+  const auto empty = render();
+  assert(empty != white && empty != black);
+  board.setFocus();
+  hover({24, 24});
   assert(render() == plain);
 
   Position position;
@@ -79,13 +87,20 @@ void checkBoardPreview() {
   assert(occupied != black);
   board.setPreviewColor(Stone::White);
   const auto outlined = render();
-  assert(outlined != occupied);
+  assert(outlined == occupied);
+  board.clearFocus();
+  const auto hovered = render();
+  assert(hovered != occupied);
+  board.setPreviewColor(Stone::Empty);
+  assert(render() != hovered);
+  board.setPreviewColor(Stone::White);
+  board.setFocus();
   position.white.append({1, 0});
   board.setPosition(position);
   hover({39, 24});
   const auto whiteOutlined = render();
   board.setPreviewColor(Stone::Empty);
-  assert(render() != whiteOutlined);
+  assert(render() == whiteOutlined);
   position.white.clear();
   board.setPosition(position);
   board.setPreviewColor(Stone::White);
@@ -120,6 +135,48 @@ void checkBoardPreview() {
   assert(board.accessibleDescription() == "L10, empty. White to play");
   press(Qt::Key_Space);
   assert(move == QPoint(10, 9));
+}
+
+void checkPersistentBoardCursor() {
+  Board board;
+  board.resize(320, 320);
+  board.setFocusPolicy(Qt::StrongFocus);
+  board.show();
+  QApplication::processEvents();
+  auto render = [&] { return board.grab().toImage(); };
+  auto press = [&](Qt::Key key) {
+    QKeyEvent event(QEvent::KeyPress, key, Qt::NoModifier);
+    QApplication::sendEvent(&board, &event);
+  };
+  auto checkCursor = [&] {
+    board.clearFocus();
+    const auto unfocused = render();
+    board.setFocus();
+    press(Qt::Key_Home);
+    const auto centered = render();
+    assert(centered != unfocused);
+    // The cursor must leave the score mark or winning line visible.
+    const auto center = centered.rect().center();
+    assert(centered.pixel(center) == unfocused.pixel(center));
+    press(Qt::Key_Right);
+    const auto moved = render();
+    assert(moved != centered && moved != unfocused);
+    board.clearFocus();
+    assert(render() == unfocused);
+  };
+
+  board.reset(19);
+  board.setCoordinatesVisible(true);
+  board.setScoreMarks({{{9, 9}}, {}, {}});
+  checkCursor();
+
+  board.reset(15);
+  Position position;
+  for (int x = 5; x <= 9; ++x)
+    position.black.append({x, 7});
+  position.winningLine = QLine(position.black.first(), position.black.last());
+  board.setPosition(position);
+  checkCursor();
 }
 
 void expectAnnouncements(const QStringList &expected,

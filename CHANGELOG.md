@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Changed
+
+- Stone previews are less transparent and easier to see with both the
+  mouse and keyboard.
+
+### Fixed
+
+- The keyboard cursor stays visible on the main board while the computer
+  thinks and after the game ends. A black-and-white outline marks the
+  current intersection whenever there is no stone preview.
+
 ## [1.6] - 2026-12-30
 
 ### Added
