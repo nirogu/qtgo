@@ -31,7 +31,7 @@ the downloaded filename.
 | Linux with Flatpak | `.flatpak` | `flatpak install --user ./FILE` |
 | Debian 13 | `debian13` DEB | `sudo apt install ./FILE` |
 | Ubuntu 26.04 | `ubuntu26.04` DEB | `sudo apt install ./FILE` |
-| Fedora 44 | `.fc44.x86_64.rpm` | `sudo dnf install ./FILE` |
+| Fedora 45 | `.fc45.x86_64.rpm` | `sudo dnf install ./FILE` |
 | Arch Linux | `.pkg.tar.zst` | `sudo pacman -U ./FILE` |
 
 Launch **QtGo** from the application menu. Flatpak includes GNU Go.

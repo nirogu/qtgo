@@ -98,7 +98,7 @@ jobs:
           - target: ubuntu
             image: ubuntu:26.04
           - target: fedora
-            image: fedora:44
+            image: fedora:45
           - target: flatpak
     steps:
       - uses: actions/checkout@v7.0.1

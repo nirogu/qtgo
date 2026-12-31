@@ -4,6 +4,7 @@
 
 ### Changed
 
+- The RPM package now targets Fedora 45.
 - Release downloads now include five Linux installers and a checksum file.
   The release notes link to the GNU Go source used in the Flatpak.
 
