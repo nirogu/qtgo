@@ -1,5 +1,12 @@
 # QtGo changelog
 
+## Unreleased
+
+### Changed
+
+- Release downloads now include five Linux installers and a checksum file.
+  The release notes link to the GNU Go source used in the Flatpak.
+
 ## [1.7.1] - 2026-12-31
 
 ### Added

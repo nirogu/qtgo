@@ -131,9 +131,12 @@ jobs:
           sudo apt-get install -y flatpak flatpak-builder
           dbus-run-session -- bash .github/scripts/check-flatpak.sh dist/qtgo-*.tar.gz
 
-      - name: Record package checksums
+      - name: Record the installer checksum
         working-directory: packages
-        run: sha256sum * > "${{ matrix.target }}.sha256"
+        run: |
+          set -- *
+          [[ $# == 1 && -f "$1" ]]
+          sha256sum "$1" > "${{ matrix.target }}.sha256"
 
       - uses: actions/upload-artifact@v7.0.2
         with:
@@ -157,9 +160,12 @@ jobs:
 
       - name: Verify release assets
         run: |
-          cat {source,arch,debian,ubuntu,fedora,flatpak}.sha256 > SHA256SUMS
-          sha256sum --check --strict SHA256SUMS
           test -s release-notes.md
+          mkdir assets
+          mv *.pkg.tar.zst *.deb *.rpm *.flatpak assets/
+          cat {arch,debian,ubuntu,fedora,flatpak}.sha256 > assets/SHA256SUMS
+          cd assets
+          sha256sum --check --strict SHA256SUMS
 
       - name: Publish GitHub release
         env:
@@ -170,4 +176,4 @@ jobs:
           [[ "$current" == "${{ needs.resolve.outputs.commit }}" ]]
           gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "QtGo $RELEASE_TAG" --notes-file release-notes.md \
-            *.tar.gz PKGBUILD *.pkg.tar.zst *.deb *.rpm *.flatpak SHA256SUMS
+            assets/*

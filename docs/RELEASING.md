@@ -45,9 +45,12 @@ git tag -a "v${version:?}" -m "QtGo $version" &&
 ```
 
 The [release workflow](../.github/workflows/release.yml) checks the tag,
-runs CI and tests each package before publishing the changelog entry,
-packages, sources, Arch recipe and `SHA256SUMS`. Download the assets into
-one directory and run `sha256sum -c SHA256SUMS`.
+runs CI and tests each package before publishing the five installers and
+`SHA256SUMS`. Download those six files into one directory and run
+`sha256sum -c SHA256SUMS`.
+
+The release notes link to the GNU Go source archive and Flatpak build
+instructions. Keep both available for as long as the bundle is offered.
 
 If publication failed before the release was created, run **Release**
 manually with the existing tag.

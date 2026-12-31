@@ -14,7 +14,6 @@ test -s "app/files/share/icons/hicolor/scalable/apps/$id.svg"
 grep -F "$id.desktop" "app/files/share/metainfo/$id.metainfo.xml"
 grep -Fx "Icon=$id" "app/files/share/applications/$id.desktop"
 
-cp .flatpak-builder/downloads/*/gnugo-*.tar.gz packages/
 bundle="packages/$src-x86_64.flatpak"
 flatpak build-bundle --runtime-repo="$flathub" repo "$bundle" "$id"
 flatpak install --user -y "$bundle"

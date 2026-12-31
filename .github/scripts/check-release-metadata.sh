@@ -55,7 +55,22 @@ if [[ ! "$notes" =~ [^[:space:]] ]]; then
   echo "CHANGELOG.md: missing or empty release notes for $tag" >&2
   failed=1
 fi
+manifest=packaging/flatpak/io.github.nirogu.qtgo.yml
+source_url=$(awk '$1 == "url:" && /\/gnugo-.*\.tar\.gz$/ {print $2}' "$manifest")
+if [[ ! "$source_url" =~ ^https://ftp\.gnu\.org/gnu/gnugo/gnugo-([0-9]+(\.[0-9]+)+)\.tar\.gz$ ]]; then
+  echo "$manifest: expected one GNU Go source archive URL" >&2
+  exit 1
+fi
+gnugo_version=${BASH_REMATCH[1]}
+
 if ((failed)); then
   exit 1
 fi
-printf '%s\n' "$notes"
+cat <<EOF
+$notes
+
+### GNU Go in Flatpak
+
+The Flatpak includes GNU Go $gnugo_version, licensed under GPLv3 or later.
+[Download the GNU Go source code]($source_url) or [view the build instructions](https://github.com/nirogu/qtgo/blob/$tag/$manifest).
+EOF
