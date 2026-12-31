@@ -89,8 +89,10 @@ control the board marks independently of the panel.
    The window passes each [`Position`](../src/game_types.hpp) to
    `Board::setPosition`. It contains both sets of stones, the last move
    and an optional winning line.
-4. Separate status callbacks update the message, available actions and
-   preview color. For example, Go enables Pass only in the ready phase.
+4. Status callbacks update the message and available actions. Gomoku
+   passes the preview color with the position so screen readers never
+   get the new stones with the previous turn. Go clears the preview
+   while GNU Go processes a move and sets it when play is ready again.
 
 The main board's accessible description uses the same active point as
 keyboard activation. It combines the shared board coordinate format,

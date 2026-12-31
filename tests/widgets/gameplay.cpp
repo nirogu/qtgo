@@ -15,12 +15,14 @@ void checkMoveAnnouncements() {
   {
     WindowTest game(store);
     expectAnnouncements({"Black played H8. White to play"},
-                        [&] { game.play(); });
+                        [&] { game.play(); }, game.board,
+                        {"H8, black stone, last move. White to play"});
     assert(game.status->accessibleDescription() == "Black played H8.");
     expectAnnouncements({"H8 is occupied. White to play"},
                         [&] { game.play(); });
     expectAnnouncements({"Move undone. Black to play"},
-                        [&] { game.press(QKeySequence::Undo); });
+                        [&] { game.press(QKeySequence::Undo); }, game.board,
+                        {"H8, empty. Black to play"});
     assert(game.status->accessibleDescription() == "Move undone.");
     for (int i = 0; i < 4; ++i) {
       game.play();
@@ -43,8 +45,21 @@ void checkMoveAnnouncements() {
         [&] { game.play(); });
     game.press(QKeySequence::Undo);
     game.press(QKeySequence::Undo);
-    expectAnnouncements({"Black played M8. Black wins"}, [&] { game.play(); });
+    expectAnnouncements({"Black played M8. Black wins"}, [&] { game.play(); },
+                        game.board,
+                        {"M8, black stone, last move, winning line"});
     assert(game.status->text() == "Black wins");
+  }
+  store.setValue("computer", "white");
+  {
+    WindowTest game(store);
+    // Orca also reads changes to the focused board's description.
+    expectAnnouncements({"Black played H8. White is thinking"},
+                        [&] { game.play(); }, game.board,
+                        {"H8, black stone, last move"});
+    game.waitForStatus("Black to play");
+    assert(game.board->accessibleDescription() ==
+           "H8, black stone. Black to play");
   }
   store.setValue("computer", "black");
   {
@@ -56,6 +71,24 @@ void checkMoveAnnouncements() {
   }
 
   store.setValue("game", "go");
+  store.setValue("computer", "none");
+  {
+    FakeGnuGo engine("unused", "");
+    WindowTest game(store);
+    game.waitForStatus("Black to play");
+    for (int i = 0; i < 6; ++i) {
+      game.boardKey(Qt::Key_Left);
+      game.boardKey(Qt::Key_Down);
+    }
+    expectAnnouncements({"Black played D4. White to play"},
+                        [&] {
+                          game.play();
+                          game.waitForStatus("White to play");
+                        },
+                        game.board,
+                        {"D4, empty", "D4, black stone, last move",
+                         "D4, black stone, last move. White to play"});
+  }
   store.setValue("computer", "white");
   {
     FakeGnuGo engine("play black K10", "? illegal move");

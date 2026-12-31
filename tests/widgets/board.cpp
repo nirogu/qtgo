@@ -96,7 +96,7 @@ void checkBoardPreview() {
   board.setPreviewColor(Stone::White);
   board.setFocus();
   position.white.append({1, 0});
-  board.setPosition(position);
+  board.setPosition(position, Stone::White);
   hover({39, 24});
   const auto whiteOutlined = render();
   board.setPreviewColor(Stone::Empty);
@@ -180,24 +180,36 @@ void checkPersistentBoardCursor() {
 }
 
 void expectAnnouncements(const QStringList &expected,
-                         const std::function<void()> &action) {
+                         const std::function<void()> &action, QWidget *board,
+                         const QStringList &expectedDescriptions) {
   const bool active = QAccessible::isActive();
   QAccessible::setActive(true);
-  static QStringList announcements;
+  static QWidget *target;
+  static QStringList announcements, descriptions;
+  target = board;
   announcements.clear();
+  descriptions.clear();
   auto previous =
       QAccessible::installUpdateHandler([](QAccessibleEvent *event) {
         if (event->type() == QAccessible::Announcement)
           announcements.append(
               static_cast<QAccessibleAnnouncementEvent *>(event)->message());
+        if (target && event->type() == QAccessible::DescriptionChanged &&
+            event->object() == target)
+          descriptions.append(target->accessibleDescription());
       });
   action();
   QAccessible::installUpdateHandler(previous);
+  target = nullptr;
   // Some Qt platform plugins cannot activate accessibility offscreen.
   if (QAccessible::isActive() && announcements != expected)
     qFatal("Expected announcements '%s', got '%s'",
            qPrintable(expected.join(" | ")),
            qPrintable(announcements.join(" | ")));
+  if (QAccessible::isActive() && descriptions != expectedDescriptions)
+    qFatal("Expected board descriptions '%s', got '%s'",
+           qPrintable(expectedDescriptions.join(" | ")),
+           qPrintable(descriptions.join(" | ")));
   QAccessible::setActive(active);
 }
 

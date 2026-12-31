@@ -3,7 +3,9 @@
 #include <functional>
 
 void expectAnnouncements(const QStringList &expected,
-                         const std::function<void()> &action);
+                         const std::function<void()> &action,
+                         QWidget *board = nullptr,
+                         const QStringList &expectedDescriptions = {});
 void checkMoveAnnouncements();
 void checkGoCaptureAnnouncements();
 

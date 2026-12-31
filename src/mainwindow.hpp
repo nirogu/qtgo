@@ -26,7 +26,6 @@
 #include <QTimer>
 #include <QUrl>
 #include <QVBoxLayout>
-#include <functional>
 #include <memory>
 #include <utility>
 
@@ -286,18 +285,19 @@ class MainWindow : public QWidget {
       board.announce(message);
   }
 
-  void updateStatus(const QString &message, Stone preview, bool canUndo) {
+  void updateStatus(const QString &message, bool ready, bool canUndo) {
     status.setText(message);
     layoutFooter();
     if (historyDialog)
       historyDialog->refresh();
     undo.setEnabled(canUndo);
-    resign->setEnabled(preview != Stone::Empty);
-    board.setPreviewColor(preview);
+    resign->setEnabled(ready);
   }
 
   void connectGo() {
-    go->positionChanged = std::bind_front(&Board::setPosition, &board);
+    go->positionChanged = [this](Position position) {
+      board.setPosition(std::move(position));
+    };
     go->status = [this](const QString &message, Go::Phase phase) {
       const bool ready = phase == Go::Phase::Ready;
       updateFooter(phase == Go::Phase::Finished || phase == Go::Phase::Stopped,
@@ -310,7 +310,8 @@ class MainWindow : public QWidget {
           phase != Go::Phase::Busy &&
           (phase != Go::Phase::Stopped || go->history().moveCount() > 0));
       pass.setEnabled(ready);
-      updateStatus(message, ready ? go->turn() : Stone::Empty, go->canUndo());
+      board.setPreviewColor(ready ? go->turn() : Stone::Empty);
+      updateStatus(message, ready, go->canUndo());
       if (phase == Go::Phase::Busy)
         status.setAccessibleDescription({});
       else
@@ -319,15 +320,17 @@ class MainWindow : public QWidget {
   }
 
   void connectGomoku() {
-    gomoku.positionChanged = std::bind_front(&Board::setPosition, &board);
+    gomoku.positionChanged = [this](Position position) {
+      board.setPosition(std::move(position),
+                        gomoku.canPlay() ? gomoku.turn() : Stone::Empty);
+    };
     gomoku.status = [this](const QString &message) {
       const bool finished = !gomoku.history().result.code.isEmpty();
       const bool ready = gomoku.canPlay();
       updateFooter(finished);
       history->setEnabled(true);
       save->setEnabled(true);
-      updateStatus(message, ready ? gomoku.turn() : Stone::Empty,
-                   gomoku.canUndo());
+      updateStatus(message, ready, gomoku.canUndo());
       announceStatus(gomoku.turn(), ready, !ready && !finished);
     };
   }

@@ -54,10 +54,11 @@ public:
     updateCursor();
   }
 
-  void setPosition(Position position) {
+  // Screen readers can read each description change, even within one move.
+  void setPosition(Position position, Stone preview = Stone::Empty) {
     current = std::move(position);
     marks = {};
-    updateCursor();
+    setPreviewColor(preview);
   }
 
   void setScoreMarks(ScoreMarks scoreMarks) {
@@ -76,7 +77,6 @@ public:
   }
 
   void reset(int size) {
-    previewColor = Stone::Empty;
     pointer = noPoint;
     boardSize = size;
     cursorPoint = {boardSize / 2, boardSize / 2};
