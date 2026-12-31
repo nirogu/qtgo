@@ -261,7 +261,8 @@ static void checkImportedScores() {
   assert(unscored.error.isEmpty() &&
          unscored.skipped.contains("score marks without a score"));
   for (auto input :
-       {"(;RE[0];B[];W[]TB[aa]TW[zz])", "(;RE[0];B[];W[]TB[aa]TW[bb]QD[zz])"}) {
+       {"(;RE[0];B[];W[]TB[aa]TW[zz])", "(;RE[0];B[];W[]TB[bb:cc];TW[dd])",
+        "(;RE[0];B[];W[]TB[aa]TW[bb]QD[zz])"}) {
     const auto game = SgfReader::read(input);
     assert(game.error.isEmpty() && game.replay.result.code == "0");
     assert(game.replay.marks.empty() &&

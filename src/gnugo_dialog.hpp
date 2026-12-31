@@ -26,7 +26,7 @@ class GnuGoDialog : public QDialog {
                              : gnugo::customExecutable(selected);
     path.setText(automatic.isChecked() ? program : selected);
     auto ok = buttons.button(QDialogButtonBox::Ok);
-    ok->setEnabled(automatic.isChecked());
+    ok->setEnabled(automatic.isChecked() && program.isEmpty());
     if (program.isEmpty()) {
       status.setText(
           automatic.isChecked() ? "GNU Go was not found."
@@ -42,7 +42,7 @@ class GnuGoDialog : public QDialog {
       status.setText(version.isEmpty()
                          ? "Could not verify GNU Go. Check the executable."
                          : "GNU Go " + version + " detected.");
-      ok->setEnabled(automatic.isChecked() || !version.isEmpty());
+      ok->setEnabled(!version.isEmpty());
     });
   }
 

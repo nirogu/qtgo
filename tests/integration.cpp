@@ -340,8 +340,9 @@ static void checkScoringAndUndo() {
          marks.whiteTerritory.contains({8, 8}) && marks.dead.empty());
 
   go.undo();
-  assert(marks.empty());
+  assert(!marks.empty());
   waitForReply(loop);
+  assert(marks.empty());
   assert(currentPhase == Go::Phase::Ready && stones == 18 &&
          go.history().inProgress());
   assert(status == "White to play - Opponent passed");
@@ -571,6 +572,29 @@ static void checkLongGoGame() {
   go.start(saved.settings.go, Stone::Empty, saved.replay);
   waitForReply(loop);
   assert(phase == Go::Phase::Finished && history.result.code == "W+6.5");
+}
+
+static void checkFailedUndoKeepsScore() {
+  FakeGnuGo engine("gg-undo 1", {});
+  Go go;
+  QEventLoop loop;
+  Go::Phase phase{};
+  go.status = [&](QString, Go::Phase next) {
+    phase = next;
+    if (phase != Go::Phase::Busy)
+      loop.quit();
+  };
+  GameReplay replay;
+  replay.moves = {Move::place({3, 5}), passMove, passMove};
+  go.start(GoSettings{.size = 9}, Stone::Empty, replay);
+  waitForReply(loop);
+  const auto &history = go.history();
+  const auto marks = history.marks;
+  assert(phase == Go::Phase::Finished && !marks.empty());
+  go.undo();
+  waitForReply(loop);
+  assert(phase == Go::Phase::Stopped && history.moves() == replay.moves);
+  assert(history.result.code == "B+12.5" && history.marks == marks);
 }
 
 static void checkRejectedUndo() {
@@ -922,6 +946,7 @@ int main(int argc, char **argv) {
   }
   checkUndoDuringRefresh();
   checkLongGoGame();
+  checkFailedUndoKeepsScore();
   checkRejectedUndo();
   checkRejectedReplay();
   checkEngineRecovery();

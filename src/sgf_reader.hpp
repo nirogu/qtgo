@@ -26,6 +26,7 @@ class SgfReader {
   SavedGame game;
   bool root = true;
   bool scored = false;
+  bool invalidMarks = false;
   int size = 0;
   Stone next = Stone::Black;
   QString result, scoreText;
@@ -258,8 +259,7 @@ class SgfReader {
       if (!points(node.take("TB"), marks.blackTerritory) ||
           !points(node.take("TW"), marks.whiteTerritory) ||
           !points(node.take("QD"), marks.dead)) {
-        marks = {};
-        skip("unsupported score marks");
+        invalidMarks = true;
       }
       if (node.contains("QS"))
         scoreText = field(node, "QS");
@@ -295,7 +295,11 @@ class SgfReader {
       replay.result.code = result;
     else if (!result.isEmpty())
       skip("unsupported game result");
-    if (replay.result.code.isEmpty() && !replay.marks.empty()) {
+    // Score marks can span several nodes. Keep the whole set or none.
+    if (invalidMarks) {
+      skip("unsupported score marks");
+      replay.marks = {};
+    } else if (replay.result.code.isEmpty() && !replay.marks.empty()) {
       skip("score marks without a score");
       replay.marks = {};
     }

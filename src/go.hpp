@@ -303,7 +303,6 @@ private:
   bool setState(const QString &message, Phase next = Phase::Busy) {
     const auto session = engine.generation();
     if (next != Phase::Finished) {
-      record.marks = {};
       pendingResult = {};
       estimateCode.clear();
       details.reset();

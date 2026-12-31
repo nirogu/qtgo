@@ -133,6 +133,24 @@ void checkGnuGoSelection() {
   waitForMessage("Could not verify GNU Go");
   assert(path->text() == invalid.fileName() && !ok->isEnabled());
 
+  // Automatic detection must also wait for a successful version check.
+  assert(QFile::link(invalid.fileName(), directory.filePath("gnugo")));
+  {
+    ScopedPath invalidPath(QFile::encodeName(directory.path()));
+    picker.findChild<QRadioButton *>()->click();
+    assert(shows("Checking GNU Go") && !ok->isEnabled());
+    waitForMessage("Could not verify GNU Go");
+    assert(!ok->isEnabled());
+  }
+
+  {
+    ScopedPath missing("/nonexistent");
+    GnuGoDialog automatic(nullptr, store);
+    assert(automatic.findChild<QDialogButtonBox *>()
+               ->button(QDialogButtonBox::Ok)
+               ->isEnabled());
+  }
+
   // Let a valid probe finish after its selection has been superseded.
   picker.selectFile(program);
   picker.selectFile(directory.path());
@@ -216,6 +234,8 @@ void checkCustomGnuGo() {
       auto buttons = picker->findChild<QDialogButtonBox *>();
       assert(!buttons->button(QDialogButtonBox::Ok)->isEnabled());
       picker->findChild<QRadioButton *>()->click();
+      assert(waitUntil(
+          [&] { return buttons->button(QDialogButtonBox::Ok)->isEnabled(); }));
       buttons->button(save ? QDialogButtonBox::Ok : QDialogButtonBox::Cancel)
           ->click();
     });

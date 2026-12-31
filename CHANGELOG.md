@@ -4,6 +4,11 @@
 
 ### Fixed
 
+- A failed Undo keeps the finished Go game's score marks when saving.
+- Loading an SGF with unsupported score marks no longer shows a partial
+  territory overlay.
+- Automatically detected GNU Go executables must pass the same check as
+  manually selected files before you can confirm them.
 - The Go **New game** dialog keeps the same width when you expand or
   collapse **Advanced rules**.
 
