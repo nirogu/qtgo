@@ -5,6 +5,7 @@
 #include <QRegularExpression>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QStringList>
 #include <QTimer>
 #include <functional>
 
@@ -17,9 +18,20 @@ inline QString customExecutable(const QString &custom) {
                                                                    : QString{};
 }
 
+#ifdef Q_OS_LINUX
+inline QStringList fallbackDirectories{"/usr/games", "/usr/local/games"};
+#else
+inline QStringList fallbackDirectories;
+#endif
+
 inline QString resolve(const QString &custom = {}) {
-  return custom.isEmpty() ? QStandardPaths::findExecutable("gnugo")
-                          : customExecutable(custom);
+  if (!custom.isEmpty())
+    return customExecutable(custom);
+
+  const auto program = QStandardPaths::findExecutable("gnugo");
+  if (!program.isEmpty() || fallbackDirectories.isEmpty())
+    return program;
+  return QStandardPaths::findExecutable("gnugo", fallbackDirectories);
 }
 
 inline QString executable(const QSettings &store) {

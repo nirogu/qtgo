@@ -146,10 +146,8 @@ jobs:
           sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 update
           sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 \
             install -y --no-install-recommends \
-            build-essential cmake ninja-build qt6-base-dev qt6-multimedia-dev qt6-qpa-plugins gnugo \
+            build-essential cmake ninja-build qt6-base-dev qt6-multimedia-dev \
             appstream desktop-file-utils librsvg2-bin groff-base
 
-      - name: Verify source archive, installation and removal
-        run: |
-          export PATH="$PATH:/usr/games"
-          bash .github/scripts/check-package.sh
+      - name: Verify installation and removal
+        run: bash .github/scripts/check-package.sh

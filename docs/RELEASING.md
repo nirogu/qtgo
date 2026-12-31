@@ -4,8 +4,7 @@
 
 1. Choose a numeric version in `MAJOR.MINOR` or `MAJOR.MINOR.PATCH` format.
    Use it without a leading `v` in the following files.
-   - Set the project version in `CMakeLists.txt` for the About dialog.
-   - Set `pkgver` in `arch/PKGBUILD` and reset `pkgrel` to 1.
+   - Set the project version in `CMakeLists.txt` for the app and packages.
    - Update the quoted version and release date in `CITATION.cff`.
    - Add the latest release first in the [AppStream metadata](../desktop/io.github.nirogu.qtgo.metainfo.xml).
    - Add a dated entry and comparison link to the [changelog](../CHANGELOG.md).
@@ -24,41 +23,31 @@
 6. Open the offline manual with `F1` in the rebuilt app. Check its
    topics, search results and embedded screenshots. Preview the terminal
    manual with `man -l docs/qtgo.6`.
-7. Follow the [packaging instructions](CONTRIBUTING.md#packaging) to refresh
-   the checksum, build the Arch package and run the packaging check.
-   Commit the updated checksum with the release changes.
-8. Merge into `main` and verify that CI passes for the release commit.
-   The workflow rejects tags pointing outside the history of `main`.
+7. Merge into `main` and verify that CI passes for the release commit.
+
+## Test packages
+
+In **Actions -> Release -> Run workflow**, select the branch and leave
+the tag blank. This builds and tests the packages without publishing.
+Download the artifacts from the run to inspect them. Check that the
+[installation instructions](../README.md#install-on-linux-x86-64) match
+the package names and target distributions.
 
 ## Publish
 
-From a clean checkout of that commit, read the version from the Arch
-package and confirm it matches the intended release.
+From a clean checkout of the release commit on `main`, replace `X.Y` with
+the version in `CMakeLists.txt` and run the following commands.
 
 ```sh
-version=$(sed -n 's/^pkgver=//p' arch/PKGBUILD)
-printf 'Release tag: v%s\n' "$version"
-```
-
-Create and push the tag in the same shell.
-
-```sh
+version=X.Y
 git tag -a "v${version:?}" -m "QtGo $version" &&
   git push origin "refs/tags/v${version}"
 ```
 
-Pushing the tag starts the [release workflow](../.github/workflows/release.yml).
-It builds and tests QtGo, then publishes a GitHub release with the changelog
-entry, a Linux x86-64 archive and a SHA-256 checksum. The archive contains
-`qtgo`, `LICENSE` and `README.md`. If the workflow changes the build platform
-or asset names, update the [README](../README.md) and release notes together.
+The [release workflow](../.github/workflows/release.yml) checks the tag,
+runs CI and tests each package before publishing the changelog entry,
+packages, sources, Arch recipe and `SHA256SUMS`. Download the assets into
+one directory and run `sha256sum -c SHA256SUMS`.
 
-Review the published notes and download both assets into the same directory.
-In that directory, verify the archive with the same `version` variable.
-
-```sh
-sha256sum -c "qtgo-v${version:?}-linux-x86_64.tar.gz.sha256"
-```
-
-If publication failed before the release was created, run the Release
-workflow manually with the existing tag.
+If publication failed before the release was created, run **Release**
+manually with the existing tag.

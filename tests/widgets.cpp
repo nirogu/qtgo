@@ -9,6 +9,8 @@
 int main(int argc, char **argv) {
   QApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
   QApplication app(argc, argv);
+  gnugo::fallbackDirectories.clear();
+  checkGnuGoDiscovery();
   checkBoardCoordinates();
   checkCoordinateFont();
   checkBoardPreview();

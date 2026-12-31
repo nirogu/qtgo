@@ -4,8 +4,34 @@
 #include "window.hpp"
 #include <QFile>
 #include <QFileDialog>
+#include <QScopedValueRollback>
 #include <QStandardPaths>
 #include <QTemporaryDir>
+
+void checkGnuGoDiscovery() {
+  FakeGnuGo engine("unused", {});
+  const auto program = gnugo::resolve();
+  assert(!program.isEmpty());
+  QTemporaryDir first, second;
+  assert(first.isValid() && second.isValid());
+  const auto local = second.filePath("gnugo");
+  const auto system = first.filePath("gnugo");
+  assert(QFile::link(program, local));
+  QScopedValueRollback directories(gnugo::fallbackDirectories,
+                                   QStringList{first.path(), second.path()});
+  assert(gnugo::resolve() == program);
+  assert(gnugo::resolve(local) == local);
+
+  ScopedPath missing("/nonexistent");
+  assert(gnugo::resolve() == local);
+  assert(QFile::link(program, system));
+  assert(gnugo::resolve() == system);
+  assert(gnugo::resolve(local) == local);
+  assert(QFile::remove(local));
+  assert(gnugo::resolve(local).isEmpty());
+  assert(QFile::remove(system));
+  assert(gnugo::resolve().isEmpty());
+}
 
 void checkGnuGoVersionProbe() {
   QTemporaryDir directory;

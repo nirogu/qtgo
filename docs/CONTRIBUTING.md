@@ -43,7 +43,7 @@ at configuration time to require all three suites.
   [tests](../tests/) when behavior changes.
 - For control changes, follow the [accessibility checklist](#accessibility-checklist)
   and update the [User Manual](MANUAL.md), [man page](qtgo.6) and [README](../README.md).
-- If you changed a [packaged file](#packaging), refresh the archive checksum.
+- For installation changes, run the [packaging check](#packaging).
 
 ## Accessibility checklist
 
@@ -109,22 +109,19 @@ uninstall record. Use your package manager to remove packaged installations.
 
 ## Packaging
 
-Refresh the checksum after changing any file listed in the
-[archive script](../scripts/create-source-archive.sh). This includes
-the source code, tests, embedded screenshots, `docs/MANUAL.md` and
-`docs/qtgo.6`. Other Markdown files do not affect the archive.
+Run `bash .github/scripts/check-package.sh` from the repository root to
+check installation, desktop metadata and removal. This requires AppStream,
+desktop-file-utils, rsvg-convert and groff in addition to the build tools.
 
-On Arch Linux, use GNU tar and `updpkgsums` from `pacman-contrib`.
+For a local DEB or RPM, [build the release preset](../README.md#build-from-source)
+on the target distribution. Install `dpkg-dev` and `file` for DEB, or
+`rpm-build` for RPM. Run
+`cpack --config build/release/CPackConfig.cmake -G DEB -B build/packages`
+or replace `DEB` with `RPM`.
 
-```sh
-./scripts/create-source-archive.sh
-(cd arch && updpkgsums && makepkg -Ccf)
-```
+On Arch with `base-devel` installed, run `bash .github/scripts/prepare-source.sh`
+in a clean checkout, then `(cd dist && makepkg -Cfs)`. The recipe and checksum
+come from the current commit.
 
-Review and commit the updated `arch/PKGBUILD` with your changes.
-
-Run `bash .github/scripts/check-package.sh` from the repository root with
-GNU tar, GNU Go, AppStream, desktop-file-utils, rsvg-convert and groff
-installed. This checks the archive, staged installation and uninstall.
-
-See the [release guide](RELEASING.md) for publication.
+Use the [release workflow](RELEASING.md#test-packages) to test all packages,
+including Flatpak, without publishing.

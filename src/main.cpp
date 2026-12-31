@@ -33,16 +33,17 @@ int main(int argc, char **argv) {
     return 0;
   }
 
+  const auto desktopId = qEnvironmentVariable("FLATPAK_ID", "qtgo");
   const auto desktopFile = QStandardPaths::locate(
-      QStandardPaths::ApplicationsLocation, "qtgo.desktop");
+      QStandardPaths::ApplicationsLocation, desktopId + ".desktop");
   if (!desktopFile.isEmpty())
-    QApplication::setDesktopFileName("qtgo");
+    QApplication::setDesktopFileName(desktopId);
 
   int guiArgc = 1;
   QApplication app(guiArgc, argv);
   QApplication::setOrganizationName("QtGo");
   QApplication::setApplicationName("QtGo");
-  app.setWindowIcon(QIcon::fromTheme("qtgo"));
+  app.setWindowIcon(QIcon::fromTheme(desktopId));
   QSettings store;
   MainWindow game(store, parser.positionalArguments().value(0));
   game.show();

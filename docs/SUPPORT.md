@@ -1,13 +1,17 @@
 # Getting help with QtGo
 
-[Installation](../README.md#run-the-linux-release-x86-64) |
+[Installation](../README.md#install-on-linux-x86-64) |
 [Keyboard shortcuts](MANUAL.md#keyboard-shortcuts) |
 [Accessibility](ACCESSIBILITY.md) | [Report a problem](#still-need-help)
 
 ## Why is Go disabled?
 
-Both single-player and two-player Go require GNU Go. QtGo normally looks
-for `gnugo` on its `PATH`, which may differ from your terminal's.
+Flatpak includes GNU Go. Choose **Settings -> GNU Go executable...**
+and **Detect automatically** to use it. To run a custom executable from
+your system, use a native QtGo package.
+
+Both single-player and two-player Go require GNU Go. On Linux, automatic
+detection checks `PATH`, then `/usr/games` and `/usr/local/games`.
 
 If you have GNU Go, open **Settings -> GNU Go executable...** and choose
 **Browse...**. Select the trusted executable itself, such as `/usr/games/gnugo`.
@@ -20,12 +24,10 @@ A saved path takes priority even when the file is missing.
 You can also install GNU Go with your package manager.
 
 - On Arch Linux, run `sudo pacman -S --needed gnugo`.
-- On Ubuntu, run `sudo apt install gnugo`. If the executable is in
-  `/usr/games` and the shell cannot find it, run
-  `export PATH="$PATH:/usr/games"` and launch QtGo from that terminal.
+- On Fedora, run `sudo dnf install gnugo`.
+- On Debian or Ubuntu, run `sudo apt install gnugo`.
 
-Reopen **Game -> New game** after installing GNU Go. If you changed `PATH`,
-restart QtGo from the updated environment. Gomoku works without GNU Go.
+Reopen **Game -> New game** after installing GNU Go. Gomoku works without it.
 
 ## What if GNU Go stops responding?
 

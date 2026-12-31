@@ -12,8 +12,8 @@
     <p>Play a board game against the computer or take turns with a friend
     on the same device. Preview moves with the mouse or arrow keys and
     turn on coordinates to follow a sequence of moves.</p>
-    <p>Gomoku includes a built-in computer opponent. Install GNU Go to
-    enable both single-player and two-player Go.</p>
+    <p>Gomoku includes a built-in computer opponent. Single-player and
+    two-player Go both require GNU Go.</p>
   </description>
   <launchable type="desktop-id">qtgo.desktop</launchable>
   <provides><binary>qtgo</binary></provides>

@@ -4,6 +4,8 @@
 
 ### Added
 
+- Install QtGo on Linux with Flatpak (including GNU Go) or a native
+  package for Debian, Ubuntu, Fedora or Arch Linux.
 - Turn on **Settings -> Stone sounds** to hear a click when either player
   places a stone in Go or Gomoku.
 - **Save** updates the current file and **Save As** switches to another
@@ -13,6 +15,8 @@
 
 ### Fixed
 
+- QtGo now finds GNU Go in `/usr/games` and `/usr/local/games` on Linux
+  even when the desktop menu launches QtGo without those directories on `PATH`.
 - Chinese Go scores now show handicap compensation when it accounts
   for the difference between the board count and the recorded score.
 - **History** gives its buttons more room at large font sizes so the

@@ -109,8 +109,7 @@ endif()
 if(QTGO_ENABLE_COVERAGE)
   include(cmake/Coverage.cmake)
 endif()
-# The Arch source archive omits development tools.
-include(cmake/DeveloperTools.cmake OPTIONAL)
+include(cmake/DeveloperTools.cmake)
 
 # Validate configured destinations and install-time overrides before copying.
 include(cmake/CheckInstallPaths.cmake)
@@ -138,3 +137,7 @@ install(CODE [[
 add_custom_target(uninstall
   COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/Uninstall.cmake"
   VERBATIM)
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  include(packaging/CPack.cmake)
+endif()

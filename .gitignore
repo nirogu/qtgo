@@ -124,9 +124,5 @@ compile_commands.json
 
 *_qmlcache.qrc
 
-# qtgo custom
-/arch/*.tar
-/arch/*.pkg.tar.zst
-/arch/src/
-/arch/pkg/
-/arch/*.src.tar.*
+# Release artifacts
+/dist/

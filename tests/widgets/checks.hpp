@@ -29,6 +29,7 @@ void checkSgfSaveLimit();
 void checkSgfFileFailures();
 void checkStartupFile();
 
+void checkGnuGoDiscovery();
 void checkGnuGoVersionProbe();
 void checkGomokuFallback(QSettings &store);
 void checkGnuGoSelection();

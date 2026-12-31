@@ -16,9 +16,7 @@ expect() {
   fi
 }
 
-# Read the repository's literal assignments without executing the PKGBUILD.
-expect 'arch/PKGBUILD pkgver' "$version" "$(sed -n 's/^pkgver=//p' arch/PKGBUILD)"
-expect 'arch/PKGBUILD pkgrel' 1 "$(sed -n 's/^pkgrel=//p' arch/PKGBUILD)"
+expect 'CMake project version' "$version" "$(sed -n 's/^project(QtGo VERSION \([^ ]*\) .*/\1/p' CMakeLists.txt)"
 
 # Skip the optional Unreleased section and compare against the preceding release.
 mapfile -t headings < <(awk '/^## / && $0 != "## Unreleased" {print; if (++n == 2) exit}' CHANGELOG.md)

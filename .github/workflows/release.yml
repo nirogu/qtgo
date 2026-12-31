@@ -4,8 +4,8 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing release tag (e.g. v1.0)
-        required: true
+        description: Existing tag to publish (leave blank to test the selected ref)
+        required: false
         type: string
   push:
     tags:
@@ -18,7 +18,7 @@ permissions:
 cache-mode: none
 
 env:
-  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+  RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
 
 jobs:
   resolve:
@@ -27,11 +27,15 @@ jobs:
     outputs:
       commit: ${{ steps.tag.outputs.commit }}
     steps:
-      - name: Resolve release tag to commit
+      - name: Resolve release commit
         id: tag
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if [[ -z "$RELEASE_TAG" ]]; then
+            echo "commit=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]
           commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs%2Ftags%2F$RELEASE_TAG" --jq .sha)
           if [[ ! "$commit" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]]; then
@@ -50,12 +54,27 @@ jobs:
           persist-credentials: false
 
       - name: Check release ancestry and metadata
+        if: env.RELEASE_TAG != ''
         run: |
           if ! git merge-base --is-ancestor HEAD refs/remotes/origin/main; then
             echo "::error::$RELEASE_TAG must point to a commit in main's history"
             exit 1
           fi
-          bash .github/scripts/check-release-metadata.sh "$RELEASE_TAG" > /dev/null
+          mkdir dist
+          bash .github/scripts/check-release-metadata.sh "$RELEASE_TAG" > dist/release-notes.md
+
+      - name: Prepare shared source and Arch recipe
+        run: |
+          bash .github/scripts/prepare-source.sh
+          cd dist
+          sha256sum *.tar.gz PKGBUILD > source.sha256
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: release-source
+          path: dist/
+          if-no-files-found: error
+          overwrite: true
 
   ci:
     needs: resolve
@@ -63,64 +82,69 @@ jobs:
     with:
       commit: ${{ needs.resolve.outputs.commit }}
 
-  arch:
-    name: Arch Linux Packaging
+  package:
+    name: Package (${{ matrix.target }})
     needs: resolve
     runs-on: ubuntu-26.04
-    timeout-minutes: 20
-    container: archlinux/archlinux:base-devel
-    steps:
-      - name: Install build and test dependencies
-        run: |
-          pacman -Syu --noconfirm --needed git cmake ninja qt6-base qt6-multimedia gnugo ttf-dejavu
-          useradd --create-home builder
-
-      - uses: actions/checkout@v7.0.1
-        with:
-          ref: ${{ needs.resolve.outputs.commit }}
-          persist-credentials: false
-
-      - name: Build, install and remove the Arch package
-        run: |
-          printf '\n[options]\nNoExtract = !usr/share/man/man6/qtgo.6.gz\n' >> /etc/pacman.conf
-          bash .github/scripts/check-arch-package.sh "$RELEASE_TAG"
-
-  build:
-    needs: [resolve, ci, arch]
-    runs-on: ubuntu-26.04
-    timeout-minutes: 15
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: arch
+            image: archlinux/archlinux:base-devel
+          - target: debian
+            image: debian:13
+          - target: ubuntu
+            image: ubuntu:26.04
+          - target: fedora
+            image: fedora:44
+          - target: flatpak
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ needs.resolve.outputs.commit }}
           persist-credentials: false
 
-      - name: Install build and smoke test dependencies
-        run: |
-          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 update
-          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 \
-            install -y --no-install-recommends \
-            build-essential cmake ninja-build qt6-base-dev qt6-multimedia-dev qt6-qpa-plugins
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: release-source
+          path: dist
 
-      - name: Build and verify release archive
-        run: bash .github/scripts/check-release.sh "$RELEASE_TAG"
-
-      - name: Prepare release notes
+      - name: Verify sources
         run: |
-          notes=build/release/dist/release-notes.md
-          bash .github/scripts/check-release-metadata.sh "$RELEASE_TAG" > "$notes"
-          echo >> "$notes"
-          echo "Linux x86-64 build for Ubuntu 26.04. Requires Qt 6 Widgets and Multimedia. GNU Go is optional and enables Go games. See the README for installation." >> "$notes"
+          mkdir packages
+          cd dist
+          sha256sum --check --strict source.sha256
+
+      - name: Build, install, launch and remove native package
+        if: matrix.image
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work "$IMAGE" bash .github/scripts/check-native.sh dist/qtgo-*.tar.gz
+
+      - name: Build, install, launch and remove Flatpak
+        if: matrix.target == 'flatpak'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+          dbus-run-session -- bash .github/scripts/check-flatpak.sh dist/qtgo-*.tar.gz
+
+      - name: Record package checksums
+        working-directory: packages
+        run: sha256sum * > "${{ matrix.target }}.sha256"
 
       - uses: actions/upload-artifact@v7.0.2
         with:
-          name: release
-          path: build/release/dist/
+          name: release-${{ matrix.target }}
+          path: packages/
           if-no-files-found: error
           overwrite: true
 
   publish:
-    needs: [resolve, build]
+    needs: [resolve, ci, package]
+    if: github.event_name == 'push' || inputs.tag != ''
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
@@ -128,12 +152,13 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8.0.2
         with:
-          name: release
+          pattern: release-*
+          merge-multiple: true
 
-      - name: Verify downloaded archive
+      - name: Verify release assets
         run: |
-          archive="qtgo-$RELEASE_TAG-linux-x86_64.tar.gz"
-          sha256sum "$archive" | cmp - "$archive.sha256"
+          cat {source,arch,debian,ubuntu,fedora,flatpak}.sha256 > SHA256SUMS
+          sha256sum --check --strict SHA256SUMS
           test -s release-notes.md
 
       - name: Publish GitHub release
@@ -143,7 +168,6 @@ jobs:
           # Refuse to publish if the tag moved while CI was running.
           current=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs%2Ftags%2F$RELEASE_TAG" --jq .sha)
           [[ "$current" == "${{ needs.resolve.outputs.commit }}" ]]
-          archive="qtgo-$RELEASE_TAG-linux-x86_64.tar.gz"
           gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "QtGo $RELEASE_TAG" --notes-file release-notes.md \
-            "$archive" "$archive.sha256"
+            *.tar.gz PKGBUILD *.pkg.tar.zst *.deb *.rpm *.flatpak SHA256SUMS

@@ -1,0 +1,22 @@
+pkgname=qtgo
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc='Minimal Qt board for Go and Gomoku'
+url="https://github.com/nirogu/qtgo"
+license=('ISC')
+arch=('x86_64')
+depends=(glibc libstdc++ qt6-base qt6-multimedia)
+optdepends=('gnugo: required to play Go')
+makedepends=(cmake ninja)
+source=("$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz")
+sha256sums=('@SHA256@')
+
+build() {
+    cmake -S "$pkgname-$pkgver" -B build -G Ninja -DCMAKE_INSTALL_PREFIX=/usr \
+        -DCMAKE_BUILD_TYPE=None -DBUILD_TESTING=OFF
+    cmake --build build
+}
+
+package() {
+    DESTDIR="$pkgdir" cmake --install build
+}
