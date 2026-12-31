@@ -69,7 +69,8 @@ the matching sentence or a shorter excerpt for long passages. It also
 reports when the search returns to the beginning or finds no matches.
 Press `Esc` to close the manual.
 
-See the [shortcut list](MANUAL.md#keyboard-shortcuts) and
+See the [shortcut list](MANUAL.md#keyboard-shortcuts),
+[what to expect with a screen reader](#what-to-expect-with-a-screen-reader) and
 [screen reader limitations](#known-limitations).
 
 ## Explore the board with a screen reader
@@ -186,16 +187,34 @@ maintainer takes over this statement and any open reports.
 QtGo is a desktop application built with Qt 6.8 or newer. The project
 packages it for Arch Linux on x86-64 and runs automated tests on
 Ubuntu. Players can use a mouse or the
-[keyboard shortcuts](MANUAL.md#keyboard-shortcuts). The project has
-no documented test results for specific screen readers or other
-assistive technologies.
+[keyboard shortcuts](MANUAL.md#keyboard-shortcuts).
+
+### What to expect with a screen reader
+
+- **Setting up a game.** Your screen reader can read the selected game,
+  board size and rules. In Go, expand **Advanced rules** to hear the Ko
+  and Komi settings.
+- **Playing.** Use the arrow keys to hear the coordinates and contents of
+  each intersection. Announcements cover moves, captures, rejected
+  placements, whose turn it is and the result. You can hear the computer's
+  reply without moving the cursor.
+- **Reviewing a game.** Press `Ctrl+H` and use `Up` and `Down` to hear
+  each move. Saving from History keeps your place. After a Go game,
+  press `D` to hear the settings and available score breakdown.
+- **Confirming an action.** Your screen reader can read the question and
+  the default button. If you have unsaved moves, press `Tab` to hear your
+  options or `Esc` to cancel.
+- **Searching the manual.** Press `F1`, then `Ctrl+F`. Type a search term
+  and press `Enter` to hear each match in context. You can also hear when
+  the search returns to the beginning or finds no matches.
+
+We tested QtGo with the Orca 51.2 screen reader, and we verified the
+text Orca generated for speech.
 
 ## Known limitations
 
-The board is a single control. Use the arrow keys to explore it.
-The History dialog has a move list, but its board has no keyboard cursor.
-A capture announcement gives the number of stones removed. Explore the
-board with the arrow keys to check individual intersections.
+- In History, you can navigate the move list with the keyboard, but the
+  board has no cursor for exploring individual intersections.
 
 Automatic speech depends on the platform and screen reader.
 
