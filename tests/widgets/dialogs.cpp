@@ -390,7 +390,8 @@ void WindowTest::checkMenus() {
   checkCommand(game, QKeySequence::New, "New game...");
   checkCommand(game, restart, "Restart");
   checkCommand(game, QKeySequence::Open, "Load...");
-  checkCommand(game, QKeySequence::Save, "Save...");
+  checkCommand(game, QKeySequence::Save, "Save");
+  checkCommand(game, QKeySequence::SaveAs, "Save As...");
   checkCommand(game, Qt::CTRL | Qt::Key_R, "Resign");
   checkCommand(game, quit, "Quit");
   checkCommand(view, Qt::Key_C, "Coordinates");

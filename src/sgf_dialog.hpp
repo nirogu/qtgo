@@ -54,43 +54,46 @@ inline bool writeSgf(QSaveFile &file, const QByteArray &data) {
          file.commit();
 }
 
-inline bool saveSgf(QWidget *parent, const GameRecord &record,
-                    const QString &loadingPath = {}) {
+inline QString saveSgf(QWidget *parent, const GameRecord &record,
+                       QString path = {}, const QString &loadingPath = {}) {
   const QString title = "Save game";
   if (record.history.moveCount() > SavedGame::maxMoves) {
     QMessageBox::warning(parent, title, SavedGame::moveLimitError());
-    return false;
+    return {};
   }
   // Capture before opening the dialog. A computer reply can arrive meanwhile.
   const auto data = record.sgf().toUtf8();
   if (data.size() > SavedGame::maxBytes) {
     QMessageBox::warning(parent, title, "The SGF file would exceed 1 MiB.");
-    return false;
+    return {};
   }
-  QFileDialog dialog(parent, title, {}, sgfFilter);
-  dialog.setOption(QFileDialog::DontResolveSymlinks);
-  dialog.setAcceptMode(QFileDialog::AcceptSave);
-  dialog.setDefaultSuffix("sgf");
-  dialog.selectFile("game.sgf");
-  if (dialog.exec() != QDialog::Accepted)
-    return false;
-  const auto path = dialog.selectedFiles().first();
+  if (path.isEmpty() ||
+      (!loadingPath.isEmpty() && QFileInfo(path) == QFileInfo(loadingPath))) {
+    QFileDialog dialog(parent, title, {}, sgfFilter);
+    dialog.setOption(QFileDialog::DontResolveSymlinks);
+    dialog.setAcceptMode(QFileDialog::AcceptSave);
+    dialog.setDefaultSuffix("sgf");
+    dialog.selectFile("game.sgf");
+    if (dialog.exec() != QDialog::Accepted)
+      return {};
+    path = dialog.selectedFiles().first();
+  }
   if (QFileInfo(path).isSymbolicLink()) {
     QMessageBox::warning(parent, title,
                          "Choose a file that is not a symbolic link.");
-    return false;
+    return {};
   }
   if (!loadingPath.isEmpty() && QFileInfo(path) == QFileInfo(loadingPath)) {
     QMessageBox::warning(parent, title,
                          "This file is being loaded. Save the current game "
                          "under a different name before loading it.");
-    return false;
+    return {};
   }
   QSaveFile file(path);
   if (!writeSgf(file, data)) {
     QMessageBox::warning(parent, title,
                          "Could not save the game.\n" + file.errorString());
-    return false;
+    return {};
   }
-  return true;
+  return path;
 }

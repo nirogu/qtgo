@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Added
+
+- **Save** updates the current file and **Save As** switches to another
+  file. The window title shows the filename and marks unsaved changes
+  with an asterisk. Saving after resuming an earlier move or importing
+  a game with skipped information asks for a filename again.
+
 ### Fixed
 
 - Chinese Go scores now show handicap compensation when it accounts

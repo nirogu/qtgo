@@ -291,9 +291,15 @@ void WindowTest::checkResumeFromHistory() {
   boardKey(Qt::Key_Right);
   play();
   confirm(Qt::CTRL | Qt::Key_R, QMessageBox::Discard);
+  QTemporaryDir directory;
+  assert(directory.isValid());
+  gameFile(QKeySequence::Save, directory.filePath("original.sgf"));
   resumeFrom(2, QMessageBox::No);
+  assert(window.windowTitle().endsWith("original.sgf"));
   assert(status->text() == "White wins by resignation");
   resumeFrom(2);
+  assert(window.windowTitle() == "QtGo - Gomoku *");
+  gameFile(QKeySequence::Save, {});
   assert(status->text() == "Black to play");
   resumeFrom(1);
   assert(status->accessibleDescription().isEmpty());

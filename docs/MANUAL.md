@@ -146,6 +146,13 @@ Hard and Expert.
 ## Saving and loading games
 
 Choose **Game -> Save** to keep a game in Smart Game Format (`.sgf`).
+The first save asks for a filename. Later saves update the file shown
+in the window title. An asterisk means the game has unsaved changes.
+Choose **Game -> Save As** to switch to a new file and keep the old one.
+
+After **Resume from here** or a load that skipped information, **Save**
+asks for a filename again. Choose a different name to keep the original.
+
 Use **Game -> Load** to continue or review it without changing your
 startup settings. If the computer was thinking when you saved, it
 takes its turn after loading. Go games require GNU Go.
@@ -220,6 +227,7 @@ the board to see its shortcut.
 | `Ctrl+R` | Open the resignation confirmation |
 | `Ctrl+Z` | Undo and resume play |
 | `Ctrl+S` on the board or in History | Save the full game as SGF |
+| `Ctrl+Shift+S` on the board or in History | Save As |
 | `Ctrl+O` | Load an SGF game |
 | `Ctrl+H` | Open move history |
 | `Up` or `Down` in the move list | Review the previous or next move |

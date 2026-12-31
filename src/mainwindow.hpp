@@ -46,7 +46,7 @@ class MainWindow : public QWidget {
   ScoreDetails breakdown;
   QPushButton historyButton{"History"}, undo{"Undo"}, pass{"Pass"},
       setup{"New game"};
-  QAction *coordinates, *marks, *history, *save, *resign;
+  QAction *coordinates, *marks, *history, *save, *saveAs, *resign;
   QAction *defaultTheme, *defaultStones;
   BoardAppearance appearance;
   HistoryDialog *historyDialog = nullptr;
@@ -64,6 +64,7 @@ class MainWindow : public QWidget {
     bool operator==(const Snapshot &) const = default;
   };
   Snapshot saved;
+  QString gamePath;
   QProgressDialog *waitingForGo = nullptr;
   std::unique_ptr<Go> go = std::make_unique<Go>();
   GomokuGame gomoku;
@@ -118,7 +119,7 @@ class MainWindow : public QWidget {
     announcedMoves = existingMoves;
     attemptedPoint = noPoint;
     bool isGo = settings.game == GameType::Go;
-    setWindowTitle(isGo ? "QtGo - Go" : "QtGo - Gomoku");
+    gamePath.clear();
     // A newly loaded score needs its own marks even after another scored game.
     marks->setChecked(false);
     const int size = settings.boardSize();
@@ -149,6 +150,16 @@ class MainWindow : public QWidget {
     return {game.moves(), game.result.code, game.marks};
   }
 
+  void updateTitle() {
+    QString title =
+        settings.game == GameType::Go ? "QtGo - Go" : "QtGo - Gomoku";
+    if (!gamePath.isEmpty())
+      title += " - " + QFileInfo(gamePath).fileName();
+    if (snapshot() != saved)
+      title += " *";
+    setWindowTitle(title);
+  }
+
   bool hasUnsavedGame() const {
     const auto &game = currentHistory();
     if (!game.inProgress())
@@ -160,16 +171,20 @@ class MainWindow : public QWidget {
     return snapshot() != saved;
   }
 
-  bool saveGame(const QString &loadingPath = {}) {
+  bool saveGame(const QString &loadingPath = {}, bool chooseFile = false) {
     QWidget *parent = this;
     if (historyDialog)
       parent = historyDialog;
     // Match the snapshot written by saveSgf, even if a reply arrives while
     // the file dialog is open.
     const auto before = snapshot();
-    if (!saveSgf(parent, GameRecord(currentHistory(), settings), loadingPath))
+    const auto path = saveSgf(parent, GameRecord(currentHistory(), settings),
+                              chooseFile ? QString{} : gamePath, loadingPath);
+    if (path.isEmpty())
       return false;
+    gamePath = path;
     saved = before;
+    updateTitle();
     if (historyDialog)
       historyDialog->gameSaved(snapshot() == saved);
     return true;
@@ -215,6 +230,9 @@ class MainWindow : public QWidget {
     QShortcut saveShortcut(QKeySequence::Save, &dialog, save,
                            &QAction::trigger);
     saveShortcut.setAutoRepeat(false);
+    QShortcut saveAsShortcut(QKeySequence::SaveAs, &dialog, saveAs,
+                             &QAction::trigger);
+    saveAsShortcut.setAutoRepeat(false);
     historyDialog = &dialog;
     const auto result = dialog.exec();
     historyDialog = nullptr;
@@ -290,6 +308,7 @@ class MainWindow : public QWidget {
   }
 
   void updateStatus(const QString &message, bool ready, bool canUndo) {
+    updateTitle();
     status.setText(message);
     layoutFooter();
     if (historyDialog)
@@ -375,6 +394,9 @@ class MainWindow : public QWidget {
     if (!loaded->replay.result.code.isEmpty() &&
         loaded->replay.result.code != saved.result)
       loaded->skipped.append("a result that disagrees with the board");
+    if (loaded->skipped.empty() && !QFileInfo(path).isSymbolicLink())
+      gamePath = QFileInfo(path).absoluteFilePath();
+    updateTitle();
     showSkipped(loaded->skipped);
     return true;
   }
@@ -626,11 +648,16 @@ class MainWindow : public QWidget {
       loadGame(QFileDialog::getOpenFileName(this, "Load game", {}, sgfFilter));
       board.setFocus();
     });
-    save = command(game, "&Save...", QKeySequence::Save, [this] {
-      saveGame();
+    auto saveCurrent = [this](bool chooseFile) {
+      saveGame({}, chooseFile);
       if (!historyDialog)
         board.setFocus();
-    });
+    };
+    save = command(game, "&Save", QKeySequence::Save,
+                   [saveCurrent] { saveCurrent(false); });
+    saveAs = command(game, "Save &As...", QKeySequence::SaveAs,
+                     [saveCurrent] { saveCurrent(true); });
+    connect(save, &QAction::enabledChanged, saveAs, &QAction::setEnabled);
     game->addSeparator();
     resign =
         command(game, "Resi&gn", Qt::CTRL | Qt::Key_R, &MainWindow::resignGame);
