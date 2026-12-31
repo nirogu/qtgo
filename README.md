@@ -85,7 +85,7 @@ with the full test suite installs it as a test dependency.
 ## Build from source
 
 Use a C++20 compiler, CMake 3.20 or newer, Ninja and the Qt 6 Widgets
-development files (Qt 6.4 or newer). On Arch Linux, run
+development files (Qt 6.8 or newer). On Arch Linux, run
 `sudo pacman -S --needed gcc cmake ninja qt6-base`.
 
 From the project root, build and launch the optimized application.

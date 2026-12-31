@@ -3,7 +3,7 @@ project(QtGo VERSION 1.5 LANGUAGES CXX)
 
 include(CTest)
 include(GNUInstallDirs)
-find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Widgets)
 
 option(QTGO_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 option(QTGO_ENABLE_SANITIZERS "Enable AddressSanitizer and UBSan" OFF)

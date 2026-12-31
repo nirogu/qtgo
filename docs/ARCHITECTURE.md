@@ -94,8 +94,8 @@ control the board marks independently of the panel.
 
 The main board's accessible description uses the same active point as
 keyboard activation. It combines the shared board coordinate format,
-position and visible score marks with the current preview color. On Qt
-6.8 and later, the focused board requests short intersection announcements
+position and visible score marks with the current preview color. The
+focused board requests short intersection announcements
 for keyboard navigation and manual score mark toggles.
 
 `MainWindow` compares the published move count with the count at the
@@ -106,7 +106,7 @@ while GNU Go checked the move. Loading and resuming start with the restored
 move count.
 
 The status label exposes this feedback as its accessible description.
-On Qt 6.8 and later the window combines it with the turn or result in one
+The window combines it with the turn or result in one
 board announcement. Position refreshes, automatic score marks and temporary
 GNU Go busy messages do not trigger separate announcements.
 

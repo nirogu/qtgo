@@ -6,12 +6,16 @@
 
 - Use the arrow keys to explore the main Go or Gomoku board with a screen
   reader. QtGo reports the coordinates, stone color or empty intersection,
-  last move, visible score marks and winning line at the cursor. With Qt 6.8
-  or newer, QtGo also requests spoken updates as you move the cursor.
+  last move, visible score marks and winning line at the cursor. QtGo
+  also requests spoken updates as you move the cursor.
 - Follow both players' moves with a screen reader, including computer
-  replies and captures away from the cursor. With Qt 6.8 or newer, QtGo
+  replies and captures away from the cursor. QtGo
   requests announcements for moves, rejected placements, turns, passes,
   Undo and game results.
+
+### Changed
+
+- QtGo now requires Qt 6.8 or newer.
 
 ### Fixed
 

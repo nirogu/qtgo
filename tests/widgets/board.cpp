@@ -122,9 +122,8 @@ void checkBoardPreview() {
   assert(move == QPoint(10, 9));
 }
 
-void expectAnnouncements([[maybe_unused]] const QStringList &expected,
+void expectAnnouncements(const QStringList &expected,
                          const std::function<void()> &action) {
-#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
   const bool active = QAccessible::isActive();
   QAccessible::setActive(true);
   static QStringList announcements;
@@ -135,9 +134,7 @@ void expectAnnouncements([[maybe_unused]] const QStringList &expected,
           announcements.append(
               static_cast<QAccessibleAnnouncementEvent *>(event)->message());
       });
-#endif
   action();
-#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
   QAccessible::installUpdateHandler(previous);
   // Some Qt platform plugins cannot activate accessibility offscreen.
   if (QAccessible::isActive() && announcements != expected)
@@ -145,7 +142,6 @@ void expectAnnouncements([[maybe_unused]] const QStringList &expected,
            qPrintable(expected.join(" | ")),
            qPrintable(announcements.join(" | ")));
   QAccessible::setActive(active);
-#endif
 }
 
 void checkAccessibleBoardCursor() {

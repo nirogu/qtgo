@@ -65,11 +65,9 @@ public:
     updateCursor();
   }
 
-  void announce([[maybe_unused]] const QString &text) {
-#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+  void announce(const QString &text) {
     QAccessibleAnnouncementEvent event(this, text);
     QAccessible::updateAccessibility(&event);
-#endif
   }
 
   void announceCursor() {

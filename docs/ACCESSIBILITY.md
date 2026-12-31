@@ -72,15 +72,15 @@ Focus the main board and use the arrow keys to explore one intersection
 at a time. The board's accessible name gives the game and size. Its
 description gives the coordinates and contents of the current intersection,
 plus whose turn it is when you can play. For example, after Black plays
-in the center of a 19 by 19 board, the description reads “K10, black
-stone, last move. White to play”.
+in the center of a 19 by 19 board, the description reads "K10, black
+stone, last move. White to play".
 
 Coordinates are available even when labels are hidden. Columns skip I,
 and rows count up from the bottom. The description also identifies
 points on a winning line in Gomoku. In Go, turn on **Score marks** with
 `S` when available to include territory and dead stones.
 
-With Qt 6.8 or later, QtGo requests a short announcement when you
+QtGo requests a short announcement when you
 move the keyboard cursor. For example, pressing Right from K10 on an
 empty board gives "L10, empty". Moving the mouse updates the description
 without requesting speech.
@@ -88,7 +88,7 @@ without requesting speech.
 ## Follow moves with a screen reader
 
 The status below the board includes an accessible description of the
-latest move or attempted placement. With Qt 6.8 or later, QtGo also
+latest move or attempted placement. QtGo also
 requests announcements for both players, including the computer. You
 can leave the cursor in place and follow play elsewhere on the board.
 
@@ -126,7 +126,7 @@ Follow the [contributing guide](CONTRIBUTING.md#build-and-test). Add or
 update tests for changed behavior and rebuild and run `ctest --preset dev` for code
 changes. Continuous integration runs the full suite, including offscreen
 tests for keyboard movement, placing stones and accessible descriptions.
-On Qt 6.8 and later the widget tests also check announcement events when
+The widget tests also check announcement events when
 the platform plugin supports accessibility.
 
 In your pull request, describe the task you tried, your environment,
@@ -171,7 +171,7 @@ maintainer takes over this statement and any open reports.
 
 ## Supported environments
 
-QtGo is a desktop application built with Qt 6.4 or newer. The project
+QtGo is a desktop application built with Qt 6.8 or newer. The project
 packages it for Arch Linux on x86-64 and runs automated tests on
 Ubuntu. Players can use a mouse or the
 [keyboard shortcuts](MANUAL.md#keyboard-shortcuts). The project has
@@ -185,9 +185,7 @@ The History dialog has a move list, but its board has no keyboard cursor.
 A capture announcement gives the number of stones removed. Explore the
 board with the arrow keys to check individual intersections.
 
-Automatic speech depends on the platform and screen reader. On Qt 6.4
-through 6.7 the board and status descriptions update without a separate
-announcement request.
+Automatic speech depends on the platform and screen reader.
 
 ## Feedback and improvements
 
