@@ -1,11 +1,12 @@
 # QtGo changelog
 
-## Unreleased
+## [1.7.1] - 2026-12-31
 
 ### Added
 
-- Install QtGo on Linux with Flatpak (including GNU Go) or a native
-  package for Debian, Ubuntu, Fedora or Arch Linux.
+- Install QtGo with Flatpak (including GNU Go) or a native package for
+  Debian, Ubuntu, Fedora or Arch Linux. These packages replace the
+  standalone Linux binary archive. See the [installation instructions](https://github.com/nirogu/qtgo/blob/v1.7.1/README.md#install-on-linux-x86-64).
 - Turn on **Settings -> Stone sounds** to hear a click when either player
   places a stone in Go or Gomoku.
 - **Save** updates the current file and **Save As** switches to another
@@ -236,6 +237,7 @@
 
 Initial release with Go and Gomoku against the computer or a local opponent.
 
+[1.7.1]: https://github.com/nirogu/qtgo/compare/v1.7...v1.7.1
 [1.7]: https://github.com/nirogu/qtgo/compare/v1.6...v1.7
 [1.6]: https://github.com/nirogu/qtgo/compare/v1.5...v1.6
 [1.5]: https://github.com/nirogu/qtgo/compare/v1.4...v1.5

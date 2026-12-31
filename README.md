@@ -22,7 +22,7 @@ save games in Smart Game Format (SGF).
 
 ## Install on Linux (x86-64)
 
-Download one package from [Releases](https://github.com/nirogu/qtgo/releases).
+Download the [latest release](https://github.com/nirogu/qtgo/releases/latest) for your system.
 Run the matching command in your download directory, replacing `FILE` with
 the downloaded filename.
 
