@@ -9,6 +9,8 @@
 
 ### Fixed
 
+- Screen readers now announce matches in the offline manual, including
+  when the search starts over or finds no matches.
 - Screen readers now announce the settings and available score breakdown
   when you open **Score details** after a Go game.
 - Screen readers can now read the full question in confirmation dialogs,

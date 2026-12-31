@@ -1,4 +1,5 @@
 #pragma once
+#include <QAccessible>
 #include <QComboBox>
 #include <QDialog>
 #include <QDir>
@@ -9,10 +10,32 @@
 #include <QScrollBar>
 #include <QShortcut>
 #include <QTextBlock>
+#include <QTextBoundaryFinder>
 #include <QTextBrowser>
 #include <QVBoxLayout>
 
 class ManualDialog : public QDialog {
+  static QString matchContext(const QTextCursor &match) {
+    const auto block = match.block();
+    const auto text = block.text();
+    const auto first = match.selectionStart() - block.position();
+    const auto last = match.selectionEnd() - block.position();
+    // Start inside the selection so a match at a sentence boundary stays in it.
+    QTextBoundaryFinder sentences(QTextBoundaryFinder::Sentence, text);
+    sentences.setPosition(first + 1);
+    const auto start = sentences.toPreviousBoundary();
+    sentences.setPosition(last - 1);
+    const auto end = sentences.toNextBoundary();
+    if (end - start <= 180)
+      return text.mid(start, end - start).simplified();
+
+    // Keep the matching words and nearby context in long passages.
+    return (text.mid(start, first - start).section(' ', -12) +
+            match.selectedText() +
+            text.mid(last, end - last).section(' ', 0, 11))
+        .simplified();
+  }
+
 public:
   explicit ManualDialog(QWidget *parent) : QDialog(parent) {
     setWindowTitle("QtGo User Manual");
@@ -72,14 +95,22 @@ public:
         return;
       auto document = reader->document();
       auto match = document->find(text, reader->textCursor());
-      if (match.isNull())
+      const bool wrapped = match.isNull();
+      if (wrapped)
         match = document->find(text);
+      QString message;
       if (match.isNull()) {
-        status->setText("No matches");
-        return;
+        message = "No matches";
+        status->setText(message);
+      } else {
+        status->clear();
+        reader->setTextCursor(match);
+        message = matchContext(match);
+        if (wrapped)
+          message.prepend("Back to the beginning. ");
       }
-      status->clear();
-      reader->setTextCursor(match);
+      QAccessibleAnnouncementEvent event(search, message);
+      QAccessible::updateAccessibility(&event);
     });
     reader->setFocus();
   }

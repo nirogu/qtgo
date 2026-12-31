@@ -39,7 +39,8 @@ ending the current game.
 
 Read the **[User Manual](docs/MANUAL.md)** for game settings, scoring,
 move history and keyboard shortcuts. Open it offline with **Help -> User
-Manual** or `F1`.
+Manual** or `F1`. Press `Ctrl+F` to search and `Enter` to step through
+matches.
 
 ### Command line
 

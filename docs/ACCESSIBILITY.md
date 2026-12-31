@@ -64,7 +64,10 @@ to confirm, or press `Esc` to cancel. Focus returns to the board.
 
 Press `F1` from the board to open the **User Manual**. Use `Tab` to reach
 the topic list or press `Ctrl+F` to find text. Press `Enter` for the next
-match. Press `Esc` to close the manual.
+match. Focus stays in the search field. QtGo requests an announcement of
+the matching sentence or a shorter excerpt for long passages. It also
+reports when the search returns to the beginning or finds no matches.
+Press `Esc` to close the manual.
 
 See the [shortcut list](MANUAL.md#keyboard-shortcuts) and
 [screen reader limitations](#known-limitations).

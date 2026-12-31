@@ -276,22 +276,40 @@ void WindowTest::checkUserManual() {
   auto search = dialog->findChild<QLineEdit *>();
   assert(search && search->hasFocus());
   auto topic = reader->textCursor().position();
-  search->returnPressed();
+  auto findNext = [&](const QStringList &expected) {
+    expectAnnouncements(expected, [&] {
+      QKeyEvent enter(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
+      QApplication::sendEvent(search, &enter);
+    });
+    assert(search->hasFocus());
+  };
+  findNext({});
   assert(reader->textCursor().position() == topic);
   assert(dialog->findChild<QLabel *>()->text().isEmpty());
 
   search->setText("Ctrl+F");
-  search->returnPressed();
+  findNext({"Ctrl+F in the manual"});
   assert(reader->textCursor().selectedText() == search->text());
   assert(reader->textCursor().selectionStart() > topic);
 
   search->setText("Positional superko");
-  search->returnPressed();
+  findNext({"Back to the beginning. Japanese rules default to Simple ko and "
+            "Chinese rules to Positional superko."});
   assert(reader->textCursor().selectedText() == search->text());
   assert(reader->textCursor().selectionStart() < topic);
   search->setText("no such topic");
-  search->returnPressed();
+  findNext({"No matches"});
   assert(dialog->findChild<QLabel *>()->text() == "No matches");
+
+  reader->setPlainText("First match. Second match. " +
+                       QString("Before ").repeated(20) + "match" +
+                       QString(" after").repeated(20) + ".");
+  search->setText("match");
+  findNext({"First match."});
+  findNext({"Second match."});
+  findNext({QString("Before ").repeated(11) + "match" +
+            QString(" after").repeated(11)});
+  findNext({"Back to the beginning. First match."});
 
   QKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
   QApplication::sendEvent(search, &escape);
