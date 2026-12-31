@@ -248,9 +248,6 @@ private:
     for (auto button : {&advanced, &about})
       button->setArrowType(button->isChecked() ? Qt::DownArrow
                                                : Qt::RightArrow);
-    form.setRowVisible(&summary, isGo && !advanced.isChecked());
-    form.setRowVisible(&ko, isGo && advanced.isChecked());
-    form.setRowVisible(&komi, isGo && advanced.isChecked());
     form.setRowVisible(&explanation, !isGo || about.isChecked());
     const bool computer = players.currentData().value<Stone>() != Stone::Empty;
     form.setRowVisible(&gomokuSize, !isGo);
@@ -265,16 +262,30 @@ private:
   void fitToScreen() {
     const auto available = screen()->availableGeometry();
     const auto margins = layout()->contentsMargins();
+    // Reserve the expanded Go form's width, including any scrollbar.
+    const bool isGo = gameType.currentData().value<GameType>() == GameType::Go;
+    form.setRowVisible(&summary, false);
+    form.setRowVisible(&ko, isGo);
+    form.setRowVisible(&komi, isGo);
     const int width = qMax(form.sizeHint().width(), buttons.sizeHint().width());
-    const int height = form.hasHeightForWidth() ? form.heightForWidth(width)
-                                                : form.sizeHint().height();
+    auto formHeight = [&] {
+      return form.hasHeightForWidth() ? form.heightForWidth(width)
+                                      : form.sizeHint().height();
+    };
     const int extra = margins.top() + margins.bottom() +
                       buttons.sizeHint().height() + layout()->spacing();
     // Reserve room for the window frame. Only the options can scroll.
     const int limit =
         qMax(1, available.height() - extra - 2 * fontMetrics().height());
-    const int bar =
-        height > limit ? scroll.verticalScrollBar()->sizeHint().width() : 0;
+    const int bar = formHeight() > limit
+                        ? scroll.verticalScrollBar()->sizeHint().width()
+                        : 0;
+    if (isGo && !advanced.isChecked()) {
+      form.setRowVisible(&ko, false);
+      form.setRowVisible(&komi, false);
+      form.setRowVisible(&summary, true);
+    }
+    const int height = formHeight();
     fields.setMinimumHeight(height);
     resize(width + bar + margins.left() + margins.right(),
            qMin(height, limit) + extra);

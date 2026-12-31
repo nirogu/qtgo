@@ -87,11 +87,14 @@ void checkSetupSections() {
   assert(!visibleText("<b>Rules</b>") && !visibleText("<b>Computer</b>"));
   assert(!komi->isVisible() && visibleText("Ko: Simple"));
   assert(!visibleText("Japanese rules"));
+  const int initialWidth = dialog.width();
   toggle(advanced);
+  assert(dialog.width() == initialWidth);
   assert(komi->isVisible() && !visibleText("Ko: Simple"));
   selectOption(dialog, "Situational superko");
   komi->setValue(4.5);
   toggle(advanced);
+  assert(dialog.width() == initialWidth);
   assert(visibleText("Situational superko") && visibleText(komi->text()));
   assert(dialog.collectSettings().go.komi() == 4.5);
   toggle(about);

@@ -1,5 +1,12 @@
 # QtGo changelog
 
+## Unreleased
+
+### Fixed
+
+- The Go **New game** dialog keeps the same width when you expand or
+  collapse **Advanced rules**.
+
 ## [1.7] - 2026-12-31
 
 ### Added
