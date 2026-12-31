@@ -125,6 +125,10 @@ struct GameHistory {
   GameResult result;
   ScoreMarks marks;
 
+  Stone firstPlayer() const {
+    return positions.first().black.empty() ? Stone::Black : Stone::White;
+  }
+
   qsizetype moveCount() const { return positions.size() - 1; }
 
   bool inProgress() const { return result.code.isEmpty() && moveCount() > 0; }

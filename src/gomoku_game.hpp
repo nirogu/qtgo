@@ -87,7 +87,8 @@ public:
 
   // Restore already recorded every position, including the last one.
   void publishState() {
-    positionChanged(record.positions.last());
+    if (positionChanged)
+      positionChanged(record.positions.last());
     if (game.finished()) {
       const auto winner = game.winner();
       if (game.resigned())

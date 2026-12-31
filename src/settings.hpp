@@ -113,4 +113,6 @@ struct Settings {
   Stone computer = Stone::White; // Empty for two human players.
   GoSettings go;
   GomokuSettings gomoku;
+
+  int boardSize() const { return game == GameType::Go ? go.size : gomoku.size; }
 };

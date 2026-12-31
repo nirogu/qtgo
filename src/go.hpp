@@ -91,8 +91,9 @@ private:
 
   QString playCommand(Stone color, Move move) const {
     Q_ASSERT(move.kind == Move::Pass || move.kind == Move::Place);
-    auto v = move.kind == Move::Pass ? QString("PASS")
-                                     : gtp::vertex(settings.size, move.point);
+    auto v = move.kind == Move::Pass
+                 ? QString("PASS")
+                 : boardCoordinate(settings.size, move.point);
     return "play " + gtp::color(color) + " " + v;
   }
 
@@ -292,7 +293,8 @@ private:
     const auto session = engine.generation();
     board.lastMove = turns.lastMove();
     record.setPositionAt(turns.moves.size(), board);
-    positionChanged(std::move(board));
+    if (positionChanged)
+      positionChanged(std::move(board));
     if (session == engine.generation())
       advanceTurn();
   }

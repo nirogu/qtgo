@@ -156,6 +156,19 @@ void checkScrollableSetup() {
   assert(dialog.frameGeometry().bottom() <= available.bottom());
   auto scroll = dialog.findChild<QScrollArea *>();
   assert(scroll && !scroll->isAncestorOf(buttons));
+  // Switching games must restore the expanded form without moving focus.
+  const auto expanded = dialog.size();
+  auto game = setupControl<QComboBox>(dialog, "Game");
+  game->setFocus();
+  for (auto key : {Qt::Key_Down, Qt::Key_Up}) {
+    QKeyEvent change(QEvent::KeyPress, key, Qt::NoModifier);
+    QApplication::sendEvent(game, &change);
+    QApplication::processEvents();
+    assert(game->hasFocus());
+    assert(dialog.findChild<QDoubleSpinBox *>()->isVisible() ==
+           (key == Qt::Key_Up));
+  }
+  assert(dialog.size() == expanded);
   // Exercise scrolling even on a tall screen.
   dialog.resize(dialog.width(), 400);
   QApplication::processEvents();
@@ -251,12 +264,8 @@ void checkAboutDialog() {
   assert(report.contains("Display platform: " + QApplication::platformName()));
   if (!QStandardPaths::findExecutable("gnugo").isEmpty())
     assert(report.contains(QRegularExpression(R"(GNU Go version: [0-9.]+$)")));
-  QTimer timeout;
-  timeout.setSingleShot(true);
-  timeout.start(4000);
-  while (!copy->isEnabled() && timeout.isActive())
-    QApplication::processEvents(QEventLoop::WaitForMoreEvents);
-  assert(copy->isEnabled() && copy->text() == "Copy system info");
+  assert(waitUntil([&] { return copy->isEnabled(); }, 4000));
+  assert(copy->text() == "Copy system info");
   ScopedPath missing("/nonexistent");
   copy->click();
   assert(

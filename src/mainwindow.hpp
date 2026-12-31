@@ -121,7 +121,7 @@ class MainWindow : public QWidget {
     setWindowTitle(isGo ? "QtGo - Go" : "QtGo - Gomoku");
     // A newly loaded score needs its own marks even after another scored game.
     marks->setChecked(false);
-    const int size = isGo ? settings.go.size : settings.gomoku.size;
+    const int size = settings.boardSize();
     board.setAccessibleName(
         QString("%1 board, %2 by %2").arg(isGo ? "Go" : "Gomoku").arg(size));
     board.reset(size);
@@ -154,9 +154,7 @@ class MainWindow : public QWidget {
     if (!game.inProgress())
       return false;
     // A computer opening alone needs no save prompt, even with a handicap.
-    const auto first =
-        game.positions.first().black.empty() ? Stone::Black : Stone::White;
-    if (game.moveCount() == 1 && settings.computer == first &&
+    if (game.moveCount() == 1 && settings.computer == game.firstPlayer() &&
         saved.moves.empty())
       return false;
     return snapshot() != saved;
@@ -245,7 +243,7 @@ class MainWindow : public QWidget {
 
     const auto &after = game.positions.last();
     const bool isGo = settings.game == GameType::Go;
-    const int size = isGo ? settings.go.size : settings.gomoku.size;
+    const int size = settings.boardSize();
     if (count == previous) {
       if (!ready || attempt == noPoint)
         return {};
@@ -406,7 +404,6 @@ class MainWindow : public QWidget {
     progress.setWindowTitle(title);
     QString statusText;
     Go::Phase phase = Go::Phase::Busy;
-    restored->positionChanged = [](Position) {};
     restored->status = [&](QString message, Go::Phase next) {
       if (next == Go::Phase::Busy)
         return;

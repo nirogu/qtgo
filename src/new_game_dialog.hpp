@@ -121,8 +121,7 @@ private:
     goLevel.setValue(options.go.level);
     select(gomokuLevel, options.gomoku.level);
     noResign.setChecked(options.go.neverResign);
-    updateHelp();
-    updateVisibility();
+    updateForm();
   }
 
   void buildLayout(bool goAvailable) {
@@ -189,18 +188,14 @@ private:
     connect(&rules, &QComboBox::activated, this, &NewGameDialog::selectRules);
     connect(&handicap, &QComboBox::currentIndexChanged, this,
             &NewGameDialog::changeHandicap);
-    for (auto box : {&gameType, &overlines})
+    for (auto box : {&gameType, &players, &overlines})
       connect(box, &QComboBox::currentIndexChanged, this,
-              &NewGameDialog::updateHelp);
-    connect(&ko, &QComboBox::activated, this, &NewGameDialog::updateHelp);
+              &NewGameDialog::updateForm);
+    connect(&ko, &QComboBox::activated, this, &NewGameDialog::updateForm);
     connect(&komi, &QDoubleSpinBox::valueChanged, this,
             &NewGameDialog::updateSummary);
     for (auto button : {&advanced, &about})
-      connect(button, &QToolButton::toggled, this,
-              &NewGameDialog::updateVisibility);
-    for (auto box : {&gameType, &players})
-      connect(box, &QComboBox::currentIndexChanged, this,
-              &NewGameDialog::updateVisibility);
+      connect(button, &QToolButton::toggled, this, &NewGameDialog::updateForm);
     connect(&buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(&buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
   }
@@ -211,14 +206,14 @@ private:
                             .rules = rules.currentData().value<Rules>()};
     select(ko, options.go.ko);
     komi.setValue(options.go.komi());
-    updateHelp();
+    updateForm();
   }
 
   void changeHandicap() {
     options.go.setKomi(komi.value());
     options.go.handicap = handicap.currentData().toInt();
     komi.setValue(options.go.komi());
-    updateHelp();
+    updateForm();
   }
 
   void updateSummary() {
@@ -227,20 +222,11 @@ private:
     advanced.setAccessibleDescription(summary.text());
   }
 
-  void updateHelp() {
+  void updateForm() {
     updateSummary();
-    if (gameType.currentData().value<GameType>() == GameType::Gomoku) {
-      const auto &option = variants[overlines.currentIndex()];
-      explanation.setText(option.description);
-    } else {
-      explanation.setText(goExplanation());
-    }
-    if (isVisible())
-      fitToScreen();
-  }
-
-  void updateVisibility() {
-    bool isGo = gameType.currentData().value<GameType>() == GameType::Go;
+    const bool isGo = gameType.currentData().value<GameType>() == GameType::Go;
+    explanation.setText(isGo ? goExplanation()
+                             : variants[overlines.currentIndex()].description);
     QWidget *goRows[] = {&goSize,   &rulesGap, &rules,
                          &handicap, &advanced, &about};
     for (auto row : goRows)
@@ -256,14 +242,13 @@ private:
     form.setRowVisible(&computerGap, computer && isGo);
     form.setRowVisible(&goLevel, computer && isGo);
     form.setRowVisible(&noResign, computer && isGo);
-    fitToScreen();
+    fitToScreen(isGo);
   }
 
-  void fitToScreen() {
+  void fitToScreen(bool isGo) {
     const auto available = screen()->availableGeometry();
     const auto margins = layout()->contentsMargins();
     // Reserve the expanded Go form's width, including any scrollbar.
-    const bool isGo = gameType.currentData().value<GameType>() == GameType::Go;
     form.setRowVisible(&summary, false);
     form.setRowVisible(&ko, isGo);
     form.setRowVisible(&komi, isGo);

@@ -104,12 +104,7 @@ void checkGnuGoSelection() {
         [&](auto label) { return label->text().startsWith(text); });
   };
   auto waitForMessage = [&](const QString &text) {
-    QTimer timeout;
-    timeout.setSingleShot(true);
-    timeout.start(5000);
-    while (!shows(text) && timeout.isActive())
-      QApplication::processEvents(QEventLoop::WaitForMoreEvents);
-    assert(shows(text));
+    assert(waitUntil([&] { return shows(text); }));
   };
   assert(shows("QtGo will run the selected file"));
   waitForMessage("GNU Go 3.8 detected");
@@ -166,6 +161,17 @@ void checkCustomGnuGo() {
     auto dialog =
         dynamic_cast<NewGameDialog *>(QApplication::activeModalWidget());
     assert(dialog);
+    auto locate = mainButton(*dialog, "Locate GNU Go...");
+    QTimer::singleShot(0, [] {
+      auto picker =
+          dynamic_cast<GnuGoDialog *>(QApplication::activeModalWidget());
+      assert(picker);
+      picker->reject();
+    });
+    locate->click();
+    assert(locate->isVisible() &&
+           dialog->collectSettings().game == GameType::Gomoku);
+
     QTimer::singleShot(0, [&] {
       auto picker =
           dynamic_cast<GnuGoDialog *>(QApplication::activeModalWidget());
@@ -175,16 +181,10 @@ void checkCustomGnuGo() {
       picker->selectFile(directory.path());
       assert(!ok->isEnabled());
       picker->selectFile(program);
-      QTimer timeout;
-      timeout.setSingleShot(true);
-      timeout.start(5000);
-      while (!ok->isEnabled() && timeout.isActive())
-        QApplication::processEvents(QEventLoop::WaitForMoreEvents);
-      assert(ok->isEnabled());
+      assert(waitUntil([&] { return ok->isEnabled(); }));
       assert(gnugo::executable(store).isEmpty());
       ok->click();
     });
-    auto locate = mainButton(*dialog, "Locate GNU Go...");
     locate->setFocus();
     for (auto type : {QEvent::KeyPress, QEvent::KeyRelease}) {
       QKeyEvent space(type, Qt::Key_Space, Qt::NoModifier);

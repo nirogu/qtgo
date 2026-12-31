@@ -14,8 +14,6 @@ inline QString color(Stone stone) {
   return stone == Stone::Black ? "black" : "white";
 }
 
-inline QString vertex(int n, QPoint p) { return boardCoordinate(n, p); }
-
 inline QPoint point(int n, const QString &v) {
   if (v.size() < 2 || v.size() > 3)
     return noPoint;

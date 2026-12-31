@@ -83,7 +83,6 @@ static void checkResignationEstimate(const QByteArray &command,
   QEventLoop loop;
   Go go;
   Go::Phase phase{};
-  go.positionChanged = [](Position) {};
   go.status = [&](QString, Go::Phase next) {
     phase = next;
     if (phase != Go::Phase::Busy)
@@ -219,7 +218,6 @@ static void checkRestartWhileThinking() {
   Go go;
   const GoSettings settings{.size = 9, .level = 0};
   Go::Phase currentPhase{};
-  go.positionChanged = [](Position) {};
   go.status = [&](QString, Go::Phase phase) {
     currentPhase = phase;
     if (phase != Go::Phase::Busy &&
@@ -249,7 +247,6 @@ static void checkRestartFromStatus() {
     QEventLoop loop;
     Go go;
     bool restarted = false;
-    go.positionChanged = [](Position) {};
     go.status = [&](const QString &message, Go::Phase phase) {
       if (!restarted && message == interrupt) {
         restarted = true;
@@ -527,7 +524,6 @@ static void checkLongGoGame() {
   Go go;
   QEventLoop loop;
   Go::Phase phase{};
-  go.positionChanged = [](Position) {};
   go.status = [&](QString, Go::Phase next) {
     phase = next;
     if (next != Go::Phase::Busy && next != Go::Phase::Thinking)
@@ -581,7 +577,6 @@ static void checkRejectedUndo() {
   FakeGnuGo engine("gg-undo 2", "? cannot undo");
   Go go;
   QEventLoop loop;
-  go.positionChanged = [](Position) {};
   go.status = quitWhenReady(loop);
   GameReplay replay;
   replay.moves = {Move::place({3, 5}), passMove};
@@ -602,7 +597,6 @@ static void checkRejectedReplay() {
   QEventLoop loop;
   QString status;
   Go::Phase currentPhase{};
-  go.positionChanged = [](Position) {};
   go.status = [&](QString message, Go::Phase phase) {
     currentPhase = phase;
     status = message;
@@ -683,7 +677,6 @@ static void checkCaptureAndKo() {
 static void checkRestoredHandicap() {
   QEventLoop loop;
   Go go;
-  go.positionChanged = [](Position) {};
   go.status = quitWhenReady(loop);
   const GoSettings options{.size = 9, .level = 0, .handicap = 2};
   GameReplay replay;
@@ -739,7 +732,6 @@ static void checkRestoredScore() {
   assert(saved.error.isEmpty() && saved.skipped.isEmpty());
   QEventLoop loop;
   Go go;
-  go.positionChanged = [](Position) {};
   go.status = [&](QString, Go::Phase phase) {
     if (phase != Go::Phase::Busy)
       loop.quit();

@@ -37,6 +37,8 @@ add_executable(qtgo
   src/confirmation.hpp
   src/game_record.hpp
   src/game_types.hpp
+  src/gnugo.hpp
+  src/gnugo_dialog.hpp
   src/go.hpp
   src/go_score.hpp
   src/gomoku.hpp

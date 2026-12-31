@@ -34,15 +34,22 @@ inline QPushButton *mainButton(QWidget &window, const QString &name) {
   qFatal("Missing button: %s", qPrintable(name));
 }
 
+inline bool waitUntil(auto condition, int timeoutMs = 5000) {
+  QTimer timeout;
+  timeout.setSingleShot(true);
+  timeout.start(timeoutMs);
+  while (!condition()) {
+    if (!timeout.isActive())
+      return false;
+    QApplication::processEvents(QEventLoop::WaitForMoreEvents);
+  }
+  return true;
+}
+
 inline QString copySystemReport(QPushButton *copy) {
   QApplication::clipboard()->clear();
   copy->click();
-  QTimer timeout;
-  timeout.setSingleShot(true);
-  timeout.start(5000);
-  while (copy->text() != "Copied!" && timeout.isActive())
-    QApplication::processEvents(QEventLoop::WaitForMoreEvents);
-  assert(copy->text() == "Copied!");
+  assert(waitUntil([&] { return copy->text() == "Copied!"; }));
   return QApplication::clipboard()->text();
 }
 
@@ -133,12 +140,7 @@ struct WindowTest {
   }
 
   void waitForStatus(const QString &expected) {
-    QTimer timeout;
-    timeout.setSingleShot(true);
-    timeout.start(15000);
-    while (timeout.isActive() && status->text() != expected)
-      QApplication::processEvents(QEventLoop::WaitForMoreEvents);
-    if (status->text() != expected)
+    if (!waitUntil([&] { return status->text() == expected; }, 15000))
       qFatal("Expected '%s', got '%s'", qPrintable(expected),
              qPrintable(status->text()));
   }

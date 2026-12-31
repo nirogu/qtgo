@@ -1,6 +1,7 @@
 #include "game_record.hpp"
 #include "go_score.hpp"
 #include "gomoku_game.hpp"
+#include "gtp.hpp"
 #include "helpers.hpp"
 #include "preferences.hpp"
 #include "sgf_reader.hpp"
@@ -392,21 +393,21 @@ static void checkInvalidPreferences() {
 
 static void checkCoordinates() {
   for (int n : {9, 13, 19}) {
-    assert(gtp::vertex(n, {0, 0}) == "A" + QString::number(n));
-    assert(gtp::vertex(n, {7, n - 1}) == "H1");
-    assert(gtp::vertex(n, {8, n - 1}) == "J1");
-    assert(gtp::vertex(n, {n, 0}).isEmpty());
-    assert(gtp::vertex(n, {0, n}).isEmpty());
-    assert(gtp::vertex(n, {-1, 0}).isEmpty());
-    assert(gtp::vertex(n, {0, -1}).isEmpty());
+    assert(boardCoordinate(n, {0, 0}) == "A" + QString::number(n));
+    assert(boardCoordinate(n, {7, n - 1}) == "H1");
+    assert(boardCoordinate(n, {8, n - 1}) == "J1");
+    assert(boardCoordinate(n, {n, 0}).isEmpty());
+    assert(boardCoordinate(n, {0, n}).isEmpty());
+    assert(boardCoordinate(n, {-1, 0}).isEmpty());
+    assert(boardCoordinate(n, {0, -1}).isEmpty());
   }
-  assert(gtp::vertex(13, {12, 0}) == "N13");
-  assert(gtp::vertex(19, {18, 18}) == "T1");
+  assert(boardCoordinate(13, {12, 0}) == "N13");
+  assert(boardCoordinate(19, {18, 18}) == "T1");
 
   for (int n : {9, 13, 19})
     for (int x = 0; x < n; ++x)
       for (int y = 0; y < n; ++y)
-        assert(gtp::point(n, gtp::vertex(n, {x, y})) == QPoint(x, y));
+        assert(gtp::point(n, boardCoordinate(n, {x, y})) == QPoint(x, y));
   for (QString v :
        {"PASS", "", "A", "I5", "T1", "A10", "A0", "B-1", "C01", "D+1", "E4x"})
     assert(gtp::point(9, v) == noPoint);
@@ -862,7 +863,6 @@ static void checkForbiddenDraw() {
 static void checkLocalResignation() {
   GomokuGame game;
   QString status;
-  game.positionChanged = [](Position) {};
   game.status = [&](QString message) { status = message; };
   game.start({}, Stone::Empty);
   game.undo();
@@ -916,7 +916,6 @@ static void checkRejectedMoves() {
 static void checkLocalDraw() {
   GomokuGame game;
   QString status;
-  game.positionChanged = [](Position) {};
   game.status = [&](QString message) { status = message; };
   GomokuSettings settings;
   game.start(settings, Stone::Empty);

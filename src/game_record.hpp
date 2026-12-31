@@ -1,5 +1,4 @@
 #pragma once
-#include "gtp.hpp"
 #include "settings.hpp"
 
 class GameRecord {
@@ -9,8 +8,7 @@ class GameRecord {
   double komi = 0;
 
   Stone color(int number) const {
-    const auto first =
-        history.positions.first().black.empty() ? Stone::Black : Stone::White;
+    const auto first = history.firstPlayer();
     return number % 2 ? first : opposite(first);
   }
 
@@ -27,7 +25,7 @@ public:
 
   GameRecord(const GameHistory &moves, const Settings &settings)
       : go(settings.game == GameType::Go), computer(settings.computer),
-        history(moves), size(go ? settings.go.size : settings.gomoku.size) {
+        history(moves), size(settings.boardSize()) {
     properties = "QC[" + settingNames::computers.value(computer) + "]";
     if (go) {
       auto &options = settings.go;
@@ -78,7 +76,7 @@ public:
     else if (move.kind == Move::Pass)
       action = "Pass";
     else
-      action = gtp::vertex(size, move.point);
+      action = boardCoordinate(size, move.point);
     return QString("%1. %2 %3")
         .arg(number)
         .arg(playerName(color(number)), action);
@@ -97,7 +95,7 @@ public:
       if (!stones.empty()) {
         out += QString("Black handicap (%1)").arg(stones.size());
         for (auto p : stones)
-          out += " " + gtp::vertex(size, p);
+          out += " " + boardCoordinate(size, p);
         out += "\n";
       }
     }
