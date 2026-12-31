@@ -29,6 +29,36 @@ void checkBoardCoordinates() {
   assert(board.grab().toImage() == plain);
 }
 
+void checkCoordinateFont() {
+  Board board;
+  board.setCoordinatesVisible(true);
+  auto render = [&](int pixels) {
+    auto font = board.font();
+    font.setPixelSize(pixels);
+    board.setFont(font);
+    return board.grab().toImage();
+  };
+
+  board.resize(640, 640);
+  const auto small = render(12);
+  const auto large = render(18);
+  assert(small != large);
+  // A larger font changes only the labels, never the playing area.
+  auto grid = small.rect().adjusted(small.width() / 10, small.height() / 10,
+                                    -small.width() / 10, -small.height() / 10);
+  assert(small.copy(grid) == large.copy(grid));
+
+  // On a 9x9 board the proportional size alone is already above 20 px.
+  board.reset(9);
+  assert(render(12) == render(24));
+  assert(render(24) != render(30));
+
+  // Oversized fonts converge on the largest size that fits the labels.
+  board.reset(19);
+  board.resize(320, 320);
+  assert(render(24) == render(48));
+}
+
 void checkBoardPreview() {
   Board board;
   board.resize(320, 320);

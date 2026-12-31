@@ -10,6 +10,8 @@
 
 ### Changed
 
+- Coordinate labels on the main board and in **History** now adapt to
+  the application font size and the space between intersections.
 - Stone previews are less transparent. A black-and-white square marks
   the cursor for both mouse and keyboard users, including around previews.
 

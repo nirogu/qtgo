@@ -10,6 +10,7 @@ void checkMoveAnnouncements();
 void checkGoCaptureAnnouncements();
 
 void checkBoardCoordinates();
+void checkCoordinateFont();
 void checkBoardPreview();
 void checkPersistentBoardCursor();
 void checkAccessibleBoardCursor();

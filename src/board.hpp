@@ -1,10 +1,12 @@
 #pragma once
 #include "settings.hpp"
 #include <QAccessible>
+#include <QFontMetricsF>
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QWidget>
+#include <QtMath>
 #include <functional>
 #include <utility>
 
@@ -251,10 +253,30 @@ private:
     }
   }
 
+  QFont coordinateFont(double spacing) const {
+    QFont label = font();
+    const int preferred = qMax(fontInfo().pixelSize(), qRound(spacing * .47));
+    // Leave space between labels, even with proportional digits.
+    for (int pixels = qMin(preferred, qFloor(spacing)); pixels > 1; --pixels) {
+      label.setPixelSize(pixels);
+      const QFontMetricsF metrics(label, this);
+      if (metrics.height() > spacing)
+        continue;
+      qreal widest = 0;
+      for (int i = 0; i < boardSize; ++i) {
+        widest = qMax(widest, metrics.horizontalAdvance(boardColumns.at(i)));
+        widest =
+            qMax(widest, metrics.horizontalAdvance(QString::number(i + 1)));
+      }
+      if (widest <= spacing * .9)
+        return label;
+    }
+    label.setPixelSize(1);
+    return label;
+  }
+
   void drawCoordinates(QPainter &p, double s) const {
-    QFont font = p.font();
-    font.setPixelSize(qBound(9, qRound(s * .47), 20));
-    p.setFont(font);
+    p.setFont(coordinateFont(s));
     for (int i = 0; i < boardSize; ++i) {
       const double start = (i - .5) * s;
       for (double side : {-1.5 * s, (boardSize - .5) * s}) {
