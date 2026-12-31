@@ -192,6 +192,27 @@ private:
     updateCursor();
   }
   void focusOutEvent(QFocusEvent *) override { update(); }
+
+  void jumpToLastMove() {
+    switch (current.lastMove.kind) {
+    case Move::Place:
+      cursorPoint = current.lastMove.point;
+      showCursor = true;
+      updateCursor();
+      announceCursor(); // Also repeat the location if we're already there.
+      break;
+    case Move::Start:
+      announce("No moves yet");
+      break;
+    case Move::Pass:
+      announce("The last move was a pass");
+      break;
+    case Move::Resign:
+      announce("The last move was a resignation");
+      break;
+    }
+  }
+
   void keyPressEvent(QKeyEvent *event) override {
     auto point = activePoint();
     QPoint delta;
@@ -199,6 +220,10 @@ private:
     case Qt::Key_Home:
       point = {boardSize / 2, boardSize / 2};
       break;
+    case Qt::Key_End:
+      if (!event->isAutoRepeat())
+        jumpToLastMove();
+      return;
     case Qt::Key_Left:
       delta = {-1, 0};
       break;

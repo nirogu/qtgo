@@ -94,6 +94,7 @@ game in reply to your move, this also takes back your move.
 Open **History** (`Ctrl+H`) and select any move.
 **First** shows the opening setup. **Last** shows the latest position.
 Press `Tab` from the move list to explore the board with the arrow keys.
+Press `End` on the board to jump to the stone played in the selected move.
 Press `Shift+Tab` to return to the selected move.
 Close the dialog to return to the latest position.
 

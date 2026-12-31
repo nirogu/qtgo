@@ -73,6 +73,15 @@ void checkMoveAnnouncements() {
     expectAnnouncements({"Black played H8. White to play"},
                         [&] { game.waitForStatus("White to play"); });
     assert(game.board->accessibleDescription() == "G8, empty. White to play");
+    expectAnnouncements({"H8, black stone, last move"},
+                        [&] { game.boardKey(Qt::Key_End); }, game.board,
+                        {"H8, black stone, last move. White to play"});
+    assert(game.board->accessibleDescription() ==
+           "H8, black stone, last move. White to play");
+    // Pressing End again repeats the location without changing the board.
+    expectAnnouncements(
+        {"H8, black stone, last move"}, [&] { game.boardKey(Qt::Key_End); },
+        game.board);
   }
 
   store.setValue("game", "go");
@@ -93,6 +102,10 @@ void checkMoveAnnouncements() {
                         game.board,
                         {"D4, empty", "D4, black stone, last move",
                          "D4, black stone, last move. White to play"});
+    game.boardKey(Qt::Key_Home);
+    game.boardKey(Qt::Key_End);
+    assert(game.board->accessibleDescription() ==
+           "D4, black stone, last move. White to play");
   }
   store.setValue("computer", "white");
   {
@@ -333,6 +346,10 @@ void WindowTest::checkHistory() {
     assert(dialog.isVisible() && dialog.focusWidget() == view);
     assert(list.currentRow() == 1 &&
            view->accessibleDescription() == "J8, empty");
+    key(Qt::Key_End);
+    assert(list.currentRow() == 1 &&
+           view->accessibleDescription() == "H8, black stone, last move");
+    key(Qt::Key_Right);
     key(Qt::Key_Home);
     assert(view->accessibleDescription() == "H8, black stone, last move");
     const QPointF center = view->rect().center();

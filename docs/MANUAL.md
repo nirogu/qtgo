@@ -43,7 +43,8 @@ previews your move on an empty intersection. You can still move the
 cursor while the computer thinks and after the game ends.
 
 The game checks whether the move is legal when you play it. A dot marks
-the last move.
+the last move. Press `End` to jump to that stone. The cursor stays in
+place at the start of a game, after a pass or after a resignation.
 
 The bottom of the window shows whose turn it is. Use **History** to
 review moves, **Undo** to take back a move or **Pass** to skip a turn
@@ -167,9 +168,10 @@ stones. Use **Previous** and **Next** to step through moves and **Last**
 to jump to the latest one. Close the dialog to return to the game.
 
 From the move list, press `Tab` to explore the read-only board. Use the
-arrow keys to move the cursor and `Home` to center it. Press `Shift+Tab`
-to return to the selected move. If you choose another move and press
-`Tab` again, the cursor stays on the same intersection.
+arrow keys to move the cursor and `Home` to center it. Press `End` to
+jump to the stone played in the selected move. Press `Shift+Tab` to
+return to the move list. If you choose another move and press `Tab`
+again, the cursor stays on the same intersection.
 
 To try a different continuation, select an earlier move or **Start** in
 the list, then choose **Resume from here**. **Yes** keeps the selected
@@ -203,6 +205,7 @@ the board to see its shortcut.
 | --- | --- |
 | Arrow keys | Move the board cursor |
 | `Home` | Center the board cursor |
+| `End` on the board | Jump to the last move in the displayed position |
 | `Space` or `Enter` | Play at the cursor on the main board |
 | `P` | Pass in Go |
 | `S` | Toggle score marks after a Go game |

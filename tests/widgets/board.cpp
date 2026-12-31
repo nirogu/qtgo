@@ -277,6 +277,8 @@ void checkAccessibleBoardCursor() {
     press(Qt::Key_Down);
   }
   assert(description() == "A1, empty");
+  expectAnnouncements({"No moves yet"}, [&] { press(Qt::Key_End); });
+  assert(description() == "A1, empty");
   expectAnnouncements({"E5, empty"}, [&] {
     press(Qt::Key_Left); // Already on the edge.
     press(Qt::Key_Home);
@@ -295,7 +297,15 @@ void checkAccessibleBoardCursor() {
   assert(description() == "E5, white stone, dead, black territory");
   press(Qt::Key_Left);
   assert(description() == "D5, empty, white territory");
+  expectAnnouncements({"The last move was a pass"},
+                      [&] { press(Qt::Key_End); });
+  assert(description() == "D5, empty, white territory");
   board.setScoreMarks({});
+  assert(description() == "D5, empty");
+  position.lastMove = resignMove;
+  board.setPosition(position);
+  expectAnnouncements({"The last move was a resignation"},
+                      [&] { press(Qt::Key_End); });
   assert(description() == "D5, empty");
   press(Qt::Key_Right);
   press(Qt::Key_Right);

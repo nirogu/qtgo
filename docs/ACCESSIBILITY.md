@@ -15,8 +15,8 @@ Navigate with the arrow keys, press `Enter` to choose a command or
    between settings and the arrow keys to change a selection. For Go,
    press `Space` on **Advanced rules** to show or hide Ko and Komi.
    **About these rules** expands the same way.
-2. Activate **Start** to focus the board. Press `C` for coordinate labels
-   and `Home` to center the cursor.
+2. Activate **Start** to focus the board. Press `C` for coordinate labels,
+   `Home` to center the cursor or `End` to jump to the last move.
 3. Move one intersection at a time with the arrow keys. A black-and-white
    square marks the cursor. On your turn, a translucent stone inside the
    square previews your move on an empty intersection.
@@ -45,8 +45,9 @@ Navigate with the arrow keys, press `Enter` to choose a command or
    and `Home` or `End` to jump to the start or end. Each numbered move
    shows the player's color followed by a coordinate, **Pass** or **Resign**.
    Press `Tab` to explore the read-only board with the arrow keys.
-   `Home` centers the cursor. Press `Shift+Tab` to return to the selected
-   move. The cursor stays on the same intersection across moves.
+   `Home` centers the cursor and `End` jumps to the stone played in the
+   selected move. Press `Shift+Tab` to return to the move list. The cursor
+   stays on the same intersection across moves.
    Press `Ctrl+C` to copy the full record or `Ctrl+S` to save it as SGF.
    Saving keeps your place in the list. Press `Esc` to return to the board.
 7. To continue from an earlier position, select it in the list, tab to
@@ -111,6 +112,11 @@ can leave the cursor in place and follow play elsewhere on the board.
   was occupied, illegal in Go or would make a forbidden overline in Gomoku.
 - QtGo reports passes, resignations, how many moves Undo removed, when
   the computer is thinking and the game result.
+
+Press `End` on the board to jump to the last move and hear its coordinates
+and stone color. Press `End` again to repeat the description. If no one
+has played yet or the last move was a pass or a resignation, QtGo
+announces that instead and leaves the cursor in place.
 
 Loading a game or resuming from History gives the current status without
 announcing each earlier move.
@@ -205,8 +211,8 @@ Ubuntu. Players can use a mouse or the
   reply without moving the cursor.
 - **Reviewing a game.** Press `Ctrl+H` and use `Up` and `Down` to hear
   each move. Press `Tab` to hear the current intersection on the read-only
-  board. Use the arrow keys to find stones, the last move or a Gomoku
-  winning line. Press `Shift+Tab` to return to the move list.
+  board. Press `End` to locate the selected move or use the arrow keys
+  to explore nearby stones. Press `Shift+Tab` to return to the move list.
   Saving from History keeps your place. After a Go game,
   press `D` to hear the settings and available score breakdown.
 - **Confirming an action.** Your screen reader can read the question and

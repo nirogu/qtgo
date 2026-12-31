@@ -4,6 +4,8 @@
 
 ### Added
 
+- Press `End` on the board to jump to the last move. On the **History**
+  board, `End` takes you to the stone played in the selected move.
 - Press `Tab` from the move list in **History** to explore the read-only
   board with the arrow keys and a screen reader. Press `Shift+Tab` to
   return to the list. The cursor stays on the same intersection across moves.
