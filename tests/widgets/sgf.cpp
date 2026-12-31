@@ -519,7 +519,10 @@ void WindowTest::checkGoSaveAndLoad() {
   assert(!menuCommand(window, Qt::Key_S)->isVisible());
   auto details = mainButton(window, "Score details");
   assert(details->isVisible() && !details->isChecked());
-  details->click();
+  expectAnnouncements(
+      {"Score details. Both players passed. 3 moves. Japanese rules. "
+       "6.5 komi. Score breakdown unavailable."},
+      [&] { details->click(); });
   assert(showsLabel("Japanese rules") && showsLabel("Both players passed") &&
          !showsLabel("Territory"));
   writeFixture(broken, "(;FF[4]GM[1]SZ[9]RU[Japanese];B[ai];W[ai])");

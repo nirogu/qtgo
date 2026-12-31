@@ -19,6 +19,10 @@ class ScoreDetails : public QFrame {
       for (auto label : {&name, &black, &white})
         label->setVisible(visible);
     }
+
+    QString spokenValues() const {
+      return "Black " + black.text() + ", White " + white.text() + ".";
+    }
   };
 
   Row header, territory, stones, dead, komi, total;
@@ -49,6 +53,17 @@ public:
     header.white.setText("White");
     note.setWordWrap(true);
     grid->addWidget(&note, index, 0, 1, 3);
+  }
+
+  QString spokenBreakdown() const {
+    // The game settings already include komi.
+    QString text = total.name.isHidden()
+                       ? note.text()
+                       : header.name.text() + ". " + total.spokenValues();
+    for (const auto row : {&territory, &stones, &dead})
+      if (!row->name.isHidden())
+        text += " " + row->name.text() + ". " + row->spokenValues();
+    return text;
   }
 
   void setScore(const GoScore &score) {

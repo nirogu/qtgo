@@ -273,7 +273,20 @@ void checkChineseScoreDetails() {
   test.waitForStatus("Black wins by resignation");
   assert(!test.showsLabel("Estimated score") &&
          !test.showsLabel("Chinese rules"));
-  test.press(Qt::Key_D);
+  auto details = mainButton(test.window, "Score details");
+  details->setFocus();
+  expectAnnouncements(
+      {"Score details. Estimated score at resignation. White leads by 4.2. "
+       "1 move. Chinese rules. 0.5 komi. 2 handicap stones. GNU Go plays White "
+       "at level 0. The marks differ from GNU Go's estimate, so totals are "
+       "hidden. Territory. Black 1, White 1. Living stones. Black 2, White 0."},
+      [&] {
+        for (auto type : {QEvent::KeyPress, QEvent::KeyRelease}) {
+          QKeyEvent space(type, Qt::Key_Space, Qt::NoModifier);
+          QApplication::sendEvent(details, &space);
+        }
+      });
+  assert(test.window.focusWidget() == details);
   assert(test.showsLabel(
       "Estimated score at resignation  -  White +4.2  -  1 move"));
   assert(test.showsLabel("Chinese rules  -  0.5 komi  -  2 handicap stones  -  "

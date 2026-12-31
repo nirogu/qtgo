@@ -106,6 +106,12 @@ can leave the cursor in place and follow play elsewhere on the board.
 Loading a game or resuming from History gives the current status without
 announcing each earlier move.
 
+After a Go game, press `D` or activate **Score details** to hear the move
+count, settings and available scoring information. QtGo reads Black's
+value first in each category. It identifies estimates after resignation
+and explains when totals are hidden. Press `D` to close the panel and
+again to repeat the announcement.
+
 ## Priorities
 
 - Let players set up a game, play moves and use dialogs with the

@@ -9,6 +9,8 @@
 
 ### Fixed
 
+- Screen readers now announce the settings and available score breakdown
+  when you open **Score details** after a Go game.
 - Screen readers can now read the full question in confirmation dialogs,
   including when you have unsaved moves.
 - After a Gomoku move, screen readers no longer report the previous

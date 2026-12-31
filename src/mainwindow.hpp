@@ -731,6 +731,17 @@ class MainWindow : public QWidget {
 
   void connectControls() {
     bindShortcut(showDetails, Qt::Key_D, "Score details");
+    // Automatic panel resets change the checked state without a click.
+    connect(&showDetails, &QPushButton::clicked, this, [this](bool expanded) {
+      if (!expanded)
+        return board.announce("Score details closed.");
+      auto text =
+          "Score details. " + summary.text() + ". " + rules.text() + ". ";
+      text.replace("  -  ", ". ").replace(" +", " leads by ");
+      board.announce(text + (breakdown.isHidden()
+                                 ? "Score breakdown unavailable."
+                                 : breakdown.spokenBreakdown()));
+    });
     bindShortcut(pass, Qt::Key_P, "Pass");
     bindShortcut(undo, QKeySequence::Undo, "Undo");
     board.play = [this](QPoint p) {

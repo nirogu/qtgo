@@ -112,6 +112,9 @@ void checkMoveAnnouncements() {
                           game.press(Qt::Key_P);
                           game.waitForStatus("White wins by 6.5 points");
                         });
+    game.press(Qt::Key_D);
+    assert(mainButton(game.window, "Score details")->isChecked());
+    // Undo collapses the panel without a separate closing announcement.
     expectAnnouncements({"2 moves undone. Black to play"}, [&] {
       game.press(QKeySequence::Undo);
       game.waitForStatus("Black to play");
@@ -405,13 +408,18 @@ void WindowTest::checkScoreMarks() {
   assert(details->isVisible() && !details->isChecked());
   assert(!showsLabel("Both players passed") && !showsLabel("Japanese rules") &&
          !showsLabel("Squares mark") && !marks->isVisible());
-  press(Qt::Key_D);
+  expectAnnouncements(
+      {"Score details. Both players passed. 22 moves. Japanese rules. "
+       "6.5 komi. Points. Black 37, White 33.5. Territory. Black 36, White 27. "
+       "Captures. Black 0, White 0. Dead opposing stones. Black 1, White 0."},
+      [&] { press(Qt::Key_D); });
+  assert(window.focusWidget() == board);
   assert(showsLabel("Both players passed  -  22 moves"));
   assert(showsLabel("Japanese rules  -  6.5 komi"));
   assert(details->isChecked() && showsLabel("Territory") &&
          showsLabel("Captures") && showsLabel("Dead opposing stones") &&
          showsLabel("37") && showsLabel("33.5"));
-  press(Qt::Key_D, true);
+  expectAnnouncements({}, [&] { press(Qt::Key_D, true); });
   assert(details->isChecked());
   assert(marks->isVisible() && marks->isChecked());
   assert(pass->isHidden() && setup->isVisible());
@@ -420,7 +428,7 @@ void WindowTest::checkScoreMarks() {
   assert(!toggle->isChecked() && !marks->isChecked());
   toggle->trigger();
   assert(marks->isChecked());
-  press(Qt::Key_D);
+  expectAnnouncements({"Score details closed."}, [&] { press(Qt::Key_D); });
   assert(!details->isChecked() && !showsLabel("Territory") &&
          !showsLabel("Both players passed") && !showsLabel("Japanese rules") &&
          !marks->isVisible() && toggle->isChecked());
