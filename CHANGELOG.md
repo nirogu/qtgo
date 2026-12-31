@@ -1,6 +1,6 @@
 # QtGo changelog
 
-## Unreleased
+## [1.7] - 2026-12-31
 
 ### Added
 
@@ -205,6 +205,7 @@
 
 Initial release with Go and Gomoku against the computer or a local opponent.
 
+[1.7]: https://github.com/nirogu/qtgo/compare/v1.6...v1.7
 [1.6]: https://github.com/nirogu/qtgo/compare/v1.5...v1.6
 [1.5]: https://github.com/nirogu/qtgo/compare/v1.4...v1.5
 [1.4]: https://github.com/nirogu/qtgo/compare/v1.3...v1.4
