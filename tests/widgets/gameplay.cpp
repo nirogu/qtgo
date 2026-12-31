@@ -285,7 +285,7 @@ void WindowTest::checkResumeFromHistory() {
   assert(status->text() == "Black to play");
   reviewGame([](QDialog &, QListWidget &list) { assert(list.count() == 1); });
 
-  newGame({"One player, Black", "15"});
+  newGame({"Play as Black", "15"});
   play();
   waitForStatus("Black to play");
   resumeFrom(1);
@@ -401,7 +401,7 @@ void WindowTest::checkHistory() {
   reviewGame([](QDialog &, QListWidget &list) {
     assert(list.count() == 1 && list.currentRow() == 0);
   });
-  newGame({"One player, Black"});
+  newGame({"Play as Black"});
   play();
   reviewGame([this](QDialog &, QListWidget &list) {
     assert(list.count() == 2);
@@ -508,7 +508,9 @@ void WindowTest::checkScoreMarks() {
       [&] { press(Qt::Key_D); });
   assert(window.focusWidget() == board);
   assert(showsLabel("Both players passed  -  22 moves"));
-  assert(showsLabel("Japanese rules  -  6.5 komi"));
+  assert(showsLabel("Japanese rules") &&
+         !showsLabel("Japanese rules  -  6.5 komi") && showsLabel("Komi") &&
+         showsLabel("6.5"));
   assert(details->isChecked() && showsLabel("Territory") &&
          showsLabel("Captures") && showsLabel("Dead opposing stones") &&
          showsLabel("37") && showsLabel("33.5"));
@@ -571,7 +573,9 @@ void WindowTest::checkScoreMarks() {
   }
   assert(details->isChecked() && showsLabel("Estimated points"));
   assert(showsLabel("Estimated score at resignation  -  Black +"));
-  assert(showsLabel("Japanese rules  -  6.5 komi"));
+  assert(showsLabel("Japanese rules") &&
+         !showsLabel("Japanese rules  -  6.5 komi") && showsLabel("Komi") &&
+         showsLabel("6.5"));
   assert(marks->isVisible() && marks->isChecked());
   const auto size = window.size();
   window.resize(window.minimumSizeHint());
@@ -684,7 +688,7 @@ void WindowTest::checkGoActions() {
 void WindowTest::checkGomokuActions() {
   press(Qt::Key_C);
   assert(coordinates->isChecked());
-  newGame({"Gomoku", "One player, Black"});
+  newGame({"Gomoku", "Play as Black"});
   assert(coordinates->isChecked());
   coordinates->trigger();
   assert(!coordinates->isChecked());

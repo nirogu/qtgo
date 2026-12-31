@@ -25,11 +25,11 @@ class NewGameDialog : public QDialog {
   QComboBox gameType, players, goSize, gomokuSize, gomokuLevel, overlines,
       rules, ko, handicap;
   QDoubleSpinBox komi;
-  QLabel rulesHeading{"<b>Rules</b>"}, computerHeading{"<b>Computer</b>"};
+  QWidget rulesGap, computerGap;
   QToolButton advanced, about;
   QLabel summary, explanation;
   QSpinBox goLevel;
-  QCheckBox noResign{"GNU Go never resigns"};
+  QCheckBox noResign{"Computer never resigns"};
   QDialogButtonBox buttons{QDialogButtonBox::Ok | QDialogButtonBox::Cancel};
 
 public:
@@ -71,8 +71,8 @@ private:
       model->item(0)->setEnabled(false);
       gameType.setItemText(0, "Go (requires GNU Go)");
     }
-    players.addItem("One player, Black", QVariant::fromValue(Stone::White));
-    players.addItem("One player, White", QVariant::fromValue(Stone::Black));
+    players.addItem("Play as Black", QVariant::fromValue(Stone::White));
+    players.addItem("Play as White", QVariant::fromValue(Stone::Black));
     players.addItem("Two players", QVariant::fromValue(Stone::Empty));
     goSize.addItems({"9", "13", "19"});
     gomokuSize.addItems({"15", "19"});
@@ -137,8 +137,7 @@ private:
     form.setSizeConstraint(QLayout::SetMinAndMaxSize);
     form.addRow("Game", &gameType);
     if (!goAvailable) {
-      auto hint = new QLabel(
-          "GNU Go was not found. Install it or select an executable.");
+      auto hint = new QLabel("Go requires GNU Go.");
       hint->setWordWrap(true);
       auto button = new QPushButton("Locate GNU Go...");
       form.addRow(hint);
@@ -158,9 +157,11 @@ private:
     form.addRow("Players", &players);
     form.addRow("Board size", &goSize);
     form.addRow("Board size", &gomokuSize);
-    form.addRow("Gomoku level", &gomokuLevel);
+    form.addRow("Computer level", &gomokuLevel);
     form.addRow("Variant", &overlines);
-    form.addRow(&rulesHeading);
+    for (auto gap : {&rulesGap, &computerGap})
+      gap->setFixedHeight(0);
+    form.addRow(&rulesGap);
     form.addRow("Ruleset", &rules);
     form.addRow("Handicap", &handicap);
     form.addRow(&advanced);
@@ -169,8 +170,8 @@ private:
     form.addRow("Komi", &komi);
     form.addRow(&about);
     form.addRow(&explanation);
-    form.addRow(&computerHeading);
-    form.addRow("GNU Go level", &goLevel);
+    form.addRow(&computerGap);
+    form.addRow("Computer level", &goLevel);
     form.addRow(&noResign);
 
     QWidget *previous = &noResign;
@@ -230,8 +231,7 @@ private:
     updateSummary();
     if (gameType.currentData().value<GameType>() == GameType::Gomoku) {
       const auto &option = variants[overlines.currentIndex()];
-      explanation.setText(
-          QString("<b>%1</b> - %2").arg(option.name, option.description));
+      explanation.setText(option.description);
     } else {
       explanation.setText(goExplanation());
     }
@@ -241,8 +241,8 @@ private:
 
   void updateVisibility() {
     bool isGo = gameType.currentData().value<GameType>() == GameType::Go;
-    QWidget *goRows[] = {&goSize,   &rulesHeading, &rules,
-                         &handicap, &advanced,     &about};
+    QWidget *goRows[] = {&goSize,   &rulesGap, &rules,
+                         &handicap, &advanced, &about};
     for (auto row : goRows)
       form.setRowVisible(row, isGo);
     for (auto button : {&advanced, &about})
@@ -256,7 +256,7 @@ private:
     form.setRowVisible(&gomokuSize, !isGo);
     form.setRowVisible(&gomokuLevel, computer && !isGo);
     form.setRowVisible(&overlines, !isGo);
-    form.setRowVisible(&computerHeading, computer && isGo);
+    form.setRowVisible(&computerGap, computer && isGo);
     form.setRowVisible(&goLevel, computer && isGo);
     form.setRowVisible(&noResign, computer && isGo);
     fitToScreen();
@@ -289,15 +289,11 @@ private:
   };
   static constexpr Variant variants[] = {
       {Overlines::Freestyle, "Freestyle",
-       "You win with five or more stones in a row."},
+       "Win with five or more stones in a row."},
       {Overlines::ExactFive, "Standard",
-       "You win with exactly five stones in a row. A row of six or more is "
-       "allowed but "
-       "doesn't count as a win."},
+       "Win with exactly five in a row. Longer lines are legal but don't win."},
       {Overlines::Forbidden, "Forbidden overlines",
-       "You win with exactly five stones in a row. You can't place a stone "
-       "that would make a "
-       "row of six or more."}};
+       "Win with exactly five in a row. Longer lines are forbidden."}};
 
   struct KoOption {
     const char *name, *argument, *description;

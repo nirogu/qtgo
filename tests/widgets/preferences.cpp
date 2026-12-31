@@ -47,7 +47,7 @@ void checkPreferencesAcrossWindows(const QString &path) {
       auto dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
       assert(dialog);
       selectOption(*dialog, "Standard");
-      selectOption(*dialog, "One player, White");
+      selectOption(*dialog, "Play as White");
       dialog->reject();
     });
     next.press(QKeySequence::New);

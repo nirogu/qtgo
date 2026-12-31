@@ -1,4 +1,4 @@
-.TH QTGO 6 "2026-12-30" "QtGo" "Games"
+.TH QTGO 6 "2026-12-31" "QtGo" "Games"
 .SH NAME
 qtgo \- play Go or Gomoku against the computer or a local opponent
 .SH SYNOPSIS
@@ -24,260 +24,16 @@ Later launches without a file start a fresh game with the last saved settings.
 QtGo restores the window size, position and coordinate labels.
 If GNU Go is missing, QtGo starts Gomoku and keeps your saved game choice.
 .PP
-The
-.B Game
-menu contains New game, Restart, Load, Save, Resign and Quit.
-The
-.B View
-menu contains Coordinates, History, Board theme and Stone style,
-plus Score marks when available.
-Choose
-.B Board theme
-for Honey (the default), Maple, Walnut or Slate.
-Choose
-.B Stone style
-for Shaded (the default) or Flat stones.
-Changes take effect immediately in both games and History.
-QtGo remembers these choices between sessions.
+Go requires GNU Go even for two human players.
+Gomoku includes a computer opponent.
+Use Game > New game to choose the game, rules and players.
+Press F1 from the board for the offline User Manual, including scoring,
+game review and the full shortcut list.
 .PP
-Choose
-.B User Manual
-from the
-.B Help
-menu to read the offline guide alongside the board.
-Select a topic or press Ctrl+F to search and Enter to find the next match.
-Press Esc to close the manual.
-.PP
-Choose
-.B Report issue
-from the
-.B Help
-menu to open the GitHub issue templates in your browser.
-.PP
-Choose
-.B About
-from the
-.B Help
-menu to see the QtGo and Qt versions.
-Choose
-.B QtGo on GitHub
-to open the project repository.
-For bug reports, choose
-.B Copy system info
-to copy the QtGo, Qt and GNU Go versions, operating system, CPU architecture
-and display platform to the clipboard.
-.PP
-Below the board, QtGo shows the turn, History, Undo and, in Go, Pass.
-When a game ends, QtGo shows the result and a New game button.
-.PP
-Choose
-.B New game
-from the Game menu to change games, board size, rules or players.
-Select
-.B Two players
-to take turns on the same device.
-Choose
-.B Start
-to save the settings and replace the current game.
-.B Cancel
-keeps the current game and settings.
-.PP
-Choose
-.B Restart
-to start a fresh game with the same settings.
-If the game is unfinished, QtGo asks for confirmation.
-Press Esc to keep the game.
-After the game ends, Restart takes effect immediately.
-Save first to keep the result.
-.PP
-Choose
-.B Restore defaults
-from the
-.B Settings
-menu and confirm to hide coordinates and return to Honey with Shaded stones.
-Both games' options reset for the next new game.
-The current game continues with the same rules and players.
-The window size and position reset on the next launch
-unless you move or resize the window first.
-Choose
-.B Cancel
-to discard the reset.
-.PP
-Click an intersection to play.
-A dot marks the last move.
-A black-and-white square marks the cursor for both mouse and keyboard.
-On your turn, a translucent stone inside the square previews your move
-on an empty intersection.
-Use the arrow keys to explore the board even while the computer thinks
-or after the game ends.
-.SS Go
-Choose a 9, 13 or 19 point square board and a Japanese or Chinese ruleset.
-Expand
-.B Advanced rules
-to change Ko and Komi.
-The collapsed section shows both values.
-Expand
-.B About these rules
-to read how the selected rules work.
-Use Space to expand or collapse either section.
-.PP
-Komi adjusts White's score.
-The default is 6.5 under Japanese rules and 7.5 under Chinese rules,
-or 0.5 with a handicap.
-The Ko setting controls whether moves can repeat earlier positions.
-QtGo saves one Go setup, including ko and komi.
-Select Japanese or Chinese again to restore its default ko and komi
-for the current handicap.
-.PP
-Black plays first unless a handicap is set.
-With a handicap, Black starts with two to nine stones and White plays first.
-Against the computer, choose a GNU Go level from 0 to 10 (default 5).
-Select
-.B GNU Go never resigns
-to keep the engine playing even when it expects to lose.
-These options are hidden in two-player games.
-.PP
-Choose
-.B Pass
-to skip a turn.
-Two consecutive passes end the game.
-If both players pass on an empty board, komi alone determines the result.
-Otherwise GNU Go scores the game.
-The summary shows the final score.
-.PP
-If either player resigns, the opponent wins.
-QtGo saves the win by resignation and requests a new estimate on load.
-.PP
-After either ending, choose
-.B Score details
-or press D to see the move count, rules, komi, any handicap and,
-against the computer, GNU Go's color and level.
-The panel includes the resignation estimate and a comparison of each
-player's points when available.
-Use Page Down, Page Up or the mouse wheel over the panel to scroll.
-Press D again to close it.
-.PP
-Japanese rules count territory, captures and dead opposing stones.
-Chinese rules count territory and living stones.
-Both count points under dead opposing stones as territory and add komi to White.
-After resignation, these points are estimates.
-QtGo hides totals if the marks give a different margin from the score or estimate.
-.PP
-Black and white squares show each player's territory.
-A red cross marks a dead stone.
-Use
-.B Score marks
-in Score details or the View menu to hide or show these marks when available.
-The S shortcut also works with Score details closed.
-Choose
-.B Undo and resume
-to resume play.
-Both single-player and two-player Go require GNU Go.
-.SS Gomoku
-On a 15 or 19 point square board, place five stones in a row
-horizontally, vertically or diagonally to win.
-The variant determines how a line of six or more stones is treated.
-.TP
-.B Standard
-The move is legal, but only a line of exactly five wins.
-.TP
-.B Freestyle
-Longer lines also win.
-.TP
-.B Forbidden overlines
-A move that makes a longer line is illegal.
-.PP
-If the next player has no legal move, the game is a draw.
-Gomoku includes a computer opponent and works without GNU Go.
-.PP
-In a one-player game, set
-.B Gomoku level
-to Beginner, Easy, Normal (default), Hard or Expert.
-Beginner varies its choice among promising moves.
-Easy plays the highest-rated move.
-Normal, Hard and Expert look ahead to anticipate replies.
-QtGo remembers the Go and Gomoku levels separately.
-.SS Saving and loading
-From the Game menu, choose
-.B Save
-to write the settings, moves and any result to a Smart Game Format
-.RI ( .sgf )
-file.
-If GNU Go stops unexpectedly, you can still save the moves shown in
-History. A move that was still being processed may be missing.
-.PP
-If an unfinished game has unsaved moves, QtGo asks before you close the
-window, resign, restart, start a new game or load another game.
-When resigning, choose
-.B Save and resign
-to keep the position before resignation or
-.B Resign without saving
-to end the game without writing a file.
-For other actions, choose
-.B Save
-or
-.BR Discard .
-Choose
-.B Cancel
-(the default) or press Esc to keep playing.
-The game also stays open if you cancel the file dialog or the save fails.
-.PP
-QtGo skips the save prompt for games with no moves, unchanged saved or
-loaded games and finished games.
-It also skips the prompt if the only move is the computer's opening move.
-Save a finished game manually to keep the result.
-.PP
-Choose
-.B Load
-from the Game menu to reopen a saved game.
-Loading leaves startup preferences unchanged.
-If the computer was thinking when you saved, it takes its turn after loading.
-Go games require GNU Go.
-.PP
-QtGo reads its own SGF exports.
-It follows the first branch of the first game and reports skipped information
-such as comments and side variations.
-Save to a new file to preserve the original.
-If the rules, board size, setup or moves are unsupported,
-QtGo keeps the current game open.
-.SS Move history
-Choose
-.B History
-below the board or in the View menu
-during play or after a game to review positions without changing the game.
-Select a move to see the board just after it.
-Use First, Previous, Next or Last to navigate.
-The starting position includes any handicap stones.
-Close the dialog to return to the game.
-.PP
-From the move list, press
-.B Tab
-to explore the read-only board.
-Use the arrow keys to move the cursor and Home to center it.
-Press End to jump to the stone played in the selected move.
-Press
-.B Shift+Tab
-to return to the selected move.
-The cursor stays on the same intersection when you select another move.
-.PP
-To continue from an earlier position, select a move or the starting position
-and choose
-.BR "Resume from here" .
-Choose
-.B Yes
-to keep the selected position and discard all later moves and any result.
-Choose
-.B No
-(the default) to stay in move history.
-The rules, players and handicap stay the same.
-If the computer is next, it plays automatically.
-Press Ctrl+S before resuming to keep a copy of the original game.
-.PP
-.B Copy moves
-copies the settings, numbered moves and any result as plain text.
-Press Ctrl+S to save the full game as SGF and keep your place in the list.
-Both actions include the whole game regardless of the selected move.
-Undo removes moves from the record.
+Use Game > Save to keep a game as SGF.
+Save finished games manually to keep the result.
+When loading an SGF collection, QtGo follows the first branch of the first game.
+Save to a new file to preserve comments and variations in the original.
 .SH OPTIONS
 These options work without a display or GNU Go.
 .TP
@@ -288,89 +44,32 @@ Print usage information and exit.
 Print the QtGo version and exit.
 .SH KEYBOARD CONTROLS
 .TP
-.B F1
-Open the User Manual from the board.
-.TP
-.B Alt+G, Alt+V, Alt+S, Alt+H
-Open the Game, View, Settings or Help menu.
-Use the arrow keys to navigate and Enter to select a command.
-.TP
-.B Arrow keys
-Move the board cursor.
-.TP
-.B Home
-Center the board cursor.
-.TP
-.B End
-On the board, jump to the last move in the displayed position.
-The cursor stays in place at the start of a game, after a pass or after a resignation.
+.B Arrow keys, Home, End
+Move the board cursor, center it or jump to the last move.
 .TP
 .B Space, Enter
-Play at the cursor on the main board.
-.TP
-.B C
-Toggle coordinates.
-Columns skip I and rows count up from the bottom.
+Play at the cursor.
 .TP
 .B P
-Pass in Go.
+Pass in Go. Two consecutive passes end the game.
 .TP
-.B S
-Toggle territory and dead stone marks after two passes or a resignation in Go.
-.TP
-.B D
-Show or hide score details after a Go game.
-.TP
-.B Page Down, Page Up
-Scroll through Score details.
+.B D, S
+Show score details or toggle available score marks after a Go game.
 .TP
 .B Ctrl+Z
-Undo one move in a two-player game.
-Against the computer, undo your last move and any computer reply.
-If the computer is still thinking, cancel its reply and undo your move.
-Passes and resignations count as moves.
-Undoing the last move of a finished game resumes play.
-.TP
-.B Ctrl+R
-Resign on your turn.
-Confirm to end the game and give your opponent the win.
+Undo one move in local play or your move and any computer reply.
 .TP
 .B Ctrl+H
-Open move history.
+Review move history.
 .TP
-.B Up, Down
-In the move list, review the previous or next move.
+.B Ctrl+S, Ctrl+O
+Save the full game or load an SGF file.
 .TP
-.B Home, End
-In the move list, show the starting or latest position.
+.B Ctrl+N, Ctrl+Shift+N
+Choose a new game or restart with the same settings.
 .TP
-.B Tab, Shift+Tab
-In move history, go from the move list to the board or back to the list.
-.TP
-.B Ctrl+C
-In move history, copy the game to the clipboard.
-.TP
-.B Ctrl+S
-Save the full game as SGF from the main board or move history.
-.TP
-.B Ctrl+O
-Load a saved SGF game.
-.TP
-.B Ctrl+N
-Open the new game dialog.
-.TP
-.B Ctrl+Shift+N
-Restart with the same settings.
-.TP
-.B Ctrl+Q
-Quit QtGo.
-QtGo offers to save unsaved moves in an unfinished game.
-.TP
-.B Tab, Shift+Tab
-Move to the next or previous control.
-.TP
-.B Esc
-Dismiss a menu or cancel a dialog.
+.B Ctrl+R, Ctrl+Q
+Resign or quit.
 .SH ENVIRONMENT
 .TP
 .B PATH
@@ -385,12 +84,9 @@ in the new game dialog or
 .B GNU Go executable
 in Settings.
 Browse to a trusted executable.
-QtGo runs it with
-.B \-\-version
-before allowing you to save the path.
 The path applies to future games and takes precedence even if the file moves.
 Choose
-.B Detect automatically (PATH)
+.B Detect automatically
 to clear the path.
 Restoring defaults also clears it.
 .SH FILES

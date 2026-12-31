@@ -70,6 +70,20 @@ class MainWindow : public QWidget {
 
   bool hasGnuGo() const { return !gnugo::executable(store).isEmpty(); }
 
+  QString scoreContext(bool includeKomi) const {
+    QStringList context{settings.go.rules == Rules::Japanese ? "Japanese rules"
+                                                             : "Chinese rules"};
+    if (includeKomi)
+      context << QString("%1 komi").arg(settings.go.komi());
+    if (settings.go.handicap)
+      context << QString("%1 handicap stones").arg(settings.go.handicap);
+    if (settings.computer != Stone::Empty)
+      context << QString("GNU Go plays %1 at level %2")
+                     .arg(playerName(settings.computer))
+                     .arg(settings.go.level);
+    return context.join("  -  ");
+  }
+
   void updateFooter(bool finished, const QString &goSummary = {}) {
     // Hide the outgoing button first so a narrow window doesn't grow.
     if (finished)
@@ -79,19 +93,8 @@ class MainWindow : public QWidget {
       pass.setVisible(settings.game == GameType::Go);
     const bool review = !goSummary.isEmpty();
     if (review) {
-      QStringList context{QString("%1 rules  -  %2 komi")
-                              .arg(settings.go.rules == Rules::Japanese
-                                       ? "Japanese"
-                                       : "Chinese")
-                              .arg(settings.go.komi())};
-      if (settings.go.handicap)
-        context << QString("%1 handicap stones").arg(settings.go.handicap);
-      if (settings.computer != Stone::Empty)
-        context << QString("GNU Go plays %1 at level %2")
-                       .arg(playerName(settings.computer))
-                       .arg(settings.go.level);
       summary.setText(goSummary);
-      rules.setText(context.join("  -  "));
+      rules.setText(scoreContext(!go->scoreDetails()));
     }
     showDetails.setChecked(false);
     showDetails.setVisible(review);
@@ -339,11 +342,18 @@ class MainWindow : public QWidget {
   }
 
   void showSkipped(const QStringList &items) {
-    if (!items.empty())
-      QMessageBox::information(
-          this, "Load game",
-          "Game loaded. QtGo skipped " + items.join(", ") +
-              ". Save to a new file to keep the original intact.");
+    if (items.empty())
+      return;
+    QMessageBox notice(QMessageBox::Information, "Load game",
+                       "Game loaded. QtGo skipped some information.",
+                       QMessageBox::Ok, this);
+    if (items.size() > 3)
+      notice.setDetailedText(items.join("\n"));
+    else
+      notice.setText("Game loaded. QtGo skipped " + items.join(", ") + ".");
+    notice.setInformativeText(
+        "Save to a new file to keep the original intact.");
+    notice.exec();
   }
 
   bool loadGame(const QString &path) {
@@ -357,8 +367,7 @@ class MainWindow : public QWidget {
                            "Settings -> GNU Go executable.");
       return false;
     }
-    if (!confirmLeave("Save the current game before loading another game?", {},
-                      path) ||
+    if (!confirmLeave("Save before loading another game?", {}, path) ||
         !restoreGame(loaded->settings, loaded->replay, "Load game"))
       return false;
     saved = snapshot();
@@ -431,14 +440,10 @@ class MainWindow : public QWidget {
 
   void restoreDefaults() {
     QMessageBox prompt(QMessageBox::Question, "Restore defaults",
-                       "Restore default settings for Go and Gomoku?",
-                       QMessageBox::Cancel, this);
+                       "Restore default settings?", QMessageBox::Cancel, this);
     prompt.setInformativeText(
-        "Your current game will continue with its existing rules and players. "
-        "GNU Go detection will reset to automatic. The board will switch to "
-        "Honey with Shaded stones and hide coordinates. The window size and "
-        "position will "
-        "reset on the next launch unless you move or resize it first.");
+        "This resets game preferences, board appearance, window settings and "
+        "GNU Go detection. Your current rules and players stay the same.");
     auto restore =
         prompt.addButton("Restore defaults", QMessageBox::AcceptRole);
     execConfirmation(prompt, QMessageBox::Cancel);
@@ -461,7 +466,7 @@ class MainWindow : public QWidget {
       return picker.exec() == QDialog::Accepted && hasGnuGo();
     };
     if (dialog.exec() == QDialog::Accepted &&
-        confirmLeave("Save the current game before starting a new game?")) {
+        confirmLeave("Save before starting a new game?")) {
       settings = dialog.collectSettings();
       useDefaultsForNewGame = false;
       preferences::save(store, settings);
@@ -479,7 +484,7 @@ class MainWindow : public QWidget {
       board.setFocus();
       return;
     }
-    if (!confirmLeave("Save the current game before restarting?",
+    if (!confirmLeave("Save before restarting?",
                       "Restart the game and clear its move history?")) {
       board.setFocus();
       return;
@@ -521,7 +526,7 @@ class MainWindow : public QWidget {
   }
 
   void closeEvent(QCloseEvent *event) override {
-    if (!confirmLeave("Save the current game before closing QtGo?")) {
+    if (!confirmLeave("Save before quitting?")) {
       event->ignore();
       board.setFocus();
       return;
@@ -765,7 +770,7 @@ class MainWindow : public QWidget {
       if (!expanded)
         return board.announce("Score details closed.");
       auto text =
-          "Score details. " + summary.text() + ". " + rules.text() + ". ";
+          "Score details. " + summary.text() + ". " + scoreContext(true) + ". ";
       text.replace("  -  ", ". ").replace(" +", " leads by ");
       board.announce(text + (breakdown.isHidden()
                                  ? "Score breakdown unavailable."

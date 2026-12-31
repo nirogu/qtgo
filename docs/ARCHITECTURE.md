@@ -2,21 +2,18 @@
 
 QtGo is a C++20 application built with Qt 6 Widgets. Both games share a
 board and window. Go delegates rules and scoring to a GNU Go process.
-Gomoku runs entirely inside QtGo.
+Gomoku runs entirely inside QtGo. See [Build and test](CONTRIBUTING.md#build-and-test)
+for the test suites and [the manual](MANUAL.md) for player controls.
 
 ## Starting a game
 
-[`main.cpp`](../src/main.cpp) parses arguments with `QCommandLineParser`
-before creating `QApplication` so help, version and usage errors work
-without a display. For graphical launches it creates a per-user `QSettings` store and
-passes it to [`MainWindow`](../src/mainwindow.hpp). The window owns the
-board, controls, game settings and both game controllers. It restores
-the window geometry, coordinates toggle and board appearance, then opens
-the optional SGF path with the same loader as **Game -> Load**.
-It starts a fresh game only
-when no file was supplied or loading failed or was canceled.
-If GNU Go is unavailable, the window selects Gomoku for this session
-without writing that fallback to the store.
+[`main.cpp`](../src/main.cpp) parses arguments before creating
+`QApplication` so help, version and usage errors work without a display.
+It passes a per-user `QSettings` store to [`MainWindow`](../src/mainwindow.hpp),
+which owns both controllers and the shared board. After restoring display
+preferences, the window opens any supplied SGF file through the normal
+loader. Otherwise, or if loading fails or is canceled, it starts a fresh
+game. Falling back to Gomoku leaves the saved game choice intact.
 
 [`gnugo.hpp`](../src/gnugo.hpp) resolves the per-user executable override
 or searches `PATH` when no override exists. The window passes the resolved
@@ -25,61 +22,38 @@ game settings and SGF. [`GnuGoDialog`](../src/gnugo_dialog.hpp) verifies
 custom selections with the same asynchronous version probe as About.
 It saves the preference independently of New game.
 
-[`preferences.hpp`](../src/preferences.hpp) validates saved game options
-and uses the defaults in [`settings.hpp`](../src/settings.hpp) for missing
-or invalid values. That header also defines the stable names shared by
-preferences and SGF files. `GoSettings` holds one ruleset with separate
-komi values for even and handicap games. Selecting a ruleset resets both
-values and ko. Accepting the dialog saves the game options, including
-the active komi and ko. The window saves changes to coordinates, board
-theme and stone style immediately and saves the geometry on close.
-It passes the same `BoardAppearance` to the live board and History.
-These display preferences stay separate from game settings and SGF.
+[`preferences.hpp`](../src/preferences.hpp) validates saved options against
+the defaults in [`settings.hpp`](../src/settings.hpp), which also defines
+stable names for preferences and SGF. Selecting a ruleset resets ko and
+both komi values in `GoSettings` (even and handicap games).
+
+The window saves display choices immediately and geometry on close.
+History shares the live board's `BoardAppearance`. Display preferences
+stay outside SGF.
 
 [`NewGameDialog`](../src/new_game_dialog.hpp) edits a copy of the options.
-A scroll area keeps the settings separate from the buttons so keyboard
-focus can follow fields on small screens.
+Accepting it and restarting both call `MainWindow::startGame()`, which
+resets the board, stops the inactive controller and starts the selected
+game. Restart reuses the active settings.
 
-After confirmation, **Settings -> Restore defaults...** clears the store,
-hides coordinates and restores the Honey board with Shaded stones.
-The window keeps the active game settings for play, saving and Restart.
-It opens New game with a fresh `Settings` until the
-player starts a new game. The window records its geometry at reset and
-saves it on close only if it changed.
+Restoring defaults clears the store and resets the display immediately.
+The active game keeps its settings for play, saving and Restart. New game
+uses fresh defaults. The window saves geometry on close only if it has
+changed since the reset.
 
-New game and Restart both reach `MainWindow::startGame()`. It resets the
-board to the selected size, stops the inactive controller and starts the
-selected game. Restart reuses the current settings.
+## Window and dialogs
 
-## Menus and board controls
+`MainWindow` shares menu actions with the corresponding board controls.
+Closing the window and quitting from the menu both use `confirmLeave`.
 
-`MainWindow` creates the **Game**, **View**, **Settings** and **Help** menus.
-Each menu command owns its shortcut through a `QAction`.
-History, New game and Score marks
-share those actions with controls below the board. Pass and Undo use
-button shortcuts. Quit closes the window through the same save prompt
-as the window manager.
+The modeless [manual viewer](../src/manual_dialog.hpp) builds its topic
+list from headings in the embedded [manual](MANUAL.md). Its screenshots
+are Qt resources too. [`AboutDialog`](../src/about_dialog.hpp) probes
+the GNU Go version in a separate process to avoid interrupting play.
 
-**Help -> User Manual** opens a modeless [manual viewer](../src/manual_dialog.hpp).
-Qt resources embed the [Markdown manual](MANUAL.md) and its screenshots.
-The viewer uses the document headings for topic navigation.
-
-**Help -> About** opens [`AboutDialog`](../src/about_dialog.hpp). It owns
-the project and email links and copies system information on request.
-It runs `gnugo --version` in a separate process with a two-second timeout
-so the check leaves the current game alone.
-
-The controllers report game state to `MainWindow::updateFooter`, which
-switches between play, a result and Go score review. A result or engine failure makes
-New game available below the board. Every finished Go game starts with
-the result and a collapsed **Score details** panel. The panel shows
-the move count, rules, komi, any handicap and the computer's color and
-level if present. It also holds the resignation estimate, points table,
-legend and marks toggle when available. A `QScrollArea` keeps the
-score content scrollable independently of the board and footer.
-Page Up and Page Down scroll the panel without moving focus.
-The View menu and `S` shortcut
-control the board marks independently of the panel.
+Controller callbacks drive `MainWindow::updateFooter`. A finished Go game
+adds a scrollable [score panel](../src/score_details.hpp) below the board.
+Score marks can remain visible on the board when the panel is closed.
 
 ## Following a move
 
@@ -97,23 +71,21 @@ control the board marks independently of the panel.
    get the new stones with the previous turn. Go clears the preview
    while GNU Go processes a move and sets it when play is ready again.
 
-The main board's accessible description uses the same active point as
-keyboard activation. It combines the shared board coordinate format,
-position and visible score marks with the current preview color. The
-focused board requests short intersection announcements
-for keyboard navigation and manual score mark toggles.
+**Accessible feedback**
 
-`MainWindow` compares the published move count with the count at the
-previous completed status update. A new placement uses the two most recent
-positions to count captured stones. A decrease indicates Undo. For a rejected
-placement the window keeps the submitted point even if the cursor moved
-while GNU Go checked the move. Loading and resuming start with the restored
-move count.
+Keyboard activation and the board's accessible description use the same
+intersection. Navigation and manual score mark toggles announce the point,
+its contents and any visible marks.
+
+`MainWindow` compares move counts at completed status updates. A decrease
+indicates Undo. For a new placement it compares the last two positions to
+count captures. For a rejected move it retains the submitted point even
+if the cursor moved during validation. Loading and resuming reset the
+baseline to the restored move count.
 
 The status label exposes this feedback as its accessible description.
-The window combines it with the turn or result in one
-board announcement. Position refreshes, automatic score marks and temporary
-GNU Go busy messages do not trigger separate announcements.
+The board announces it with the turn or result, suppressing intermediate
+refreshes, automatic score marks and temporary engine messages.
 
 ### Go
 
@@ -123,15 +95,12 @@ ahead of the published history until both stone lists arrive.
 [`Gtp`](../src/gtp.hpp) runs GNU Go through `QProcess`, converts coordinates
 for the Go Text Protocol and handles replies, timeouts and process errors.
 
-During human turns, `Go::play` identifies occupied intersections from the
-published position. For other moves and loading, `Go::applyMove` sends placements and
-passes with `play` and records each move on success. A refresh requests
-`list_stones` for each color so the board reflects captures.
-The controller requests `genmove` on a computer turn
-and `final_score` after two consecutive passes, except when both players
-pass on their first turn without a handicap. In that case the controller
-scores the empty board using komi alone. Local two-player games still
-use the engine for move validation and scoring.
+`Go::play` rejects occupied points locally. `Go::applyMove` sends human
+and replayed placements and passes with `play`. Computer turns use
+`genmove`. After acceptance, `list_stones` for each color refreshes the
+board with captures applied. Two passes trigger `final_score`, except
+when both players pass on their first turn without a handicap. The
+controller scores that empty board using komi alone.
 
 After checking for a result, `Go` pauses an unfinished game at
 `GameHistory::maxMoves`, the same limit used for SGF. The `MoveLimit`
@@ -185,33 +154,21 @@ manages turns and starts a single worker on a copy of the board. The
 move once both finish. Undo, restart and successful restore cancel the
 old worker and discard pending or queued replies.
 
-The [built-in opponent](../src/gomoku_ai.hpp) scores five-point windows
-equally for attack and defense. An unopposed window with one to four
-stones contributes 10, 100, 1,000 or 10,000 points. Candidate ranking
-adds the values of all such windows through the move. Distance to the
-center breaks ties. A four has the same weight for either player.
-
-Beginner samples the best four moves and Easy plays the highest-ranked
-move. Normal, Hard and Expert use selective
-negamax with alpha-beta pruning. They search up to two, three and four
-moves ahead, considering up to six, eight and ten candidates per turn,
-respectively. Negamax checks for a win, loss or draw after each move.
-At the depth limit, it adds the current player's window values and
-subtracts the opponent's.
-Iterative deepening keeps the best move from the last completed depth
-if the search reaches its 180 ms budget. When changing overline rules,
-check both legality and how the opponent scores longer lines.
+The [built-in opponent](../src/gomoku_ai.hpp) ranks moves by scoring
+five-point windows for attack and defense, breaking ties by distance to
+the center. Beginner samples top candidates and Easy takes the best one.
+Higher levels use selective negamax with alpha-beta pruning. Iterative
+deepening preserves the last completed search result when time runs out.
+When changing overline rules, check both move legality and how the
+opponent scores longer lines.
 
 ## Move history and review
 
-Each controller keeps a [`GameHistory`](../src/game_types.hpp) for the
-current game. Index zero is the starting board. At each published move
-number the controller stores a snapshot of the position and the `Move`
-that produced it (placement, pass or resignation). Undo takes back one
-human move and any computer reply. Updating an earlier index truncates later
-positions and clears the result. Go records the refreshed stone lists
-so review includes captures without making new GTP requests. Only the
-live board displays score marks.
+Each controller stores a [`GameHistory`](../src/game_types.hpp) snapshot
+at index zero for the opening setup and at each move number for the
+resulting position and move. Updating an earlier index truncates later
+positions and clears the result. Go snapshots include captures, so
+review needs no engine requests. Only the live board shows score marks.
 
 [`HistoryDialog`](../src/history_dialog.hpp) displays the snapshots on
 a separate board. It leaves `Board::play` unset so the cursor and
@@ -237,9 +194,9 @@ the same controller replay as loading an SGF file, without writing a file.
 
 ## Saving and loading
 
-The `Ctrl+S` shortcut in History activates the main window's **Save**
-action. [`saveSgf`](../src/sgf_dialog.hpp) captures the full `GameRecord`
-before opening the file dialog and writes it with `QSaveFile`.
+History delegates saving to the main window. [`saveSgf`](../src/sgf_dialog.hpp)
+captures the full `GameRecord` before opening the file dialog and writes
+it with `QSaveFile`.
 `MainWindow` retains the selected load path while `loadSgf` checks the
 file type, performs a bounded read and reports errors. A save during
 load cannot overwrite that file.
@@ -288,8 +245,3 @@ After two passes, Go labels a restored score and checks imported marks
 against the final position. An opening pair of passes without a handicap
 always uses komi alone and clears all marks. Undo clears the result and
 marks so the next pair of passes scores the new position.
-
-## Tests
-
-See [Build and test](CONTRIBUTING.md#build-and-test) for the test suites
-and commands for each area.

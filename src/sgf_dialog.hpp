@@ -36,7 +36,7 @@ inline std::optional<SavedGame> loadSgf(QWidget *parent, const QString &path) {
     return std::nullopt;
   QFile file(path);
   if (!openSgf(file)) {
-    QMessageBox::warning(parent, title, "Choose a readable, regular SGF file.");
+    QMessageBox::warning(parent, title, "Choose a readable SGF file.");
     return std::nullopt;
   }
   auto saved = SgfReader::read(file.read(SavedGame::maxBytes + 1));

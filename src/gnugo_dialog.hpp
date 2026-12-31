@@ -10,8 +10,8 @@
 #include <QVBoxLayout>
 
 class GnuGoDialog : public QDialog {
-  QRadioButton automatic{"Detect &automatically (PATH)"};
-  QRadioButton custom{"Use a &custom executable"};
+  QRadioButton automatic{"Detect &automatically"};
+  QRadioButton custom{"&Choose a file"};
   QLineEdit path;
   QPushButton browse{"&Browse..."};
   QLabel status;
@@ -29,13 +29,13 @@ class GnuGoDialog : public QDialog {
     ok->setEnabled(automatic.isChecked());
     if (program.isEmpty()) {
       status.setText(
-          automatic.isChecked() ? "GNU Go was not found on PATH."
+          automatic.isChecked() ? "GNU Go was not found."
           : selected.isEmpty()
-              ? "Choose a trusted GNU Go executable."
+              ? "Select the GNU Go program."
               : "File missing or not executable. Choose another file.");
       return;
     }
-    status.setText("Checking GNU Go version...");
+    status.setText("Checking GNU Go...");
     gnugo::probe(this, program, [this, current, ok](const QString &version) {
       if (current != revision)
         return;
@@ -59,8 +59,10 @@ public:
     row->addWidget(&path);
     row->addWidget(&browse);
     layout->addLayout(row);
-    layout->addWidget(
-        new QLabel("Choose only a trusted file. QtGo runs it with --version."));
+    auto warning = new QLabel(
+        "QtGo will run the selected file. Choose only a file you trust.");
+    warning->setWordWrap(true);
+    layout->addWidget(warning);
     layout->addWidget(&status);
     layout->addWidget(&buttons);
     (selected.isEmpty() ? automatic : custom).setChecked(true);

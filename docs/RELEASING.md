@@ -8,8 +8,6 @@
    - Set `pkgver` in `arch/PKGBUILD` and reset `pkgrel` to 1.
    - Update the quoted version and release date in `CITATION.cff`.
    - Add the latest release first in the [AppStream metadata](../desktop/io.github.nirogu.qtgo.metainfo.xml).
-   - If the interface changed, refresh the screenshots in `docs/screenshots/`
-     and point the AppStream image URLs at the new tag.
    - Add a dated entry and comparison link to the [changelog](../CHANGELOG.md).
 2. Review the changelog entry under `## [VERSION] - YYYY-MM-DD`. The release
    workflow uses its contents as the GitHub release notes and stops if the
@@ -17,23 +15,20 @@
 3. Preview the release notes with `bash .github/scripts/check-release-metadata.sh vX.Y`,
    replacing `vX.Y` with the intended tag. This checks the working tree before
    the tag exists. Fix any reported discrepancies before tagging.
-4. From the repository root, run the checks below. Install GNU Go,
-   clang-format, clang-tidy, AppStream and the Arch packaging tools including
-   `pacman-contrib` first.
-
-```sh
-cmake --preset dev -DQTGO_REQUIRE_GNUGO=ON
-cmake --build --preset dev
-ctest --preset dev
-cmake --build --preset dev --target format-check lint
-appstreamcli validate --no-net desktop/*.metainfo.xml
-./scripts/create-source-archive.sh
-(cd arch && updpkgsums && makepkg -Ccf)
-```
-
-Run the [packaging check](CONTRIBUTING.md#packaging) to verify the archive,
-installation and removal. Review the updated checksum and commit it with the release changes.
-Merge into `main` and verify that CI passes for the release commit.
+4. Compare the [screenshots](screenshots/) with the current interface.
+   Refresh outdated images before building and point the corresponding
+   AppStream image URLs at the new tag.
+5. [Build and test](CONTRIBUTING.md#build-and-test) with
+   `-DQTGO_REQUIRE_GNUGO=ON`. Run the [formatting and lint checks](CONTRIBUTING.md#reproduce-ci-locally)
+   and `appstreamcli validate --no-net desktop/*.metainfo.xml`.
+6. Open the offline manual with `F1` in the rebuilt app. Check its
+   topics, search results and embedded screenshots. Preview the terminal
+   manual with `man -l docs/qtgo.6`.
+7. Follow the [packaging instructions](CONTRIBUTING.md#packaging) to refresh
+   the checksum, build the Arch package and run the packaging check.
+   Commit the updated checksum with the release changes.
+8. Merge into `main` and verify that CI passes for the release commit.
+   The workflow rejects tags pointing outside the history of `main`.
 
 ## Publish
 

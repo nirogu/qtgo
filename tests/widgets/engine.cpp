@@ -111,13 +111,14 @@ void checkGnuGoSelection() {
       QApplication::processEvents(QEventLoop::WaitForMoreEvents);
     assert(shows(text));
   };
+  assert(shows("QtGo will run the selected file"));
   waitForMessage("GNU Go 3.8 detected");
   assert(ok->isEnabled() && path->text() == program);
 
   // Switching to custom must not validate the automatic executable.
   picker.findChildren<QRadioButton *>().last()->click();
   assert(path->text().isEmpty() && !ok->isEnabled());
-  assert(shows("Choose a trusted GNU Go executable"));
+  assert(shows("Select the GNU Go program"));
 
   auto browse = mainButton(picker, "&Browse...");
   for (bool choose : {false, true}) {
@@ -289,7 +290,7 @@ void checkChineseScoreDetails() {
   assert(test.window.focusWidget() == details);
   assert(test.showsLabel(
       "Estimated score at resignation  -  White +4.2  -  1 move"));
-  assert(test.showsLabel("Chinese rules  -  0.5 komi  -  2 handicap stones  -  "
+  assert(test.showsLabel("Chinese rules  -  2 handicap stones  -  "
                          "GNU Go plays White at level 0"));
   assert(test.showsLabel("Living stones") && !test.showsLabel("Captures") &&
          !test.showsLabel("Dead opposing stones") &&

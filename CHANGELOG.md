@@ -16,6 +16,12 @@
   the application font size and the space between intersections.
 - Stone previews are less transparent. A black-and-white square marks
   the cursor for both mouse and keyboard users, including around previews.
+- Simplified game setup, settings, confirmation dialogs and score
+  details to reduce unnecessary information.
+- When loading SGF files, long lists of skipped information are now
+  available under **Show Details**.
+- Streamlined the documentation, expanded the offline manual and
+  refreshed screenshots to match the current interface.
 
 ### Fixed
 

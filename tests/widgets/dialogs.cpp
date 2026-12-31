@@ -49,7 +49,8 @@ template <class Control = QSpinBox>
 static Control *setupControl(NewGameDialog &dialog, const QString &label) {
   for (auto field : dialog.findChildren<QLabel *>())
     if (field->text() == label)
-      return qobject_cast<Control *>(field->buddy());
+      if (auto control = qobject_cast<Control *>(field->buddy()))
+        return control;
   qFatal("Missing setup control: %s", qPrintable(label));
 }
 
@@ -62,8 +63,8 @@ void checkSetupSections() {
   auto advanced = sections.first();
   auto about = sections.last();
   auto komi = dialog.findChild<QDoubleSpinBox *>();
-  auto level = setupControl(dialog, "GNU Go level");
-  auto gomokuLevel = setupControl<QComboBox>(dialog, "Gomoku level");
+  auto level = setupControl(dialog, "Computer level");
+  auto gomokuLevel = setupControl<QComboBox>(dialog, "Computer level");
   assert(level->isVisible() && gomokuLevel->isHidden());
   auto neverResign = dialog.findChild<QCheckBox *>();
   auto visibleText = [&](const QString &text) {
@@ -82,6 +83,8 @@ void checkSetupSections() {
   };
   assert(advanced->text() == "Advanced rules" &&
          about->text() == "About these rules");
+  assert(neverResign->text() == "Computer never resigns");
+  assert(!visibleText("<b>Rules</b>") && !visibleText("<b>Computer</b>"));
   assert(!komi->isVisible() && visibleText("Ko: Simple"));
   assert(!visibleText("Japanese rules"));
   toggle(advanced);
@@ -108,11 +111,15 @@ void checkSetupSections() {
          !visibleText("Computer"));
   selectOption(dialog, "Gomoku");
   assert(advanced->isHidden() && about->isHidden() &&
-         visibleText("exactly five"));
+         visibleText("exactly five") && !visibleText("Standard"));
+  selectOption(dialog, "Freestyle");
+  assert(visibleText("five or more"));
+  selectOption(dialog, "Forbidden overlines");
+  assert(visibleText("Longer lines are forbidden"));
   assert(gomokuLevel->isHidden() && !visibleText("Computer"));
-  selectOption(dialog, "One player, White");
+  selectOption(dialog, "Play as White");
   assert(level->isHidden() && neverResign->isHidden());
-  assert(gomokuLevel->isVisible() && !visibleText("Computer"));
+  assert(gomokuLevel->isVisible() && visibleText("Computer level"));
   assert(gomokuLevel->count() == 5 && gomokuLevel->currentText() == "Normal");
   assert(gomokuLevel->itemText(0) == "Beginner" &&
          gomokuLevel->itemText(4) == "Expert");
@@ -154,7 +161,7 @@ void checkScrollableSetup() {
   assert(dialog.rect().contains(controls) && buttons->isVisible());
   scroll->verticalScrollBar()->setValue(0);
   auto last = dialog.findChild<QCheckBox *>();
-  setupControl(dialog, "GNU Go level")->setFocus();
+  setupControl(dialog, "Computer level")->setFocus();
   QKeyEvent tab(QEvent::KeyPress, Qt::Key_Tab, Qt::NoModifier);
   QApplication::sendEvent(dialog.focusWidget(), &tab);
   QApplication::processEvents();
@@ -182,7 +189,7 @@ void checkNewGameButtonOrder() {
     if (goAvailable) {
       lastSetting->setFocus();
     } else {
-      auto level = setupControl<QComboBox>(dialog, "Gomoku level");
+      auto level = setupControl<QComboBox>(dialog, "Computer level");
       lastSetting = setupControl<QComboBox>(dialog, "Variant");
       assert(level->geometry().bottom() < lastSetting->y());
       level->setFocus();
@@ -207,10 +214,9 @@ void checkAboutDialog() {
   assert(labels.size() == 4 && !labels.first()->pixmap().isNull());
   auto info = labels.at(1);
   assert(info->alignment() == Qt::AlignCenter);
-  assert(info->text().contains("Go and Gomoku"));
-  assert(info->text().contains("QtGo version: " QTGO_VERSION));
-  assert(info->text().contains("License: ISC"));
-  assert(info->text().contains(QString("Qt version: %1").arg(qVersion())));
+  assert(info->text().contains("QtGo " QTGO_VERSION));
+  assert(info->text().contains("ISC License"));
+  assert(!info->text().contains("Qt version"));
   auto checkLink = [](QLabel *link, const QString &href,
                       const QString &copyLabel, const QString &address) {
     assert(link->openExternalLinks() && link->text().contains(href));

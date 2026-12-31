@@ -52,11 +52,7 @@ public:
         QIcon(":/desktop/qtgo.png").pixmap(QSize(64, 64), devicePixelRatioF()));
     layout->addWidget(icon, 0, Qt::AlignHCenter);
 
-    auto info = new QLabel(QString("<h2>QtGo</h2>"
-                                   "<p>Play Go and Gomoku.</p>"
-                                   "<p>QtGo version: " QTGO_VERSION
-                                   "<br>Qt version: %1<br>License: ISC</p>")
-                               .arg(qVersion()));
+    auto info = new QLabel("<h2>QtGo " QTGO_VERSION "</h2><p>ISC License</p>");
     info->setAlignment(Qt::AlignCenter);
     layout->addWidget(info);
 
@@ -74,7 +70,7 @@ public:
     };
     addLink("<a href='%1'>QtGo on GitHub</a>", "https://github.com/nirogu/qtgo",
             "Copy repository URL");
-    addLink("Copyright (c) 2026 <a href='mailto:%1'>Nicolas Rojas</a>",
+    addLink("© 2026 <a href='mailto:%1'>Nicolas Rojas</a>",
             "code@nicolasrojas.me", "Copy email address");
 
     auto buttons = new QHBoxLayout;

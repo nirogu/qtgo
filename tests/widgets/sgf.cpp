@@ -127,6 +127,11 @@ void WindowTest::gameFile(QKeySequence shortcut, const QString &path,
         box->button(replace)->click();
       } else {
         assert(!warned && !error.isEmpty() && box->text().contains(error));
+        if (error == "skipped some information") {
+          assert(box->detailedText().contains("side variations"));
+          assert(box->detailedText().contains("player names"));
+          assert(box->informativeText().contains("Save to a new file"));
+        }
         warned = true;
         box->accept();
       }
@@ -240,7 +245,7 @@ void WindowTest::checkSaveBeforeLeaving(QSettings &store) {
 void WindowTest::checkSaveDuringReply() {
   QTemporaryDir directory;
   assert(directory.isValid());
-  newGame({"Gomoku", "One player, Black"});
+  newGame({"Gomoku", "Play as Black"});
   play();
   const auto path = directory.filePath("thinking.sgf");
   chooseSave(path, [this] {
@@ -331,7 +336,7 @@ void WindowTest::checkSaveOverLoad() {
 }
 
 void WindowTest::checkComputerOpeningPrompt() {
-  newGame({"Gomoku", "One player, White"});
+  newGame({"Gomoku", "Play as White"});
   waitForStatus("White to play");
   confirm(restart, QMessageBox::No);
   QTemporaryDir directory;
@@ -361,7 +366,8 @@ void WindowTest::checkInvalidSgfFiles() {
          original.readAll() == "original");
   const auto pipe = directory.filePath("pipe.sgf");
   assert(mkfifo(QFile::encodeName(pipe), 0600) == 0);
-  gameFile(QKeySequence::Open, pipe, QMessageBox::NoButton, "regular SGF file");
+  gameFile(QKeySequence::Open, pipe, QMessageBox::NoButton,
+           "readable SGF file");
   writeFixture(broken, "invalid");
   gameFile(QKeySequence::Open, broken, QMessageBox::NoButton, "Invalid");
   writeFixture(broken, "(;FF[4]GM[4]SZ[15]RU[Standard];B[ao];W[ao])");
@@ -372,6 +378,11 @@ void WindowTest::checkInvalidSgfFiles() {
   reviewGame([](QDialog &, QListWidget &list) { assert(list.count() == 3); });
   writeFixture(broken, "(;GM[4]SZ[15];B[hh]C[note](;W[ig])(;W[ff]))");
   gameFile(QKeySequence::Open, broken, QMessageBox::Discard, "side variations");
+  writeFixture(
+      broken,
+      "(;GM[4]SZ[15]PB[A]GC[notes];B[hh]C[note](;W[ig])(;W[ff]))(;GM[4])");
+  gameFile(QKeySequence::Open, broken, QMessageBox::NoButton,
+           "skipped some information");
   reviewGame([](QDialog &, QListWidget &list) {
     assert(list.count() == 3 && list.item(2)->text() == "2. White J9");
   });
@@ -411,7 +422,7 @@ void WindowTest::checkGomokuSaveAndLoad(QSettings &store) {
   gameFile(QKeySequence::Open, path, QMessageBox::Discard);
   assert(status->text() == "White to play");
 
-  newGame({"Standard", "15", "One player, Black"});
+  newGame({"Standard", "15", "Play as Black"});
   gameFile(QKeySequence::Open, localHistorySave);
   assert(status->text() == "White to play");
   assert(preferences::load(store).gomoku.size == 15);
@@ -523,8 +534,8 @@ void WindowTest::checkGoSaveAndLoad() {
       {"Score details. Both players passed. 3 moves. Japanese rules. "
        "6.5 komi. Score breakdown unavailable."},
       [&] { details->click(); });
-  assert(showsLabel("Japanese rules") && showsLabel("Both players passed") &&
-         !showsLabel("Territory"));
+  assert(showsLabel("Japanese rules  -  6.5 komi") &&
+         showsLabel("Both players passed") && !showsLabel("Territory"));
   writeFixture(broken, "(;FF[4]GM[1]SZ[9]RU[Japanese];B[ai];W[ai])");
   // The same E/F columns and dead B5 stone as the keyboard scoring test.
   const auto fixture = directory.filePath("score.sgf");
