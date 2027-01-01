@@ -18,12 +18,12 @@ use `Tab` or `Shift+Tab` to return to the board.
 With **Score details** open, use `Page Down` and `Page Up` to scroll.
 The arrow keys still move the board cursor.
 
-In **Settings -> GNU Go executable...**, press `Alt+B` to browse for
+On Windows and Linux, in **Settings -> GNU Go executable...**, press `Alt+B` to browse for
 a file or `Alt+A` for automatic detection.
 
 ### Reviewing moves
 
-Open **History** with `Ctrl+H`. Focus starts on the latest entry.
+Open **History** with `Ctrl+H` or `Command+Shift+H` on macOS. Focus starts on the latest entry.
 Use `Up` and `Down` to hear each move. Press `Tab` to explore the
 read-only board and `End` to locate the selected move. Press
 `Shift+Tab` to return to the list. The board cursor stays on the same
@@ -31,7 +31,7 @@ intersection across moves. Saving keeps your place in the list.
 
 ### Searching the manual
 
-Press `F1` from the board, then `Ctrl+F`. Enter a search term and
+Press `F1` from the board, then `Ctrl+F` or `Command+F` on macOS. Enter a search term and
 press `Enter` to hear each match in context. Focus stays in the search
 field. QtGo announces when the search wraps around or finds no matches.
 

@@ -145,8 +145,94 @@ jobs:
           if-no-files-found: error
           overwrite: true
 
+  standalone:
+    name: Package (${{ matrix.target }})
+    needs: resolve
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: windows
+            runner: windows-2025
+          - target: macos
+            runner: macos-26
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ needs.resolve.outputs.commit }}
+          persist-credentials: false
+
+      - name: Prepare Windows build tools
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          "CC=cl" >> $env:GITHUB_ENV
+          "CXX=cl" >> $env:GITHUB_ENV
+          choco install innosetup --yes --no-progress
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $iscc = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup *\ISCC.exe", "$env:ProgramFiles\Inno Setup *\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (!$iscc) { throw "Missing Inno Setup compiler" }
+          $iscc.DirectoryName >> $env:GITHUB_PATH
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (!$vs) { throw "Missing MSVC" }
+          & "$vs\Common7\Tools\Launch-VsDevShell.ps1" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+          foreach ($name in 'INCLUDE','LIB','LIBPATH','VCToolsInstallDir','VCToolsRedistDir','VSINSTALLDIR','WindowsSdkDir','WindowsSDKVersion') {
+            "$name=$([Environment]::GetEnvironmentVariable($name))" >> $env:GITHUB_ENV
+          }
+          $env:Path.Split(';') | Where-Object { $_ -and (Test-Path $_) } >> $env:GITHUB_PATH
+
+      - name: Prepare Qt, GNU Go and notices
+        shell: bash
+        run: |
+          mkdir -p build/bundle
+          cd build/bundle
+          cmake -P ../../packaging/Qt.cmake
+          cmake -P ../../packaging/GnuGo.cmake
+          cmake -P ../../packaging/QtNotices.cmake
+
+      - name: Build standalone installer
+        shell: bash
+        run: |
+          args=()
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            args+=(-DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=26.0)
+          fi
+          export PATH="$PWD/build/bundle/qt/bin:$PATH"
+          cmake --preset release -DCMAKE_PREFIX_PATH="$PWD/build/bundle/qt" \
+            -DQTGO_BUNDLE_DIR="$PWD/build/bundle" "${args[@]}"
+          cmake --build --preset release
+          cpack --config build/release/CPackConfig.cmake -B build/installers
+          mkdir packages
+          cp build/installers/qtgo-* packages/
+
+      - name: Install, reinstall, launch and remove the Windows application
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./.github/scripts/check-windows.ps1
+
+      - name: Mount, install, launch and remove the macOS application
+        if: runner.os == 'macOS'
+        run: bash .github/scripts/check-macos.sh packages/qtgo-*-macos-arm64.dmg
+
+      - name: Record the installer checksum
+        shell: bash
+        working-directory: packages
+        run: |
+          set -- qtgo-*
+          [[ $# == 1 && -f "$1" ]]
+          cmake -E sha256sum "$1" | tr -d '\r' > "${{ matrix.target }}.sha256"
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: release-${{ matrix.target }}
+          path: packages/
+          if-no-files-found: error
+          overwrite: true
+
   publish:
-    needs: [resolve, ci, package]
+    needs: [resolve, ci, package, standalone]
     if: github.event_name == 'push' || inputs.tag != ''
     runs-on: ubuntu-26.04
     timeout-minutes: 5
@@ -162,8 +248,8 @@ jobs:
         run: |
           test -s release-notes.md
           mkdir assets
-          mv *.pkg.tar.zst *.deb *.rpm *.flatpak assets/
-          cat {arch,debian,ubuntu,fedora,flatpak}.sha256 > assets/SHA256SUMS
+          mv *.pkg.tar.zst *.deb *.rpm *.flatpak *.exe *.dmg assets/
+          cat {arch,debian,ubuntu,fedora,flatpak,windows,macos}.sha256 > assets/SHA256SUMS
           cd assets
           sha256sum --check --strict SHA256SUMS
 

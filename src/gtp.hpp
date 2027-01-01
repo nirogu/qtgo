@@ -30,6 +30,7 @@ struct Response {
 };
 
 inline Response takeResponse(QByteArray &buffer) {
+  buffer.replace("\r\n", "\n");
   auto end = buffer.indexOf("\n\n");
   if (end < 0)
     return {Response::Incomplete, {}};

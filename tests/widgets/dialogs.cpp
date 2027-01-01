@@ -293,6 +293,8 @@ void WindowTest::checkUserManual() {
   QApplication::sendEvent(reader, &find);
   auto search = dialog->findChild<QLineEdit *>();
   assert(search && search->hasFocus());
+  assert(search->placeholderText().contains(
+      QKeySequence(QKeySequence::Find).toString(QKeySequence::NativeText)));
   auto topic = reader->textCursor().position();
   auto findNext = [&](const QStringList &expected) {
     expectAnnouncements(expected, [&] {
@@ -368,7 +370,7 @@ void WindowTest::checkMenus() {
   QDesktopServices::unsetUrlHandler("https");
   assert(opened == QUrl("https://github.com/nirogu/qtgo/issues/new/choose"));
   auto about = help->actions().last();
-  assert(about->text() == "&About");
+  assert(about->text() == "&About" && about->menuRole() == QAction::AboutRole);
   bool shown = false;
   QTimer::singleShot(0, &window, [&shown] {
     auto dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
@@ -394,15 +396,19 @@ void WindowTest::checkMenus() {
   checkCommand(game, QKeySequence::SaveAs, "Save As...");
   checkCommand(game, Qt::CTRL | Qt::Key_R, "Resign");
   checkCommand(game, quit, "Quit");
+  assert(menuCommand(window, quit)->menuRole() == QAction::QuitRole);
+#ifdef Q_OS_MACOS
+  assert(historyShortcut != (Qt::CTRL | Qt::Key_H));
+#endif
   checkCommand(view, Qt::Key_C, "Coordinates");
   checkCommand(view, Qt::Key_S, "Score marks");
-  checkCommand(view, Qt::CTRL | Qt::Key_H, "History");
+  checkCommand(view, historyShortcut, "History");
 
   newGame({"Gomoku", "Two players"});
   auto setup = mainButton(window, "New game");
   auto pass = mainButton(window, "Pass");
   assert(setup->isHidden() && pass->isHidden() && history->isVisible());
-  assert(history->toolTip().contains(menuCommand(window, Qt::CTRL | Qt::Key_H)
+  assert(history->toolTip().contains(menuCommand(window, historyShortcut)
                                          ->shortcut()
                                          .toString(QKeySequence::NativeText)));
   play();

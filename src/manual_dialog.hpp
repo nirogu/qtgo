@@ -48,7 +48,10 @@ public:
     tools->addWidget(topics);
     auto search = new QLineEdit;
     search->setAccessibleName("Find in manual");
-    search->setPlaceholderText("Find in manual (Ctrl+F)");
+    search->setPlaceholderText(
+        "Find (" +
+        QKeySequence(QKeySequence::Find).toString(QKeySequence::NativeText) +
+        ")");
     search->setClearButtonEnabled(true);
     tools->addWidget(search, 1);
     auto status = new QLabel;

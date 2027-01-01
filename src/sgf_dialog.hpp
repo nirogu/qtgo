@@ -5,13 +5,31 @@
 #include <QFileInfo>
 #include <QMessageBox>
 #include <QSaveFile>
-#include <fcntl.h>
 #include <optional>
+#ifdef Q_OS_WIN
+#include <io.h>
+#include <qt_windows.h>
+#else
+#include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#endif
 
 inline const QString sgfFilter = "Smart Game Format (*.sgf)";
 
+#ifdef Q_OS_WIN
+inline bool openSgf(QFile &file) {
+  if (!QFileInfo(file).isFile() || !file.open(QIODevice::ReadOnly))
+    return false;
+  // A disk file can be empty. Reject pipes and character devices by handle.
+  const int fd = file.handle();
+  if (fd >= 0 && GetFileType(reinterpret_cast<HANDLE>(_get_osfhandle(fd))) ==
+                     FILE_TYPE_DISK)
+    return true;
+  file.close();
+  return false;
+}
+#else
 inline bool isRegularFile(int fd) {
   struct stat info{};
   return fstat(fd, &info) == 0 && S_ISREG(info.st_mode);
@@ -29,6 +47,7 @@ inline bool openSgf(QFile &file) {
   ::close(fd);
   return false;
 }
+#endif
 
 inline std::optional<SavedGame> loadSgf(QWidget *parent, const QString &path) {
   const QString title = "Load game";

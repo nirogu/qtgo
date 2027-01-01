@@ -30,7 +30,7 @@ if(QTGO_ENABLE_SANITIZERS)
   target_link_options(qtgo_options INTERFACE -fsanitize=address,undefined)
 endif()
 
-add_executable(qtgo
+qt_add_executable(qtgo WIN32 MACOSX_BUNDLE
   src/main.cpp
   src/about_dialog.hpp
   src/board.hpp
@@ -63,20 +63,37 @@ set(qtgo_resources
   docs/screenshots/gomoku.jpg docs/screenshots/history.jpg)
 qt_add_resources(qtgo app_resources PREFIX "/" FILES ${qtgo_resources})
 
+if(MSVC)
+  target_compile_options(qtgo_options INTERFACE /utf-8 /permissive-)
+endif()
+if(WIN32)
+  target_link_libraries(qtgo PRIVATE shell32)
+endif()
+
 if(BUILD_TESTING)
+  add_executable(qtgo_fake_engine tests/fake_gnugo.cpp)
   function(qtgo_test name module)
     add_executable(qtgo_${name} tests/${name}.cpp tests/helpers.hpp)
     target_include_directories(qtgo_${name} PRIVATE src)
     target_link_libraries(qtgo_${name} PRIVATE Qt6::${module} qtgo_options)
     # The suites rely on assert even in optimized builds.
-    target_compile_options(qtgo_${name} PRIVATE -UNDEBUG)
+    if(MSVC)
+      target_compile_options(qtgo_${name} PRIVATE /UNDEBUG)
+    else()
+      target_compile_options(qtgo_${name} PRIVATE -UNDEBUG)
+    endif()
     add_test(NAME ${name} COMMAND qtgo_${name})
   endfunction()
 
   qtgo_test(unit Core)
   add_dependencies(qtgo_unit qtgo)
+  target_compile_definitions(qtgo_unit PRIVATE QTGO_TEST_APP="$<TARGET_FILE:qtgo>")
   qtgo_test(integration Core)
   qtgo_test(widgets Widgets)
+  foreach(suite qtgo_widgets qtgo_integration)
+    add_dependencies(${suite} qtgo_fake_engine)
+    target_compile_definitions(${suite} PRIVATE QTGO_FAKE_ENGINE="$<TARGET_FILE:qtgo_fake_engine>")
+  endforeach()
   target_link_libraries(qtgo_widgets PRIVATE Qt6::Multimedia)
   target_include_directories(qtgo_widgets PRIVATE tests)
   target_sources(qtgo_widgets PRIVATE
@@ -110,6 +127,11 @@ if(QTGO_ENABLE_COVERAGE)
   include(cmake/Coverage.cmake)
 endif()
 include(cmake/DeveloperTools.cmake)
+
+if(WIN32 OR APPLE)
+  include(packaging/Standalone.cmake)
+  return()
+endif()
 
 # Validate configured destinations and install-time overrides before copying.
 include(cmake/CheckInstallPaths.cmake)

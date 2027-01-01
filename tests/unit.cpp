@@ -15,9 +15,11 @@ static void checkCommandLine() {
   QProcess qtgo;
   auto environment = QProcessEnvironment::systemEnvironment();
   environment.insert("QT_QPA_PLATFORM", "no-display");
+#ifndef Q_OS_WIN
   environment.insert("PATH", "/nonexistent");
+#endif
   qtgo.setProcessEnvironment(environment);
-  const auto program = QCoreApplication::applicationDirPath() + "/qtgo";
+  const auto program = QStringLiteral(QTGO_TEST_APP);
   auto run = [&](const QStringList &arguments, bool success) {
     qtgo.start(program, arguments);
     assert(qtgo.waitForFinished(5000));
@@ -26,7 +28,8 @@ static void checkCommandLine() {
     const auto output = qtgo.readAllStandardOutput();
     const auto error = qtgo.readAllStandardError();
     assert(success ? error.isEmpty() : output.isEmpty());
-    return success ? output : error;
+    auto text = success ? output : error;
+    return text.replace("\r\n", "\n");
   };
   const auto help = run({"--help"}, true);
   assert(help.contains("Usage:") && help.contains("[file]") &&
@@ -577,7 +580,12 @@ static void checkGomokuResignation() {
 }
 
 static void checkResponses() {
-  QByteArray buffer = "= D4\n";
+  QByteArray buffer = "= A1\r\nB2\r\n\r";
+  assert(gtp::takeResponse(buffer).status == gtp::Response::Incomplete);
+  buffer += "\n? illegal move\r\n\r\n";
+  assert(gtp::takeResponse(buffer).value == "A1\nB2");
+  assert(gtp::takeResponse(buffer).status == gtp::Response::Illegal);
+  buffer = "= D4\n";
   assert(gtp::takeResponse(buffer).status == gtp::Response::Incomplete);
   assert(buffer == "= D4\n");
   buffer += "\n=\n\n? illegal move\n\n? unknown command\n\n";

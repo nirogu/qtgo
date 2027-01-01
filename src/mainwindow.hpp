@@ -653,8 +653,8 @@ class MainWindow : public QWidget {
             &MainWindow::restartGame);
     game->addSeparator();
     command(game, "&Load...", QKeySequence::Open, [this] {
-      loadGame(QFileDialog::getOpenFileName(this, "Load game", {}, sgfFilter));
-      board.setFocus();
+      openDocument(
+          QFileDialog::getOpenFileName(this, "Load game", {}, sgfFilter));
     });
     auto saveCurrent = [this](bool chooseFile) {
       saveGame({}, chooseFile);
@@ -670,7 +670,8 @@ class MainWindow : public QWidget {
     resign =
         command(game, "Resi&gn", Qt::CTRL | Qt::Key_R, &MainWindow::resignGame);
     game->addSeparator();
-    command(game, "&Quit", Qt::CTRL | Qt::Key_Q, &QWidget::close);
+    command(game, "&Quit", Qt::CTRL | Qt::Key_Q, &QWidget::close)
+        ->setMenuRole(QAction::QuitRole);
 
     auto view = bar->addMenu("&View");
     coordinates =
@@ -682,8 +683,8 @@ class MainWindow : public QWidget {
     connect(coordinates, &QAction::toggled, &board,
             &Board::setCoordinatesVisible);
     coordinates->setChecked(preferences::readBool(store, "coordinates"));
-    history = command(view, "&History", Qt::CTRL | Qt::Key_H,
-                      &MainWindow::showHistory);
+    history =
+        command(view, "&History", historyShortcut, &MainWindow::showHistory);
     shareAction(history, historyButton);
     marks = command(view, "&Score marks", Qt::Key_S, [this] {
       board.setFocus();
@@ -743,7 +744,7 @@ class MainWindow : public QWidget {
     command(help, "&About", {}, [this] {
       AboutDialog dialog(this, store.value(gnugo::preference).toString());
       dialog.exec();
-    });
+    })->setMenuRole(QAction::AboutRole);
   }
 
   void buildLayout() {
@@ -841,6 +842,11 @@ class MainWindow : public QWidget {
   }
 
 public:
+  void openDocument(const QString &path) {
+    loadGame(path);
+    board.setFocus();
+  }
+
   explicit MainWindow(QSettings &preferencesStore, const QString &path = {})
       : store(preferencesStore), settings(preferences::load(store)) {
     buildLayout();

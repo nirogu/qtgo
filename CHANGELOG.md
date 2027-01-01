@@ -2,11 +2,16 @@
 
 ## Unreleased
 
+### Added
+
+- Install QtGo with GNU Go on Windows 11 (x86-64) or macOS 26 and
+  newer (Apple Silicon). Open SGF games from Explorer or Finder.
+
 ### Changed
 
 - The RPM package now targets Fedora 45.
-- Release downloads now include five Linux installers and a checksum file.
-  The release notes link to the GNU Go source used in the Flatpak.
+- Release checksums cover all seven installers. The release notes link to
+  sources for bundled GNU Go and Qt libraries.
 
 ## [1.7.1] - 2026-12-31
 

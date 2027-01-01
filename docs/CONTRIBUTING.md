@@ -19,7 +19,8 @@ cmake --build --preset dev
 ctest --preset dev
 ```
 
-Launch `./build/dev/qtgo` for debugging. The development preset treats
+Launch `./build/dev/qtgo` on Linux, `build/dev/qtgo.exe` on Windows or
+`open build/dev/QtGo.app` on macOS. The development preset treats
 compiler warnings as errors. To relax this, configure with
 `cmake --preset dev -DQTGO_WARNINGS_AS_ERRORS=OFF`.
 
@@ -98,7 +99,7 @@ branches, or download the `coverage` artifact from GitHub Actions.
 
 ## Install or remove a local build
 
-After [building from source](../README.md#build-from-source), run
+On Linux, after [building from source](../README.md#build-from-source), run
 `cmake --install build/release --prefix "$HOME/.local"` to install
 for your account. Launch `~/.local/bin/qtgo`.
 
@@ -108,6 +109,45 @@ uninstall. Staging a package with `DESTDIR` clears that build's local
 uninstall record. Use your package manager to remove packaged installations.
 
 ## Packaging
+
+### Windows and macOS
+
+Use a native x64 MSVC developer shell with Inno Setup 6+ on Windows
+or an Apple Silicon Mac with Xcode on macOS 26. Packaging requires CMake
+3.27+ and Ninja. The commands below download the official Qt desktop kit,
+build GNU Go and collect license notices in `build/bundle`. Ordinary
+development builds continue to use your installed Qt and GNU Go.
+
+From the repository root in Bash, run the following. On macOS add
+`-DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=26.0`
+to the configure command.
+
+```sh
+mkdir -p build/bundle
+(
+  cd build/bundle &&
+  cmake -P ../../packaging/Qt.cmake &&
+  cmake -P ../../packaging/GnuGo.cmake &&
+  cmake -P ../../packaging/QtNotices.cmake
+)
+export PATH="$PWD/build/bundle/qt/bin:$PATH"
+cmake --preset release -DCMAKE_PREFIX_PATH="$PWD/build/bundle/qt" \
+  -DQTGO_BUNDLE_DIR="$PWD/build/bundle"
+cmake --build --preset release
+cpack --config build/release/CPackConfig.cmake -B build/installers
+```
+
+Use an empty staging directory for `cmake --install build/release --prefix ...`.
+The packaging step installs shared libraries and native sound plugins and
+applies an ad hoc signature to the assembled Mac app. When updating Qt,
+check the archive names in [Qt.cmake](../packaging/Qt.cmake) and update
+the version and SHA-256 hashes for both kits and their sources in
+[QtArchives.cmake](../packaging/QtArchives.cmake). Start with a clean
+bundle directory and release build when changing kits.
+GNU Go uses the Flatpak source pin. Its build recipe also adapts upstream
+CMake and fixes an empty sort that can crash scoring under Clang.
+
+### Linux
 
 Run `bash .github/scripts/check-package.sh` from the repository root to
 check installation, desktop metadata and removal. This requires AppStream,

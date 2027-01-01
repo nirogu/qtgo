@@ -1,0 +1,27 @@
+# Pinned Qt SDK archives and their matching source releases
+set(qt_version 6.8.3)
+set(windows_build 0-202503201308)
+set(macos_build 0-202503201723)
+set(qt_modules qtbase qtmultimedia qtimageformats qtsvg qtshadertools)
+string(REGEX REPLACE "\\.[0-9]+$" "" qt_series "${qt_version}")
+set(qt_sources "https://download.qt.io/archive/qt/${qt_series}/${qt_version}/submodules")
+
+set(qtbase_source 56001b905601bb9023d399f3ba780d7fa940f3e4861e496a7c490331f49e0b80)
+set(qtbase_windows 41688269fac0565db956c66d9eecae777d16197e0c02cd81b88640c1f5d73d3f)
+set(qtbase_macos c4dfc40f1be702eaa08e08cf87a749c44c55e5eb09e46a7933f18ab4b7ca7ac7)
+
+set(qtmultimedia_source 32e82307d783172a3b984cc3c47c5e4e8b819cee3cbfc702c7012c47f15f6b01)
+set(qtmultimedia_windows 607afd11b22079bc8d6bb1b6df08a9b44f5d15d1b87089a1cb00902dfa0a4340)
+set(qtmultimedia_macos 947f0871b0b18c997b4ad4fb961f6e999ef0e252c896ee88a6f0642b6b2e2633)
+
+set(qtimageformats_source 049bfb99845e4801672aca07c3c4fc4c140f932a3a33faa899419579e33ef1c8)
+set(qtimageformats_windows 55f4d6aeb3270da0d3f88318e704aadf73dbd4c64b6dd17811cc5988062a5cd0)
+set(qtimageformats_macos aa22d0b0bb861f4ad54c7ee59e5f7728567c2a845b4d53b2a1d6550a6047c7a0)
+
+set(qtsvg_source 35eb516460f00f264eb504baa253432384351cf23fb9980a5857190e8deef438)
+set(qtsvg_windows 48d1d798894cbf8696a0010fcfdeafea652b35159c56ea2060ee85ce3d0048f7)
+set(qtsvg_macos 14f0e28662ba3d2d6b297916746e5b45197cf5cca408de7c5249ce628aecdd02)
+
+set(qtshadertools_source f6ec88bf42deba84d8f6b5d0914636ceed4749ccb51d1945b2f79b322b7ecf47)
+set(qtshadertools_windows 588a1417419b9c819cafc28102d5ffe4f73b36b2bd2b6fe75d80988e6b58eb7e)
+set(qtshadertools_macos 89718349bad70845f023012f426e984f08d2e67c7721d82545b120a93eda63c7)

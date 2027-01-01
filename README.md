@@ -16,9 +16,18 @@ save games in Smart Game Format (SGF).
 - **Gomoku** includes five computer levels and three variants
   (Standard, Freestyle and Forbidden overlines).
 
+[Windows and macOS](#windows-and-macos) |
 [Install on Linux](#install-on-linux-x86-64) |
 [Build from source](#build-from-source) |
 [Playing QtGo](#playing-qtgo)
+
+## Windows and macOS
+
+Download QtGo from the [latest release](https://github.com/nirogu/qtgo/releases/latest).
+
+- **Windows 11 (x86-64)** - Run the `windows-x86_64.exe` installer.
+- **macOS 26 or newer (Apple Silicon)** - Open the `macos-arm64.dmg` disk image,
+  drag QtGo to Applications and eject the image.
 
 ## Install on Linux (x86-64)
 
@@ -44,7 +53,9 @@ Use a C++20 compiler, CMake 3.20 or newer, Ninja and the Qt 6 Widgets and Multim
 development files (Qt 6.8 or newer). On Arch Linux, run
 `sudo pacman -S --needed gcc cmake ninja qt6-base qt6-multimedia`.
 
-From the project root, build and launch the optimized application.
+On Windows use an x64 MSVC developer shell. On macOS use Xcode and the
+Apple Silicon toolchain. Set `CMAKE_PREFIX_PATH` to your Qt kit if needed.
+Build from the project root. The launch command below is for Linux.
 
 ```sh
 cmake --preset release
@@ -52,7 +63,11 @@ cmake --build --preset release
 ./build/release/qtgo
 ```
 
-See how to [install or remove a local build](docs/CONTRIBUTING.md#install-or-remove-a-local-build).
+On Windows launch `build/release/qtgo.exe` with Qt's bin directory on PATH.
+On macOS use `open build/release/QtGo.app`. Development builds use a separately
+installed GNU Go.
+
+On Linux see how to [install or remove a local build](docs/CONTRIBUTING.md#install-or-remove-a-local-build).
 
 ## Playing QtGo
 
@@ -61,7 +76,7 @@ or **Two players**.
 Click an intersection to play, or use the arrow keys and press `Space`.
 Press `F1` for the offline manual.
 
-With a native installation, run `qtgo` to start a fresh game or `qtgo game.sgf`
+On Linux with a native installation, run `qtgo` to start a fresh game or `qtgo game.sgf`
 to open a saved game.
 On Linux, you can also select QtGo from your file manager's **Open With** menu.
 

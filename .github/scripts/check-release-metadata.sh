@@ -62,6 +62,12 @@ if [[ ! "$source_url" =~ ^https://ftp\.gnu\.org/gnu/gnugo/gnugo-([0-9]+(\.[0-9]+
   exit 1
 fi
 gnugo_version=${BASH_REMATCH[1]}
+qt_archives=packaging/QtArchives.cmake
+qt_version=$(sed -nE 's/^set\(qt_version ([0-9]+\.[0-9]+\.[0-9]+)\)$/\1/p' "$qt_archives")
+if [[ -z "$qt_version" ]]; then
+  echo "$qt_archives: missing Qt version" >&2
+  exit 1
+fi
 
 if ((failed)); then
   exit 1
@@ -69,8 +75,15 @@ fi
 cat <<EOF
 $notes
 
-### GNU Go in Flatpak
+### Bundled software
 
-The Flatpak includes GNU Go $gnugo_version, licensed under GPLv3 or later.
-[Download the GNU Go source code]($source_url) or [view the build instructions](https://github.com/nirogu/qtgo/blob/$tag/$manifest).
+Windows, macOS and Flatpak include GNU Go $gnugo_version, licensed under GPLv3 or later.
+[Download the GNU Go source code]($source_url) and see the build recipes for
+[Flatpak](https://github.com/nirogu/qtgo/blob/$tag/$manifest) and
+[Windows and macOS](https://github.com/nirogu/qtgo/blob/$tag/packaging/GnuGo.cmake).
+
+Windows and macOS include dynamically linked Qt $qt_version libraries under LGPLv3.
+[Qt source archives](https://download.qt.io/archive/qt/${qt_version%.*}/$qt_version/submodules/) and
+[module list and checksums](https://github.com/nirogu/qtgo/blob/$tag/$qt_archives).
+These builds lack publisher signing and Apple notarization.
 EOF

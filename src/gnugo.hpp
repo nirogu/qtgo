@@ -24,14 +24,31 @@ inline QStringList fallbackDirectories{"/usr/games", "/usr/local/games"};
 inline QStringList fallbackDirectories;
 #endif
 
-inline QString resolve(const QString &custom = {}) {
+#ifdef Q_OS_WIN
+inline constexpr auto binary = "gnugo.exe";
+#else
+inline constexpr auto binary = "gnugo";
+#endif
+
+inline QString bundledExecutable() {
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
+  return QCoreApplication::applicationDirPath() + "/" + binary;
+#else
+  return {};
+#endif
+}
+
+inline QString resolve(const QString &custom = {},
+                       const QString &bundled = bundledExecutable()) {
   if (!custom.isEmpty())
     return customExecutable(custom);
 
-  const auto program = QStandardPaths::findExecutable("gnugo");
+  if (!bundled.isEmpty() && !customExecutable(bundled).isEmpty())
+    return bundled;
+  const auto program = QStandardPaths::findExecutable(binary);
   if (!program.isEmpty() || fallbackDirectories.isEmpty())
     return program;
-  return QStandardPaths::findExecutable("gnugo", fallbackDirectories);
+  return QStandardPaths::findExecutable(binary, fallbackDirectories);
 }
 
 inline QString executable(const QSettings &store) {

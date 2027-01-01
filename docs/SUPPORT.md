@@ -1,13 +1,16 @@
 # Getting help with QtGo
 
-[Installation](../README.md#install-on-linux-x86-64) |
+[Windows and macOS](../README.md#windows-and-macos) | [Linux](../README.md#install-on-linux-x86-64) |
 [Keyboard shortcuts](MANUAL.md#keyboard-shortcuts) |
 [Accessibility](ACCESSIBILITY.md) | [Report a problem](#still-need-help)
 
 ## Why is Go disabled?
 
-Flatpak includes GNU Go. Choose **Settings -> GNU Go executable...**
-and **Detect automatically** to use it. To run a custom executable from
+Windows, macOS and Flatpak releases include GNU Go. Choose
+**Settings -> GNU Go executable...**
+and **Detect automatically** to use it. Windows and macOS check beside
+the application executable before searching `PATH`.
+To run a custom executable from
 your system, use a native QtGo package.
 
 Both single-player and two-player Go require GNU Go. On Linux, automatic

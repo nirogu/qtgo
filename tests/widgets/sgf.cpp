@@ -58,7 +58,12 @@ void checkSgfFileFailures() {
   const auto path = directory.filePath("game.sgf");
   QFile missing(path);
   assert(!openSgf(missing) && !missing.isOpen());
+#ifdef Q_OS_WIN
+  QFile device("NUL");
+  assert(!openSgf(device) && !device.isOpen());
+#else
   assert(!isRegularFile(-1));
+#endif
   // QFile must keep its original handle when it rejects a second open.
   {
     QFile existing(directory.filePath("existing.sgf"));
@@ -355,6 +360,7 @@ void WindowTest::checkInvalidSgfFiles() {
   play();
   boardKey(Qt::Key_Right);
   play();
+#ifndef Q_OS_WIN
   const auto link = directory.filePath("link.sgf");
   writeFixture(broken, "original");
   assert(QFile::link(broken, link));
@@ -366,6 +372,7 @@ void WindowTest::checkInvalidSgfFiles() {
   assert(mkfifo(QFile::encodeName(pipe), 0600) == 0);
   gameFile(QKeySequence::Open, pipe, QMessageBox::NoButton,
            "readable SGF file");
+#endif
   writeFixture(broken, "invalid");
   gameFile(QKeySequence::Open, broken, QMessageBox::NoButton, "Invalid");
   writeFixture(broken, "(;FF[4]GM[4]SZ[15]RU[Standard];B[ao];W[ao])");
@@ -638,7 +645,7 @@ void checkStartupFile() {
   QTemporaryDir directory;
   assert(directory.isValid());
   QSettings store(directory.filePath("qtgo.ini"), QSettings::IniFormat);
-  const auto path = directory.filePath("saved game.sgf");
+  const auto path = directory.filePath(QStringLiteral("棋譜 game.sgf"));
   store.setValue("game", "go");
   WindowTest::writeFixture(path, "(;GM[4];B[hh])");
   {
@@ -648,6 +655,18 @@ void checkStartupFile() {
     assert(window.findChild<QLabel *>()->text() == "White to play");
     assert(window.close());
     assert(store.value("game") == "go");
+  }
+  {
+    WindowTest test(store);
+    test.newGame({"Gomoku", "Two players"});
+    test.play();
+    answerPrompt(QMessageBox::Cancel);
+    test.window.openDocument(path);
+    assert(test.window.windowTitle().endsWith(" *"));
+    answerPrompt(QMessageBox::Discard);
+    test.window.openDocument(path);
+    assert(test.window.windowTitle().endsWith(QFileInfo(path).fileName()));
+    assert(test.window.focusWidget() == test.board);
   }
 
   store.setValue("game", "gomoku");

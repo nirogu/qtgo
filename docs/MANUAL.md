@@ -18,7 +18,9 @@ a game later, save it and open the file with **Game -> Load**.
 
 ### Enabling Go
 
-Go needs GNU Go even with two human players. If Go is disabled, install
+Windows, macOS and Flatpak releases include GNU Go. Choose **Detect
+automatically** to use it. Go needs GNU Go even with two human players.
+If Go is disabled on a native Linux installation, install
 GNU Go and reopen **New game**, or choose **Locate GNU Go...** and
 **Browse...** to select a trusted executable. Choose **OK** when the
 version appears. QtGo keeps the path even if you cancel **New game**.
@@ -218,7 +220,10 @@ the next launch unless you move or resize the window first.
 ## Keyboard shortcuts
 
 Menus show shortcuts beside their commands. Hover over a control below
-the board to see its shortcut.
+the board to see its shortcut. On macOS, use Command for Ctrl. Open
+History with `Command+Shift+H`, since `Command+H` hides the app. About and
+Quit are in the QtGo menu. Alt menu shortcuts apply to Windows and Linux.
+On Windows, `Alt+F4` also closes the window.
 
 | Key | Action |
 | --- | --- |

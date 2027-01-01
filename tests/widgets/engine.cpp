@@ -14,17 +14,20 @@ void checkGnuGoDiscovery() {
   assert(!program.isEmpty());
   QTemporaryDir first, second;
   assert(first.isValid() && second.isValid());
-  const auto local = second.filePath("gnugo");
-  const auto system = first.filePath("gnugo");
-  assert(QFile::link(program, local));
+  const auto local = second.filePath(gnugo::binary);
+  const auto system = first.filePath(gnugo::binary);
+  assert(QFile::copy(program, local));
   QScopedValueRollback directories(gnugo::fallbackDirectories,
                                    QStringList{first.path(), second.path()});
   assert(gnugo::resolve() == program);
+  assert(gnugo::resolve({}, local) == local);
+  assert(gnugo::resolve(program, local) == program);
+  assert(gnugo::resolve("missing", local).isEmpty());
   assert(gnugo::resolve(local) == local);
 
   ScopedPath missing("/nonexistent");
   assert(gnugo::resolve() == local);
-  assert(QFile::link(program, system));
+  assert(QFile::copy(program, system));
   assert(gnugo::resolve() == system);
   assert(gnugo::resolve(local) == local);
   assert(QFile::remove(local));
@@ -34,33 +37,18 @@ void checkGnuGoDiscovery() {
 }
 
 void checkGnuGoVersionProbe() {
-  QTemporaryDir directory;
-  assert(directory.isValid());
-  ScopedPath path(QFile::encodeName(directory.path()));
-  auto check = [&](const QByteArray &script, const QString &expected) {
-    QFile engine(directory.filePath("gnugo"));
-    if (!engine.open(QIODevice::WriteOnly) ||
-        engine.write(script) != script.size() ||
-        !engine.setPermissions(QFile::ReadOwner | QFile::WriteOwner |
-                               QFile::ExeOwner))
-      qFatal("Cannot create test engine: %s", qPrintable(engine.errorString()));
-    engine.close();
-
+  auto check = [](const QByteArray &mode, const QString &expected) {
+    FakeGnuGo engine(mode, {});
     AboutDialog dialog(nullptr);
     const auto report =
         copySystemReport(mainButton(dialog, "Copy system info"));
     assert(report.endsWith("GNU Go version: " + expected));
     assert(!report.contains("/private"));
   };
-
-  check("#!/bin/sh\n[ \"$1\" = --version ] || exit 1\necho 'GNU Go "
-        "3.8.1'\necho /private\n",
-        "3.8.1");
-  check("#!/bin/sh\necho 'GNU Go 3.8 /private'\n", "Unavailable");
-  check("#!/bin/sh\necho 'GNU Go 3.8'\nexit 1\n", "Unavailable");
-  check("#!/nonexistent/qtgo-interpreter\n", "Unavailable");
-  // Block on the open input pipe until the dialog's timeout kills the probe.
-  check("#!/bin/sh\nread -r unused\n", "Unavailable");
+  check("extra", "3.8.1");
+  check("invalid", "Unavailable");
+  check("failure", "Unavailable");
+  check("timeout", "Unavailable");
 }
 
 void checkGomokuFallback(QSettings &store) {
@@ -111,13 +99,15 @@ void checkGnuGoSelection() {
   const auto program = gnugo::resolve();
   assert(!program.isEmpty());
   assert(gnugo::resolve("relative/gnugo").isEmpty());
-  QFile invalid(directory.filePath("other"));
+  QFile invalid(directory.filePath("other-" + QString(gnugo::binary)));
   assert(invalid.open(QIODevice::WriteOnly));
-  invalid.write("#!/bin/sh\necho 'Other program 1.0'\n");
+  invalid.write("invalid executable");
   invalid.close();
+#ifndef Q_OS_WIN
   assert(invalid.setPermissions(QFile::ReadOwner));
   assert(gnugo::resolve(invalid.fileName()).isEmpty());
   assert(invalid.setPermissions(QFile::ReadOwner | QFile::ExeOwner));
+#endif
 
   GnuGoDialog picker(nullptr, store);
   picker.show();
@@ -160,7 +150,7 @@ void checkGnuGoSelection() {
   assert(path->text() == invalid.fileName() && !ok->isEnabled());
 
   // Automatic detection must also wait for a successful version check.
-  assert(QFile::link(invalid.fileName(), directory.filePath("gnugo")));
+  assert(QFile::copy(invalid.fileName(), directory.filePath(gnugo::binary)));
   {
     ScopedPath invalidPath(QFile::encodeName(directory.path()));
     picker.findChild<QRadioButton *>()->click();
@@ -194,58 +184,61 @@ void checkCustomGnuGo() {
   QTemporaryDir directory;
   QSettings store(directory.filePath("game.ini"), QSettings::IniFormat);
   FakeGnuGo engine("unused", {});
-  const auto program = QFileInfo(gnugo::resolve()).dir().filePath("my GNU Go");
-  assert(QFile::link(gnugo::resolve(), program));
+  const auto program = QFileInfo(gnugo::resolve())
+                           .dir()
+                           .filePath("my " + QString(gnugo::binary));
+  assert(QFile::copy(gnugo::resolve(), program));
   ScopedPath missing("/nonexistent");
   assert(gnugo::executable(store).isEmpty());
   assert(gnugo::resolve(directory.path()).isEmpty());
 
-  WindowTest test(store);
-  QTimer::singleShot(0, [&] {
-    auto dialog =
-        dynamic_cast<NewGameDialog *>(QApplication::activeModalWidget());
-    assert(dialog);
-    auto locate = mainButton(*dialog, "Locate GNU Go...");
-    QTimer::singleShot(0, [] {
-      auto picker =
-          dynamic_cast<GnuGoDialog *>(QApplication::activeModalWidget());
-      assert(picker);
-      picker->reject();
-    });
-    locate->click();
-    assert(locate->isVisible() &&
-           dialog->collectSettings().game == GameType::Gomoku);
-
+  {
+    WindowTest test(store);
     QTimer::singleShot(0, [&] {
-      auto picker =
-          dynamic_cast<GnuGoDialog *>(QApplication::activeModalWidget());
-      assert(picker);
-      auto ok =
-          picker->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok);
-      picker->selectFile(directory.path());
-      assert(!ok->isEnabled());
-      picker->selectFile(program);
-      assert(waitUntil([&] { return ok->isEnabled(); }));
-      assert(gnugo::executable(store).isEmpty());
-      ok->click();
-    });
-    locate->setFocus();
-    for (auto type : {QEvent::KeyPress, QEvent::KeyRelease}) {
-      QKeyEvent space(type, Qt::Key_Space, Qt::NoModifier);
-      QApplication::sendEvent(locate, &space);
-    }
-    assert(locate->isHidden());
-    assert(dialog->collectSettings().game == GameType::Go);
-    dialog->accept();
-  });
-  test.press(QKeySequence::New);
-  assert(gnugo::executable(store) == program);
-  test.waitForStatus("Black to play");
-  assert(engine.arguments().contains("gtp"));
-  AboutDialog about(nullptr, store.value(gnugo::preference).toString());
-  assert(
-      copySystemReport(mainButton(about, "Copy system info")).endsWith("3.8"));
+      auto dialog =
+          dynamic_cast<NewGameDialog *>(QApplication::activeModalWidget());
+      assert(dialog);
+      auto locate = mainButton(*dialog, "Locate GNU Go...");
+      QTimer::singleShot(0, [] {
+        auto picker =
+            dynamic_cast<GnuGoDialog *>(QApplication::activeModalWidget());
+        assert(picker);
+        picker->reject();
+      });
+      locate->click();
+      assert(locate->isVisible() &&
+             dialog->collectSettings().game == GameType::Gomoku);
 
+      QTimer::singleShot(0, [&] {
+        auto picker =
+            dynamic_cast<GnuGoDialog *>(QApplication::activeModalWidget());
+        assert(picker);
+        auto ok = picker->findChild<QDialogButtonBox *>()->button(
+            QDialogButtonBox::Ok);
+        picker->selectFile(directory.path());
+        assert(!ok->isEnabled());
+        picker->selectFile(program);
+        assert(waitUntil([&] { return ok->isEnabled(); }));
+        assert(gnugo::executable(store).isEmpty());
+        ok->click();
+      });
+      locate->setFocus();
+      for (auto type : {QEvent::KeyPress, QEvent::KeyRelease}) {
+        QKeyEvent space(type, Qt::Key_Space, Qt::NoModifier);
+        QApplication::sendEvent(locate, &space);
+      }
+      assert(locate->isHidden());
+      assert(dialog->collectSettings().game == GameType::Go);
+      dialog->accept();
+    });
+    test.press(QKeySequence::New);
+    assert(gnugo::executable(store) == program);
+    test.waitForStatus("Black to play");
+    assert(engine.arguments().contains("gtp"));
+    AboutDialog about(nullptr, store.value(gnugo::preference).toString());
+    assert(copySystemReport(mainButton(about, "Copy system info"))
+               .endsWith("3.8"));
+  } // Stop the engine before removing its executable on Windows.
   missing.restore();
   assert(QFile::remove(program));
   assert(gnugo::executable(store).isEmpty());

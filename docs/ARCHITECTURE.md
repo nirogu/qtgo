@@ -16,7 +16,9 @@ loader. Otherwise, or if loading fails or is canceled, it starts a fresh
 game. Falling back to Gomoku leaves the saved game choice intact.
 
 [`gnugo.hpp`](../src/gnugo.hpp) resolves the per-user executable override
-or searches `PATH` when no override exists. The window passes the resolved
+first. Without an override, Windows and macOS look beside QtGo for the
+bundled engine before searching `PATH`. Linux searches `PATH` and the system
+games directories. The window passes the resolved
 path to `Go`, which retains it for engine recovery. The path stays outside
 game settings and SGF. [`GnuGoDialog`](../src/gnugo_dialog.hpp) verifies
 custom selections with the same asynchronous version probe as About.
@@ -45,6 +47,8 @@ changed since the reset.
 
 `MainWindow` shares menu actions with the corresponding board controls.
 Closing the window and quitting from the menu both use `confirmLeave`.
+On macOS, Finder file-open events wait for modal dialogs to finish and use
+the same load and unsaved-move checks as the Game menu.
 
 The modeless [manual viewer](../src/manual_dialog.hpp) builds its topic
 list from headings in the embedded [manual](MANUAL.md). Its screenshots

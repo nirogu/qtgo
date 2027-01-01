@@ -1,0 +1,19 @@
+QtGo is distributed under the ISC license (qtgo/LICENSE).
+
+GNU Go 3.8 is a separate executable, copyright Free Software Foundation,
+Inc., licensed under GPL version 3 or later (gnugo/COPYING).
+https://ftp.gnu.org/gnu/gnugo/gnugo-3.8.tar.gz
+The build recipe in packaging/GnuGo.cmake adapts the upstream
+CMake files and guards against empty sorts during scoring. See the matching QtGo release for the
+recipe and corresponding source links.
+https://github.com/nirogu/qtgo/releases
+
+QtGo uses dynamically linked Qt libraries under LGPL version 3.
+Copyright The Qt Company Ltd. and other contributors. See qt/ for
+license texts, third-party notices and sources for this version.
+You may replace the libraries with compatible modified versions and
+reverse engineer for debugging those modifications. On macOS, after
+replacement you can renew the local signature using
+codesign --force --deep --sign - QtGo.app
+
+This software is provided without warranty.

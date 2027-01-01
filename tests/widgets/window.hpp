@@ -168,7 +168,7 @@ struct WindowTest {
       if (dialog->isVisible())
         dialog->reject();
     });
-    press(Qt::CTRL | Qt::Key_H);
+    press(historyShortcut);
     window.activateWindow();
     QApplication::processEvents();
     assert(opened && window.focusWidget() == board);
