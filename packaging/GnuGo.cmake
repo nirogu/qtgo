@@ -1,5 +1,6 @@
 # Run with cmake -P in a private build directory. Share Flatpak's source pin.
 cmake_minimum_required(VERSION 3.20)
+include("${CMAKE_CURRENT_LIST_DIR}/Download.cmake")
 file(READ "${CMAKE_CURRENT_LIST_DIR}/flatpak/io.github.nirogu.qtgo.yml" manifest)
 string(REGEX MATCH "url: (https://ftp.gnu.org/gnu/gnugo/gnugo-([0-9.]+)\\.tar\\.gz)[ \r\n]+sha256: ([a-f0-9]+)" pin "${manifest}")
 if(NOT pin)
@@ -7,7 +8,9 @@ if(NOT pin)
 endif()
 set(url "${CMAKE_MATCH_1}")
 set(src "${CMAKE_CURRENT_BINARY_DIR}/gnugo-${CMAKE_MATCH_2}")
-file(DOWNLOAD "${url}" gnugo.tar.gz EXPECTED_HASH "SHA256=${CMAKE_MATCH_3}" TLS_VERIFY ON)
+set(digest "${CMAKE_MATCH_3}")
+string(REPLACE "https://ftp.gnu.org/" "https://mirrors.kernel.org/" mirror "${url}")
+download_verified(gnugo.tar.gz "${digest}" "${url}" "${mirror}")
 file(ARCHIVE_EXTRACT INPUT gnugo.tar.gz)
 
 # GNU Go 3.8 predates CMake policies and reads the removed LOCATION property.

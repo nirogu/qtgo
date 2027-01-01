@@ -6,6 +6,28 @@ trap 'rm -rf "$work"' EXIT
 stage="$work/stage"
 build="$work/build"
 
+# Exercise the standalone downloader without contacting either server.
+cat > "$work/download.cmake" <<'EOF'
+cmake_minimum_required(VERSION 3.20)
+include(packaging/Download.cmake)
+file(SHA256 "${work}/expected" digest)
+download_verified("${work}/archive" "${digest}" "file://${work}/primary" "file://${work}/mirror")
+EOF
+printf 'verified archive' > "$work/expected"
+printf 'corrupt archive' > "$work/primary"
+if cmake -Dwork="$work" -P "$work/download.cmake" > "$work/download.log" 2>&1; then
+    echo "Accepted an archive with the wrong checksum" >&2
+    exit 1
+fi
+grep -q 'SHA-256 mismatch' "$work/download.log"
+grep -q 'mirror (attempt 2/2)' "$work/download.log"
+test ! -e "$work/archive"
+test ! -e "$work/archive.part"
+mv "$work/primary" "$work/archive"
+cp "$work/expected" "$work/mirror"
+cmake -Dwork="$work" -P "$work/download.cmake"
+cmp "$work/expected" "$work/archive"
+
 cmake -S . -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_TESTING=OFF
 cmake --build "$build" -j2
