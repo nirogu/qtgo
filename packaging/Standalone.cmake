@@ -1,6 +1,16 @@
 # Only release packaging needs staged dependencies. Local builds keep using PATH
 set(QTGO_BUNDLE_DIR "" CACHE PATH "Directory containing gnu/ and notices/ for standalone packages")
 if(APPLE)
+  # Qt 6.8.3 can find AGL on the host even though the macOS 26 SDK lacks it.
+  # CMake turns that path into the same linker flag as Qt's fallback.
+  if(TARGET WrapOpenGL::WrapOpenGL)
+    get_target_property(frameworks WrapOpenGL::WrapOpenGL INTERFACE_LINK_LIBRARIES)
+    if(frameworks)
+      list(REMOVE_ITEM frameworks "-framework AGL" "${WrapOpenGL_AGL}")
+      set_property(TARGET WrapOpenGL::WrapOpenGL PROPERTY INTERFACE_LINK_LIBRARIES "${frameworks}")
+    endif()
+  endif()
+
   set_target_properties(qtgo PROPERTIES OUTPUT_NAME QtGo
     MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_LIST_DIR}/macos/Info.plist.in")
   target_sources(qtgo PRIVATE packaging/macos/qtgo.icns)
@@ -50,7 +60,8 @@ if(WIN32)
   include(InstallRequiredSystemLibraries)
   qt_generate_deploy_app_script(TARGET qtgo OUTPUT_SCRIPT deploy
     NO_COMPILER_RUNTIME NO_TRANSLATIONS
-    DEPLOY_TOOL_OPTIONS --no-ffmpeg --no-opengl-sw --no-system-d3d-compiler)
+    DEPLOY_TOOL_OPTIONS --no-ffmpeg --no-opengl-sw
+      --no-system-d3d-compiler --no-system-dxc-compiler)
 else()
   if(NOT CMAKE_OSX_ARCHITECTURES STREQUAL "arm64")
     message(FATAL_ERROR "macOS packaging requires CMAKE_OSX_ARCHITECTURES=arm64")
