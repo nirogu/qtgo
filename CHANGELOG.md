@@ -6,6 +6,7 @@
 
 - Install QtGo with GNU Go on Windows 11 (x86-64) or macOS 26 and
   newer (Apple Silicon). Open SGF games from Explorer or Finder.
+- Read third-party licenses offline in **About**.
 
 ### Changed
 

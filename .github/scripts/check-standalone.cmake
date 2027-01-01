@@ -16,6 +16,25 @@ foreach(path qtgo/LICENSE gnugo/COPYING ThirdParty.txt ${notices}
   endif()
 endforeach()
 
+set(repo "${CMAKE_CURRENT_LIST_DIR}/../..")
+file(READ "${LICENSES}/ThirdParty.txt" notice)
+string(FIND "${notice}" "/v${VERSION}/packaging/GnuGo.cmake" recipe)
+if(recipe LESS 0 OR NOT notice MATCHES "modified by the QtGo project")
+  message(FATAL_ERROR "Missing GNU Go modification notice or versioned build recipe")
+endif()
+if(WIN32 OR APPLE)
+  get_filename_component(root "${PROGRAM}" DIRECTORY)
+  get_filename_component(root "${root}" DIRECTORY)
+  if(WIN32)
+    execute_process(COMMAND "${CMAKE_COMMAND}" -E compare_files
+      "${LICENSES}/QtEntryPoint.txt" "${repo}/packaging/windows/QtEntryPoint.txt"
+      COMMAND_ERROR_IS_FATAL ANY)
+    load_cache("${repo}/build/release" READ_WITH_PREFIX kit_ MSVC_REDIST_DIR)
+  endif()
+  include("${CMAKE_CURRENT_LIST_DIR}/check-libraries.cmake")
+  check_libraries("${root}" "${repo}/build/bundle" "${kit_MSVC_REDIST_DIR}")
+endif()
+
 if(WIN32)
   set(ENV{PATH} "$ENV{SystemRoot}/System32;$ENV{SystemRoot}")
 else()

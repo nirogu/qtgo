@@ -91,4 +91,7 @@ On Linux, you can also select QtGo from your file manager's **Open With** menu.
 ## License
 
 QtGo is released under the [ISC license](LICENSE). See [AUTHORS](AUTHORS) for credits.
+Open **About -> Third-party licenses** to read the Qt and GNU license
+texts offline. Windows and macOS packages also include notices and source
+links for the bundled software.
 Citation details are in [CITATION.cff](CITATION.cff).

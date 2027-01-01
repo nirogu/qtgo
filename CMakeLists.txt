@@ -59,8 +59,12 @@ qt_add_executable(qtgo WIN32 MACOSX_BUNDLE
 target_link_libraries(qtgo PRIVATE Qt6::Widgets Qt6::Multimedia qtgo_options)
 set(qtgo_resources
   desktop/qtgo.png docs/MANUAL.md assets/stone.wav
+  packaging/licenses/GPL-3.0-only.txt packaging/licenses/LGPL-3.0-only.txt
   docs/screenshots/new-game.jpg docs/screenshots/score.jpg
   docs/screenshots/gomoku.jpg docs/screenshots/history.jpg)
+if(WIN32)
+  list(APPEND qtgo_resources packaging/windows/QtEntryPoint.txt)
+endif()
 qt_add_resources(qtgo app_resources PREFIX "/" FILES ${qtgo_resources})
 
 if(MSVC)

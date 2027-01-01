@@ -5,6 +5,7 @@
 #include "window.hpp"
 #include <QDesktopServices>
 #include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QTextBrowser>
 
 void checkRuleChanges() {
@@ -224,10 +225,62 @@ void checkNewGameButtonOrder() {
   }
 }
 
+static void checkLicenses(QPushButton *button) {
+  bool opened = false;
+  QTimer::singleShot(0, button, [&opened] {
+    auto dialog = QApplication::activeModalWidget();
+    assert(dialog && dialog->windowTitle() == "Third-party licenses");
+    auto box = dialog->findChild<QComboBox *>();
+    auto text = dialog->findChild<QPlainTextEdit *>();
+    assert(box && !box->accessibleName().isEmpty());
+    assert(text && text->isReadOnly() && text->tabChangesFocus());
+    assert(text->toPlainText().contains("GNU LESSER GENERAL PUBLIC LICENSE"));
+    QApplication::processEvents();
+    box->setFocus();
+    QKeyEvent down(QEvent::KeyPress, Qt::Key_Down, Qt::NoModifier);
+    QApplication::sendEvent(box, &down);
+    assert(text->toPlainText().contains("GNU GENERAL PUBLIC LICENSE"));
+#ifdef Q_OS_WIN
+    QApplication::sendEvent(box, &down);
+    assert(
+        text->toPlainText().contains("Copyright (C) 2019 The Qt Company Ltd."));
+#endif
+    QKeyEvent tab(QEvent::KeyPress, Qt::Key_Tab, Qt::NoModifier);
+    QApplication::sendEvent(box, &tab);
+    assert(dialog->focusWidget() == text);
+    opened = true;
+    QKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+    QApplication::sendEvent(text, &escape);
+  });
+  for (auto type : {QEvent::KeyPress, QEvent::KeyRelease}) {
+    QKeyEvent space(type, Qt::Key_Space, Qt::NoModifier);
+    QApplication::sendEvent(button, &space);
+  }
+  assert(opened);
+
+  QTemporaryDir dir;
+  assert(dir.isValid() && QDir(dir.path()).mkdir("qt"));
+  for (const auto &name : {"ThirdParty.txt", "qt/Sources.txt", "qt/qtbase.txt",
+                           "qt/GPL-3.0-only.txt"}) {
+    QFile file(dir.filePath(name));
+    assert(file.open(QIODevice::WriteOnly) && file.write(name) > 0);
+  }
+  LicensesDialog installed(nullptr, dir.path());
+  auto box = installed.findChild<QComboBox *>();
+  auto text = installed.findChild<QPlainTextEdit *>();
+  assert(box->findText("GPL-3.0-only") == -1);
+  box->setCurrentText("Bundled software");
+  assert(text->toPlainText() == "ThirdParty.txt");
+  box->setCurrentText("Sources");
+  assert(text->toPlainText() == "qt/Sources.txt");
+  box->setCurrentText("qtbase");
+  assert(text->toPlainText() == "qt/qtbase.txt");
+}
+
 void checkAboutDialog() {
   AboutDialog dialog(nullptr);
   const auto labels = dialog.findChildren<QLabel *>();
-  assert(labels.size() == 4 && !labels.first()->pixmap().isNull());
+  assert(labels.size() == 5 && !labels.first()->pixmap().isNull());
   auto info = labels.at(1);
   assert(info->alignment() == Qt::AlignCenter);
   assert(info->text().contains("QtGo " QTGO_VERSION));
@@ -246,9 +299,21 @@ void checkAboutDialog() {
   checkLink(labels.at(2),
             "<a href='https://github.com/nirogu/qtgo'>QtGo on GitHub</a>",
             "Copy repository URL", "https://github.com/nirogu/qtgo");
-  checkLink(labels.last(),
+  checkLink(labels.at(3),
             "<a href='mailto:code@nicolasrojas.me'>Nicolas Rojas</a>",
             "Copy email address", "code@nicolasrojas.me");
+  assert(labels.at(4)->text().contains("GNU LGPL version 3"));
+  assert(labels.at(4)->text().contains("© The Qt Company Ltd."));
+  dialog.show();
+  QApplication::processEvents();
+  auto licenses = mainButton(dialog, "Third-party licenses");
+  assert(licenses->focusPolicy() & Qt::TabFocus);
+  licenses->setFocus();
+  checkLicenses(licenses);
+  assert(dialog.focusWidget() == licenses);
+  QKeyEvent tab(QEvent::KeyPress, Qt::Key_Tab, Qt::NoModifier);
+  QApplication::sendEvent(licenses, &tab);
+  assert(dialog.focusWidget() == mainButton(dialog, "Copy system info"));
   dialog.adjustSize();
   auto copy = mainButton(dialog, "Copy system info");
   auto ok = mainButton(dialog, "OK");

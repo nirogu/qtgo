@@ -13,11 +13,12 @@ file(ARCHIVE_EXTRACT INPUT gnugo.tar.gz)
 # GNU Go 3.8 predates CMake policies and reads the removed LOCATION property.
 # Name each host tool directly so CMake resolves it in add_custom_command.
 file(READ "${src}/CMakeLists.txt" project)
-file(WRITE "${src}/CMakeLists.txt" "cmake_minimum_required(VERSION 3.20)\n${project}")
+file(WRITE "${src}/CMakeLists.txt"
+  "# Modified by QtGo for modern CMake.\ncmake_minimum_required(VERSION 3.20)\n${project}")
 set(patterns "${src}/patterns/CMakeLists.txt")
 file(READ "${patterns}" rules)
 string(REGEX REPLACE "GET_TARGET_PROPERTY\\(([A-Z_]+) ([a-z_]+) LOCATION\\)" "set(\\1 \\2)" rules "${rules}")
-file(WRITE "${patterns}" "${rules}")
+file(WRITE "${patterns}" "# Modified by QtGo to use target names.\n${rules}")
 
 # Clang can optimize the comparison against base - width for an empty
 # array into a comparison that calls the scoring comparator on garbage.
