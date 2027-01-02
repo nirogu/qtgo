@@ -1,18 +1,19 @@
 # QtGo changelog
 
-## Unreleased
+## [1.7.2] - 2027-01-01
 
 ### Added
 
-- Install QtGo with GNU Go on Windows 11 (x86-64) or macOS 26 and
-  newer (Apple Silicon). Open SGF games from Explorer or Finder.
+- [Install QtGo](https://github.com/nirogu/qtgo/blob/v1.7.2/README.md#windows-and-macos)
+  on Windows 11 (x86-64) or macOS 26 and newer (Apple Silicon).
+  Both installers include GNU Go. Open SGF games directly from File Explorer
+  or Finder.
 - Read third-party licenses offline in **About**.
 
 ### Changed
 
 - The RPM package now targets Fedora 45.
-- Release checksums cover all seven installers. The release notes link to
-  sources for bundled GNU Go and Qt libraries.
+- `SHA256SUMS` now covers all seven installers.
 
 ## [1.7.1] - 2026-12-31
 
@@ -251,6 +252,7 @@
 
 Initial release with Go and Gomoku against the computer or a local opponent.
 
+[1.7.2]: https://github.com/nirogu/qtgo/compare/v1.7.1...v1.7.2
 [1.7.1]: https://github.com/nirogu/qtgo/compare/v1.7...v1.7.1
 [1.7]: https://github.com/nirogu/qtgo/compare/v1.6...v1.7
 [1.6]: https://github.com/nirogu/qtgo/compare/v1.5...v1.6
